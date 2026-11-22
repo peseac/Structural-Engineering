@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>en2en – Bolted timber connection in tension – @OLDF@ vs @NEWF@</title>
+<style>
+:root{
+  --bg:#f3f1ec;--card:#fff;--ink:#1f2328;--mute:#5d6670;--line:#dcd6cb;--acc:#9a5b1e;--acc2:#7a4614;
+  --en:#7a5a2b;--en-bg:#f6ead2;--pren:#1b5e7a;--pren-bg:#dcedf5;
+  --ok:#1d6b3a;--ok-bg:#e0f1e5;--bad:#a12a2a;--bad-bg:#f8e1e1;
+  --same:#3d5a3f;--same-bg:#e3eee0;--chg:#7a4a00;--chg-bg:#fde9c4;--new:#1b5e7a;--new-bg:#dcedf5;
+  --soft:#c9bba3;--ico:#3d3328;--nt:#5a3d8a;--nt-bg:#ece5f7;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#17140f;--card:#221e18;--ink:#ece6dc;--mute:#a79f92;--line:#3b342a;--acc:#e0a463;--acc2:#f0bb80;
+    --en:#e8c98a;--en-bg:#3b3020;--pren:#8fd0ec;--pren-bg:#1c3441;
+    --ok:#7fd9a0;--ok-bg:#1d3a28;--bad:#f2a1a1;--bad-bg:#4a2326;
+    --same:#a8d3a3;--same-bg:#24361f;--chg:#f3c477;--chg-bg:#41310f;--new:#8fd0ec;--new-bg:#1c3441;
+    --soft:#5a4d3b;--ico:#e6dccb;--nt:#cdb8f0;--nt-bg:#2e2440;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17140f;--card:#221e18;--ink:#ece6dc;--mute:#a79f92;--line:#3b342a;--acc:#e0a463;--acc2:#f0bb80;
+  --en:#e8c98a;--en-bg:#3b3020;--pren:#8fd0ec;--pren-bg:#1c3441;
+  --ok:#7fd9a0;--ok-bg:#1d3a28;--bad:#f2a1a1;--bad-bg:#4a2326;
+  --same:#a8d3a3;--same-bg:#24361f;--chg:#f3c477;--chg-bg:#41310f;--new:#8fd0ec;--new-bg:#1c3441;
+  --soft:#5a4d3b;--ico:#e6dccb;--nt:#cdb8f0;--nt-bg:#2e2440;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1500px;margin:0 auto;padding:14px}
+.head a{color:var(--acc);text-decoration:none;font-size:14px}
+.head a:hover{text-decoration:underline}
+h1{font-size:21px;margin:4px 0 4px;line-height:1.25}
+.lead{margin:0 0 12px;color:var(--mute);max-width:1000px}
+
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-bottom:6px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+.kpi small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.kpi b{font-size:19px}
+.kpi.en{border-left:5px solid var(--en)}
+.kpi.pren{border-left:5px solid var(--pren)}
+.insum{font-size:13px;color:var(--mute);margin:0 0 12px}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media (min-width:920px){
+  .layout{grid-template-columns:330px minmax(0,1fr)}
+  .side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 16px);overflow:auto}
+}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.inputs>summary{font-weight:600;cursor:pointer;font-size:16px;padding:2px 0}
+.inputs>summary small{font-weight:400;color:var(--mute);font-size:12px;margin-left:6px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0 0;padding:6px 10px 8px}
+legend{font-size:12px;color:var(--mute);padding:0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:14px}
+.row>div{display:flex;gap:5px;align-items:center}
+.row .u{color:var(--mute);font-size:12px;white-space:nowrap}
+input,select{font:inherit;font-size:16px;width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cap{font-size:12px;color:var(--mute);margin:8px 0 0}
+.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.toolbar button{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.toolbar button:hover{border-color:var(--acc)}
+.toolbar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.toolbar .wide{grid-column:1 / -1}
+.toolbar .primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.toolbar button:disabled{opacity:.6;cursor:wait}
+#saveMsg:empty{display:none}
+#saveMsg.err{color:var(--bad)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.card>header{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card .num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.card h2{font-size:16px;margin:0;flex:1 1 200px;line-height:1.3}
+.card h2 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.badge.same{background:var(--same-bg);color:var(--same)}
+.badge.chg{background:var(--chg-bg);color:var(--chg)}
+.badge.new{background:var(--new-bg);color:var(--new)}
+.badge.info{background:var(--bg);color:var(--mute)}
+.cbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 12px}
+@media (min-width:1180px){.cbody.withsk{grid-template-columns:170px minmax(0,1fr)}}
+.sk{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;color:var(--ico);align-self:start;max-width:260px}
+.sk svg{width:100%;height:auto;display:block}
+.sk figcaption{font-size:11.5px;color:var(--mute);text-align:center;margin-top:2px}
+.views{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:1180px){.views{grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1.6fr)}}
+.views figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 6px 2px;min-width:0}
+.views svg{width:100%;height:auto;display:block;color:var(--ink)}
+.views figcaption{font-size:12px;color:var(--mute);text-align:center}
+.std{border-radius:8px;padding:6px 10px 8px;min-width:0}
+.std h3{font-size:13px;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.std h3 small{font-weight:400;color:var(--mute)}
+.std.both{background:var(--same-bg)}
+.std.both h3{color:var(--same)}
+.std.en{background:var(--en-bg)}
+.std.en h3{color:var(--en)}
+.std.pren{background:var(--pren-bg)}
+.std.pren h3{color:var(--pren)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px}
+.what{margin-top:8px;border-left:4px solid var(--chg);background:var(--chg-bg);color:var(--ink);padding:6px 10px;border-radius:0 8px 8px 0;font-size:14px}
+.what b{color:var(--chg)}
+.eq{margin:5px 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.eq mjx-container{margin:0 !important}
+.note{font-size:13px;color:var(--mute);margin:4px 0}
+.chk{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:4px 0;padding:3px 8px;border-radius:6px;background:var(--card);overflow-x:auto}
+.chk .m{flex:0 1 auto}
+.chk .lab{flex:1 1 auto;font-size:12px;color:var(--mute);min-width:0}
+.chk .mark{flex:0 0 auto;font-weight:700;margin-left:auto}
+.chk.ok .mark{color:var(--ok)}
+.chk.bad{background:var(--bad-bg)}
+.chk.bad .mark{color:var(--bad)}
+.res{margin-top:6px;font-weight:600;padding:4px 9px;border-radius:6px;background:var(--card);font-size:14px}
+.res.ok{background:var(--ok-bg);color:var(--ok)}
+.res.fail{background:var(--bad-bg);color:var(--bad)}
+.vars{border-top:1px solid var(--line)}
+.vars>summary{cursor:pointer;padding:8px 12px;font-size:14px;color:var(--acc);font-weight:600}
+.vars>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.vars .in{padding:0 12px 10px}
+.vars dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0 0 6px;font-size:14px}
+.vars dt{white-space:nowrap}
+.vars dd{margin:0;color:var(--mute)}
+.vars p{margin:6px 0 0;font-size:14px}
+.ubar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:6px;align-items:center;font-size:12px;margin:3px 0}
+.ubar .tr{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.ubar .fl{height:100%;border-radius:5px;background:var(--ok)}
+.ubar .fl.bad{background:var(--bad)}
+.ubar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+pre.plain{font-family:Cambria,"Times New Roman",serif;white-space:pre-wrap;margin:4px 0;font-size:14px}
+span.plain{font-family:Cambria,"Times New Roman",serif}
+.foot{font-size:12.5px;color:var(--mute);max-width:1000px;margin-top:6px}
+body.offline #back,body.framed #back{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  .toolbar,#saveMsg,#mjstatus,#back{display:none}
+  .layout{grid-template-columns:240px 1fr}
+  .side{position:static;max-height:none}
+  .card,.kpi{break-inside:avoid}
+}
+
+/* drawings: larger, front and plan full width, side view narrower; on phones swipe sideways */
+.views{grid-template-columns:minmax(0,1fr) !important}
+.views .vside{justify-self:center;width:100%;max-width:380px}
+.views .vwide{max-width:980px;width:100%;justify-self:center}
+.views .vsc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.swipe{display:none}
+@media (max-width:639px){.views .vsc svg{min-width:560px}.swipe{display:block}}
+.badge.notn{background:var(--nt-bg);color:var(--nt)}
+.ntn{margin-top:6px;font-size:13.5px;color:var(--ink);background:var(--nt-bg);border-radius:8px;padding:5px 10px}
+.ntn b{color:var(--nt);margin-right:4px}
+@media (min-width:1180px){.cbody.withsk{grid-template-columns:210px minmax(0,1fr) !important}}
+.sk{max-width:300px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="head"><a href="../../index.html" id="back">← en2en – all examples</a>
+  <h1>Bolted timber-to-timber connection in tension – two outer members to one middle member</h1>
+  <p class="lead" data-std>The check is split into short topics. Each topic says whether the rule is the same in @OLDF@ (first generation) and @NEWF@ (second generation). Where it differs, both versions are shown with a note on what changed.</p>
+ </div>
+
+ <div class="summary" id="summary"></div>
+ <p class="insum" id="insum"></p>
+
+ <div class="layout">
+  <aside class="side">
+   <div class="panel">
+   <details class="inputs" id="inBox" open>
+    <summary>Inputs <small>tap to show or hide</small></summary>
+    <fieldset><legend>Members (loaded parallel to grain)</legend>
+     <div class="row"><label for="cls1">Outer members, class</label><select id="cls1"></select></div>
+     <div class="row"><label for="t1">Outer thickness t<sub>1</sub>, each</label><div><input id="t1" type="number" inputmode="decimal" min="10" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="cls2">Middle member, class</label><select id="cls2"></select></div>
+     <div class="row"><label for="t2">Middle thickness t<sub>2</sub></label><div><input id="t2" type="number" inputmode="decimal" min="10" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="h">Member width h</label><div><input id="h" type="number" inputmode="decimal" min="20" step="1"><span class="u">mm</span></div></div>
+    </fieldset>
+    <fieldset><legend>Bolts</legend>
+     <div class="row"><label for="d">Diameter d</label><div><input id="d" type="number" inputmode="decimal" min="6" max="30" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="steel">Steel grade</label><select id="steel"></select></div>
+     <div class="row"><label for="n">Bolts in a row, n</label><input id="n" type="number" inputmode="numeric" min="1" step="1"></div>
+     <div class="row"><label for="m">Number of rows, m</label><input id="m" type="number" inputmode="numeric" min="1" step="1"></div>
+     <div class="row"><label for="dw">Washer d<sub>w</sub> (blank = 3.4·d)</label><div><input id="dw" type="number" inputmode="decimal" min="0" step="1" placeholder="3.4·d"><span class="u">mm</span></div></div>
+    </fieldset>
+    <fieldset><legend>Spacings and distances</legend>
+     <div class="row"><label for="a1">a<sub>1</sub> along grain</label><div><input id="a1" type="number" inputmode="decimal" min="0" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="a2">a<sub>2</sub> across grain</label><div><input id="a2" type="number" inputmode="decimal" min="0" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="a3">a<sub>3,t</sub> loaded end</label><div><input id="a3" type="number" inputmode="decimal" min="0" step="1"><span class="u">mm</span></div></div>
+     <div class="row"><label for="a4">a<sub>4,c</sub> unloaded edge</label><div><input id="a4" type="number" inputmode="decimal" min="0" step="1"><span class="u">mm</span></div></div>
+    </fieldset>
+    <fieldset><legend>Action and conditions</legend>
+     <div class="row"><label for="Ed">Design tension E<sub>d</sub></label><div><input id="Ed" type="number" inputmode="decimal" min="0" step="0.1"><span class="u">kN</span></div></div>
+     <div class="row"><label for="ld">Load duration</label><select id="ld"></select></div>
+     <div class="row"><label for="sc">Service class</label><select id="sc"></select></div>
+    </fieldset>
+   </details>
+   <div class="toolbar">
+    <button type="button" class="primary wide" id="btnSave">Download offline copy</button>
+    <button type="button" class="wide" id="btnPrint">Print / save as PDF</button>
+    <button type="button" id="btnSvg">Drawing SVG</button>
+    <button type="button" id="btnDxf" title="DXF opens in AutoCAD and BricsCAD; save it there as DWG">Drawing DXF</button>
+    <button type="button" id="btnExample">Load worked example</button>
+    <button type="button" id="btnClear">Clear all</button>
+   </div>
+   <p class="cap" id="saveMsg"></p>
+   </div>
+  </aside>
+
+  <main>
+   <div class="legend" data-std><span><span class="badge same">Unchanged</span> same rule</span><span><span class="badge notn">Same result, new notation</span> same value, new symbols or form</span><span><span class="badge chg">Changed</span> both versions shown</span><span><span class="badge new">New in @NEW@</span> checked for @NEW@ only</span></div>
+   <div id="cards"></div>
+  </main>
+ </div>
+
+ <p class="foot" data-std>Scope: bolts in double shear, load parallel to grain, one k<sub>mod</sub> for both members (solid timber or glulam). @OLDF@: rope effect neglected, bolt group and spacings only. @NEWF@: rules taken from course material based on the draft prEN 1995-1-1; verify every step against the published text, where clause numbers may differ. Not included yet: axial force in the bolts from the eccentricity (11.3.8.7), row and plug shear, staggered bolts. Always check the National Annex.</p>
+ <p class="foot" id="mjstatus"></p>
+</div>
+
+<script id="saved" type="application/json">null</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global', scale: (window.innerWidth < 640 ? 0.86 : 0.92), displayAlign: 'left' },
+  options: { enableMenu: false },
+  startup: { typeset: false }
+};
+</script>
+<!--MATHJAX-->
+<script>
+var SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+'use strict';
+
+/* ===== NAMES OF THE STANDARDS – change them here only ===== */
+var STD = { old: 'EN 1995-1-1:2004', neu: 'EN 1995-1-1:2025', oldS: 'EN:2004', neuS: 'EN:2025' };
+var LANG = 'en';
+/* Czech: decimal comma (in equations {,} so that no extra space appears) */
+function loc(html) {
+  if (LANG !== 'cs') return html;
+  // 1) equations: 0.082 -> 0{,}082
+  html = html.replace(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/g, function (m) { return m.replace(/(\d)\.(\d)/g, '$1{,}$2'); });
+  // 2) protect references to clauses, tables and equations: 11.3.8.1, tab. 11.17, (8.32), (8.7 g)
+  var keep = [];
+  html = html.replace(/(?:Table|tab\.|čl\.)\s*\d+(?:\.\d+)+|\d+(?:\.\d+){2,}(?:\(\d+\))?|\(\d+\.\d+(?=[\s)a-z])/g, function (m) { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
+  // 3) plain text: 0.70 -> 0,70 (attributes and CSS values are left alone)
+  html = html.replace(/>[^<]*</g, function (m) { return m.replace(/(\d)\.(\d)/g, '$1,$2'); });
+  return html.replace(/\u0001(\d+)\u0002/g, function (m, k) { return keep[+k]; });
+}
+function stdText(s) {
+  return s.replace(/@OLDF@/g, STD.old).replace(/@NEWF@/g, STD.neu).replace(/@OLD@/g, STD.oldS).replace(/@NEW@/g, STD.neuS);
+}
+
+/* ======================= DATA ======================= */
+var Data = {
+  rho: { C16: 310, C18: 320, C20: 330, C22: 340, C24: 350, C27: 370, C30: 380, C35: 400, C40: 420,
+         GL24c: 350, GL28c: 380, GL32c: 400, GL24h: 385, GL28h: 425, GL32h: 440 },
+  steel: { '4.6': 400, '5.6': 500, '6.8': 600, '8.8': 800 },
+  As: { 6: 20.1, 8: 36.6, 10: 58, 12: 84.3, 14: 115, 16: 157, 18: 192, 20: 245, 22: 303, 24: 353, 27: 459, 30: 561 },
+  // ft0k, fvk, E0mean, Gmean [N/mm2] (EN 338, EN 14080 – verify against the product standards)
+  tim: {
+    C16: { ft: 8.5, fv: 3.2, E: 8000, G: 500 },  C18: { ft: 10, fv: 3.4, E: 9000, G: 560 },
+    C20: { ft: 11.5, fv: 3.6, E: 9500, G: 590 }, C22: { ft: 13, fv: 3.8, E: 10000, G: 630 },
+    C24: { ft: 14.5, fv: 4.0, E: 11000, G: 690 }, C27: { ft: 16.5, fv: 4.0, E: 11500, G: 720 },
+    C30: { ft: 19, fv: 4.0, E: 12000, G: 750 },  C35: { ft: 22.5, fv: 4.0, E: 13000, G: 810 },
+    C40: { ft: 26, fv: 4.0, E: 14000, G: 880 },
+    GL24c: { ft: 14, fv: 3.5, E: 11000, G: 650 },  GL28c: { ft: 16.5, fv: 3.5, E: 12500, G: 650 },
+    GL32c: { ft: 19.5, fv: 3.5, E: 13700, G: 650 }, GL24h: { ft: 16.5, fv: 3.5, E: 11500, G: 650 },
+    GL28h: { ft: 19.5, fv: 3.5, E: 12600, G: 650 }, GL32h: { ft: 22.5, fv: 3.5, E: 14200, G: 650 }
+  },
+  kmod: {
+    sc1: { perm: 0.60, long: 0.70, med: 0.80, short: 0.90, inst: 1.10 },
+    sc3: { perm: 0.50, long: 0.55, med: 0.65, short: 0.70, inst: 0.90 }
+  },
+  ldName: { perm: 'permanent', long: 'long-term', med: 'medium-term', short: 'short-term', inst: 'instantaneous' }
+};
+Data.asOf = function (d) {
+  var ks = Object.keys(Data.As).map(Number).sort(function (a, b) { return a - b; });
+  if (Data.As[d] !== undefined) return { v: Data.As[d], approx: false };
+  var lo = ks[0], hi = ks[ks.length - 1];
+  for (var i = 0; i < ks.length - 1; i++) if (d >= ks[i] && d <= ks[i + 1]) { lo = ks[i]; hi = ks[i + 1]; }
+  var t = Math.max(0, Math.min(1, (d - lo) / (hi - lo)));
+  return { v: Data.As[lo] + t * (Data.As[hi] - Data.As[lo]), approx: true };
+};
+
+/* ======================= HELPERS ======================= */
+function f(x, n) { return Number(x).toFixed(n === undefined ? 2 : n); }
+var R = String.raw;
+var U = { mm: R`\,\mathrm{mm}`, mm2: R`\,\mathrm{mm^2}`, N: R`\,\mathrm{N}`, kN: R`\,\mathrm{kN}`,
+          MPa: R`\,\mathrm{N/mm^2}`, Nmm: R`\,\mathrm{Nmm}`, kg: R`\,\mathrm{kg/m^3}` };
+function nt(x, dec) {
+  var s = Number(x).toFixed(dec === undefined ? 2 : dec).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, R`\,`);
+  return s.join('.');
+}
+
+/* ======================= CALCULATION (EN and prEN) ======================= */
+function calc(o) {
+  var r = {}, d = o.d, n = o.n, m = o.m, t1 = o.t1, t2 = o.t2;
+  r.dh = d + 1; r.fu = Data.steel[o.steel]; r.rho1 = Data.rho[o.cls1]; r.rho2 = Data.rho[o.cls2];
+  r.km = Data.kmod[o.sc][o.ld];
+
+  // embedment, yield moment (same in both)
+  r.fh1 = 0.082 * (1 - 0.01 * d) * r.rho1;
+  r.fh2 = 0.082 * (1 - 0.01 * d) * r.rho2;
+  r.My = 0.3 * r.fu * Math.pow(d, 2.6);
+  var b = r.fh2 / r.fh1, fh1 = r.fh1, My = r.My; r.beta = b;
+
+  // Johansen modes, double shear (EN g h j k = prEN a b d f)
+  r.mI1 = fh1 * t1 * d;
+  r.mI2 = 0.5 * r.fh2 * t2 * d;
+  r.mIII = 1.05 * fh1 * t1 * d / (2 + b) * (Math.sqrt(2 * b * (1 + b) + 4 * b * (2 + b) * My / (fh1 * d * t1 * t1)) - b);
+  r.mIV = 1.15 * Math.sqrt(2 * b / (1 + b)) * Math.sqrt(2 * My * fh1 * d);
+  var modes = [['I1', r.mI1], ['I2', r.mI2], ['III', r.mIII], ['IV', r.mIV]];
+  var gov = modes.reduce(function (a, c) { return c[1] < a[1] ? c : a; });
+  r.gov = gov[0]; r.FJ = gov[1];
+  r.letEN = { I1: 'g', I2: 'h', III: 'j', IV: 'k' }[gov[0]];
+  r.letPR = { I1: 'a', I2: 'b', III: 'd', IV: 'f' }[gov[0]];
+
+  // rope effect: EN neglected; prEN washer pull-through / bolt tension
+  r.dwAuto = !(o.dw > 0); r.dw = r.dwAuto ? 3.4 * d : o.dw;
+  r.fhead = 19 * Math.exp(-r.dw / 50);
+  r.Ahead = Math.max(0, Math.PI / 4 * (r.dw * r.dw - r.dh * r.dh));
+  r.Fpull = r.fhead * r.Ahead;
+  r.As = Data.asOf(d); r.Ft = 0.9 * r.As.v * r.fu;
+  r.Fax = Math.min(r.Fpull, r.Ft);
+  r.rope = (gov[0] === 'III' || gov[0] === 'IV');
+  r.Frp = r.rope ? Math.min(0.25 * r.Fax, 0.25 * r.FJ) : 0;
+  r.Fvk = r.FJ + r.Frp;
+
+  // EN: per bolt, group, design
+  r.FboltEN = 2 * r.FJ;
+  r.nefEN = (n === 1) ? 1 : Math.min(n, Math.pow(n, 0.9) * Math.pow(o.a1 / (13 * d), 0.25));
+  r.nefTotEN = m * r.nefEN;
+  r.FRkEN = r.nefTotEN * r.FboltEN;
+  r.FRdEN = r.km * r.FRkEN / 1.3;
+
+  // prEN: per shear plane design value, group
+  r.FvRd = r.km * r.Fvk / 1.3;
+  r.a = Math.min(o.a1, o.a3);
+  r.nefPR = (n === 1) ? 1 : Math.min(n, Math.pow(n, 0.9) * Math.pow(r.a / (13 * d), 0.25));
+  r.nefTotPR = m * r.nefPR;
+  r.single = (n * m === 1); r.minOk = (n * m >= 2);
+  r.NRd = 2 * r.nefTotPR * r.FvRd * (r.single ? 0.5 : 1);
+
+  // spacings
+  r.W = 2 * o.a4 + (m - 1) * o.a2;
+  function sp(minA1) {
+    var L = [['a_1', o.a1, minA1[0], minA1[1], 'along grain'], ['a_2', o.a2, R`4\,d`, 4 * d, 'across grain'],
+             ['a_{3,\\mathrm{t}}', o.a3, R`\max\{7\,d;\ 80\,\mathrm{mm}\}`, Math.max(7 * d, 80), 'loaded end'],
+             ['a_{4,\\mathrm{c}}', o.a4, R`3\,d`, 3 * d, 'unloaded edge']];
+    return L.map(function (c) { return { sym: c[0], v: c[1], rule: c[2], min: c[3], lab: c[4], ok: c[1] >= c[3] - 1e-9 }; });
+  }
+  r.spEN = sp([R`7\,d`, 7 * d]); r.spPR = sp([R`5\,d`, 5 * d]);
+  r.spOkEN = r.spEN.every(function (x) { return x.ok; });
+  r.wOk = o.h >= r.W - 1e-9;
+  r.spOkPR = r.spPR.every(function (x) { return x.ok; }) && r.wOk && r.minOk;
+
+  // prEN: net cross-section
+  var T1 = Data.tim[o.cls1], T2 = Data.tim[o.cls2];
+  r.T1 = T1; r.T2 = T2;
+  r.ft1 = r.km * T1.ft / 1.3; r.ft2 = r.km * T2.ft / 1.3;
+  function kh(cls) { return cls.indexOf('GL') === 0 ? 1.0 : (o.h >= 150 ? 1.0 : Math.min(1.3, Math.pow(150 / o.h, 0.2))); }
+  r.kh1 = kh(o.cls1); r.kh2 = kh(o.cls2);
+  r.bn = o.h - m * r.dh; r.netOk = r.bn > 0;
+  var Ed = o.Ed * 1000; r.Ed = Ed;
+  r.Ao = r.netOk ? 2 * r.bn * t1 : 0; r.Am = r.netOk ? r.bn * t2 : 0;
+  r.so = r.netOk ? Ed / r.Ao : Infinity; r.sm = r.netOk ? Ed / r.Am : Infinity;
+  r.ro = r.kh1 * (2 / 3) * r.ft1; r.rm = r.kh2 * r.ft2;
+  r.uNo = r.so / r.ro; r.uNm = r.sm / r.rm;
+
+  // prEN: block shear
+  r.lcon = o.a1 * (n - 1) + o.a3; r.bnet = Math.max(0, (o.a2 - r.dh) * (m - 1));
+  function blk(cls, t, outer, Fed) {
+    var P = Data.tim[cls], q = Math.sqrt(P.G / P.E), ac = 0.65, x = { P: P, t: t, outer: outer, Fed: Fed };
+    x.kv = 0.4 + 1.4 * q; x.kt = 0.9 + 1.4 * q;
+    x.fvd = r.km * P.fv / 1.3; x.ftd = r.km * P.ft / 1.3;
+    if (outer) { x.rule = t / d <= 3 ? 'lin' : 'max'; x.tef = t / d <= 3 ? ac * t : Math.max((1.17 - t / (18 * d)) * ac * t, 0.35 * ac * t); }
+    else { x.rule = t / d <= 11 * ac ? 'full' : 'max'; x.tef = t / d <= 11 * ac ? t : Math.max((2 - t / (11 * d)) * ac * t, 0.65 * ac * t); }
+    x.Fv = x.kv * x.tef * r.lcon * x.fvd; x.Ftd = x.kt * r.bnet * t * x.ftd;
+    x.Fbs = Math.max(2 * x.Fv, x.Ftd); x.u = Fed / x.Fbs;
+    return x;
+  }
+  r.bo = blk(o.cls1, t1, true, Ed / 2); r.bm = blk(o.cls2, t2, false, Ed);
+
+  // utilisation
+  r.uEN = Ed / r.FRdEN; r.uConn = Ed / r.NRd;
+  r.itemsPR = [['bolt group', r.uConn], ['net section, outer', r.uNo], ['net section, middle', r.uNm],
+               ['block shear, outer', r.bo.u], ['block shear, middle', r.bm.u]];
+  r.worst = r.itemsPR.reduce(function (x, y) { return y[1] > x[1] ? y : x; });
+  return r;
+}
+
+/* ======================= SKETCHES FOR THE TOPICS ======================= */
+var SK = (function () {
+  var C = { outer: '#ead2a6', mid: '#d9ad6f', grain: '#9a6a34', edge: '#5a4128', steel: '#9aa6b2', steelD: '#4f5a65', crush: '#c0392b' };
+  function svg(inner, label) {
+    return '<svg viewBox="0 0 170 110" role="img" aria-label="' + label + '" font-family="Segoe UI,Roboto,Helvetica,Arial,sans-serif">' + inner + '</svg>';
+  }
+  function grain(x, y, w, h) {
+    var s = '';
+    for (var k = 1; k <= 4; k++) { var yy = y + k * h / 5; s += '<path d="M' + x + ' ' + yy + ' q' + w / 4 + ' -2 ' + w / 2 + ' 0 t' + w / 2 + ' 0" fill="none" stroke="' + C.grain + '" stroke-width=".6" opacity=".5"/>'; }
+    return s;
+  }
+  function vgrain(x, y, w, h) {   // grain seen in the section: lines along the slip direction (vertical)
+    var s = '';
+    for (var k = 1; k <= 3; k++) { var xx = x + k * w / 4; s += '<line x1="' + xx + '" y1="' + (y + 3) + '" x2="' + xx + '" y2="' + (y + h - 3) + '" stroke="' + C.grain + '" stroke-width=".6" opacity=".45"/>'; }
+    return s;
+  }
+  function rect(x, y, w, h, fill) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '" stroke="' + C.edge + '" stroke-width="1"/>'; }
+  function txt(x, y, s, size, anchor) { return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 11) + '" text-anchor="' + (anchor || 'middle') + '" fill="currentColor">' + s + '</text>'; }
+  function arrow(x1, y1, x2, y2, col) {
+    var a = Math.atan2(y2 - y1, x2 - x1), h = 6, c = col || 'currentColor';
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="1.6"/>' +
+      '<polygon points="' + x2 + ',' + y2 + ' ' + (x2 - h * Math.cos(a - 0.45)) + ',' + (y2 - h * Math.sin(a - 0.45)) + ' ' + (x2 - h * Math.cos(a + 0.45)) + ',' + (y2 - h * Math.sin(a + 0.45)) + '" fill="' + c + '"/>';
+  }
+  function hinge(x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="4" fill="var(--card)" stroke="' + C.crush + '" stroke-width="1.8"/>'; }
+  function bolt(pts) { return '<polyline points="' + pts + '" fill="none" stroke="' + C.steelD + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>'; }
+  function crush(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + C.crush + '" opacity=".45"/>'; }
+
+  // section through the joint: outer | middle | outer, outer members slip up, middle down
+  function section(kind) {
+    var s = rect(25, 10, 30, 80, C.outer) + vgrain(25, 10, 30, 80) + rect(55, 20, 60, 80, C.mid) + vgrain(55, 20, 60, 80) + rect(115, 10, 30, 80, C.outer) + vgrain(115, 10, 30, 80);
+    if (kind === 'I1') { s += crush(25, 55, 30, 9) + crush(115, 55, 30, 9) + bolt('15,55 155,55'); }
+    if (kind === 'I2') { s += crush(55, 46, 60, 9) + bolt('15,55 155,55'); }
+    if (kind === 'III') {
+      s += '<polygon points="25,47 55,53 55,62 25,56" fill="' + C.crush + '" opacity=".45"/><polygon points="145,47 115,53 115,62 145,56" fill="' + C.crush + '" opacity=".45"/>';
+      s += bolt('15,45 85,62 155,45') + hinge(85, 62);
+    }
+    if (kind === 'IV') {
+      s += crush(25, 46, 18, 10) + crush(127, 46, 18, 10) + crush(62, 57, 46, 10);
+      s += bolt('15,50 43,50 85,62 127,50 155,50') + hinge(43, 50) + hinge(85, 62) + hinge(127, 50);
+    }
+    s += txt(40, 106, 'outer', 10) + txt(85, 106, '', 10) + txt(130, 106, 'outer', 10) + txt(85, 16, 'middle', 10);
+    return s;
+  }
+
+  return {
+    embed: function () {
+      var s = rect(10, 15, 150, 80, C.outer) + grain(10, 15, 150, 80);
+      for (var k = -60; k <= 60; k += 15) {
+        var a = Math.PI + k * Math.PI / 180;
+        s += '<line x1="' + (85 + 15 * Math.cos(a)) + '" y1="' + (55 + 15 * Math.sin(a)) + '" x2="' + (85 + 27 * Math.cos(a)) + '" y2="' + (55 + 27 * Math.sin(a)) + '" stroke="' + C.crush + '" stroke-width="1.6"/>';
+      }
+      s += '<circle cx="85" cy="55" r="14" fill="var(--card)" stroke="' + C.edge + '"/><circle cx="85" cy="55" r="11.5" fill="' + C.steel + '" stroke="' + C.steelD + '"/>';
+      s += arrow(110, 55, 92, 55) + txt(126, 52, 'F', 10) + txt(52, 30, 'f<tspan dy="2" font-size="7">h</tspan>', 10);
+      s += txt(85, 107, 'grain →', 10);
+      return svg(s, 'Bolt pressing into the timber');
+    },
+    yield: function () {
+      var s = bolt('15,35 85,68 155,35') + hinge(85, 68);
+      s += '<path d="M70 82 A18 18 0 0 0 100 82" fill="none" stroke="currentColor" stroke-width="1.3"/>' + '<polygon points="100,82 94,78 96,86" fill="currentColor"/>';
+      s += txt(85, 100, 'M<tspan dy="2" font-size="7">y</tspan>', 11) + txt(85, 20, 'plastic hinge', 10);
+      return svg(s, 'Bolt bending with a plastic hinge');
+    },
+    mode: function (kind) { return svg(section(kind), 'Failure mode ' + kind); },
+    rope: function () {
+      var s = rect(25, 10, 30, 80, C.outer) + rect(55, 20, 60, 80, C.mid) + rect(115, 10, 30, 80, C.outer);
+      s += bolt('10,46 85,62 160,46') + hinge(85, 62);
+      s += '<rect x="19" y="36" width="5" height="22" fill="' + C.steel + '" stroke="' + C.steelD + '" transform="rotate(12 21 47)"/>';
+      s += '<rect x="146" y="36" width="5" height="22" fill="' + C.steel + '" stroke="' + C.steelD + '" transform="rotate(-12 148 47)"/>';
+      s += arrow(14, 45, 2, 42, C.crush) + arrow(156, 45, 168, 42, C.crush) + txt(85, 106, 'washers hold the bolt', 10);
+      return svg(s, 'Rope effect: axial force in the bent bolt');
+    },
+    nef: function () {
+      var s = rect(5, 30, 160, 50, C.outer) + grain(5, 30, 160, 50);
+      s += '<line x1="22" y1="55" x2="165" y2="55" stroke="' + C.crush + '" stroke-width="1.6" stroke-dasharray="5 3"/>';
+      [35, 70, 105, 140].forEach(function (x) { s += '<circle cx="' + x + '" cy="55" r="6" fill="' + C.steel + '" stroke="' + C.steelD + '"/>'; });
+      s += arrow(20, 98, 5, 98) + txt(85, 20, 'splitting along the row', 10) + txt(85, 101, 'n bolts, a\u2081 apart', 10);
+      return svg(s, 'Row of bolts with a splitting crack');
+    },
+    spacing: function () {
+      var s = rect(5, 20, 160, 70, C.outer) + grain(5, 20, 160, 70);
+      [[45, 40], [85, 40], [125, 40], [45, 70], [85, 70], [125, 70]].forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + C.steel + '" stroke="' + C.steelD + '"/>'; });
+      s += '<g stroke="currentColor" stroke-width=".8"><line x1="5" y1="12" x2="45" y2="12"/><line x1="45" y1="12" x2="85" y2="12"/><line x1="5" y1="9" x2="5" y2="15"/><line x1="45" y1="9" x2="45" y2="15"/><line x1="85" y1="9" x2="85" y2="15"/>' +
+           '<line x1="150" y1="40" x2="150" y2="70"/><line x1="147" y1="40" x2="153" y2="40"/><line x1="147" y1="70" x2="153" y2="70"/><line x1="160" y1="70" x2="160" y2="90"/><line x1="157" y1="90" x2="163" y2="90"/></g>';
+      s += txt(25, 9, 'a\u2083,t', 10) + txt(65, 9, 'a\u2081', 10) + txt(157, 58, 'a\u2082', 10, 'end') + txt(140, 84, 'a\u2084,c', 10, 'end') + txt(5, 104, '← loaded end', 10, 'start');
+      return svg(s, 'Spacings and distances');
+    },
+    design: function () {
+      var s = '<rect x="30" y="20" width="34" height="70" fill="' + C.outer + '" stroke="' + C.edge + '"/><rect x="106" y="44" width="34" height="46" fill="' + C.mid + '" stroke="' + C.edge + '"/>';
+      s += arrow(70, 50, 100, 60) + txt(85, 40, 'k<tspan dy="2" font-size="7">mod</tspan><tspan dy="-2"> / γ</tspan>', 10);
+      s += txt(47, 102, 'characteristic', 10) + txt(123, 102, 'design', 10);
+      return svg(s, 'From characteristic to design value');
+    },
+    net: function () {
+      var s = rect(5, 25, 160, 60, C.outer) + grain(5, 25, 160, 60);
+      s += '<circle cx="85" cy="43" r="7" fill="var(--card)" stroke="' + C.edge + '"/><circle cx="85" cy="67" r="7" fill="var(--card)" stroke="' + C.edge + '"/>';
+      s += '<line x1="85" y1="18" x2="85" y2="92" stroke="' + C.crush + '" stroke-width="1.5" stroke-dasharray="5 3"/>';
+      s += arrow(20, 104, 3, 104) + arrow(150, 104, 167, 104) + txt(85, 13, 'net section', 10);
+      return svg(s, 'Net cross-section through the bolt holes');
+    },
+    block: function () {
+      var s = rect(5, 20, 160, 70, C.outer) + grain(5, 20, 160, 70);
+      [[40, 42], [75, 42], [110, 42], [40, 68], [75, 68], [110, 68]].forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + C.steel + '" stroke="' + C.steelD + '"/>'; });
+      s += '<path d="M5 42 H110 M5 68 H110" stroke="' + C.crush + '" stroke-width="2"/><path d="M5 42 V68" stroke="' + C.crush + '" stroke-width="3"/>';
+      s += '<rect x="5" y="42" width="105" height="26" fill="' + C.crush + '" opacity=".12"/>';
+      s += txt(60, 36, 'shear planes', 10) + txt(14, 102, 'tension plane', 10, 'start');
+      return svg(s, 'Block shear of the timber');
+    }
+  };
+})();
+
+var Views = (function () {
+  var C = { outer: '#ead2a6', mid: '#d9ad6f', grain: '#9a6a34', edge: '#5a4128', steel: '#9aa6b2', steelD: '#4f5a65' };
+
+  function geo(o) {
+    var n = o.n, m = o.m, d = o.d, G = {};
+    G.Lj = 2 * o.a3 + (n - 1) * o.a1;                 // length of the overlap (joint)
+    G.E = Math.max(0.35 * G.Lj, 100);                 // length shown outside the joint
+    G.xMin = -G.E; G.xMax = G.Lj + G.E;
+    G.W = 2 * o.a4 + (m - 1) * o.a2;
+    G.H = Math.max(o.h || G.W, G.W);
+    G.dw = o.dw > 0 ? o.dw : 3.4 * d;
+    G.tw = Math.max(3, 0.2 * d);                      // washer thickness
+    G.hd = 0.65 * d;                                  // head / nut height
+    G.R = 0.9 * d;                                    // hexagon circumradius
+    G.T = 2 * o.t1 + o.t2;
+    G.xs = []; G.ys = [];
+    for (var i = 0; i < n; i++) G.xs.push(o.a3 + i * o.a1);
+    for (var j = 0; j < m; j++) G.ys.push(G.H / 2 + (j - (m - 1) / 2) * o.a2);
+    G.fs = Math.max(G.xMax - G.xMin, G.H) / 40;       // base font size (larger for small screens)
+    return G;
+  }
+
+  function defs(id) {
+    return '<defs>' +
+      '<pattern id="go' + id + '" patternUnits="userSpaceOnUse" width="60" height="14"><rect width="60" height="14" fill="' + C.outer + '"/>' +
+      '<path d="M0 3 C15 1 30 5 60 3 M0 10 C20 12 40 8 60 10" fill="none" stroke="' + C.grain + '" stroke-width="0.9" opacity=".55"/></pattern>' +
+      '<pattern id="gm' + id + '" patternUnits="userSpaceOnUse" width="60" height="14"><rect width="60" height="14" fill="' + C.mid + '"/>' +
+      '<path d="M0 3 C15 1 30 5 60 3 M0 10 C20 12 40 8 60 10" fill="none" stroke="' + C.grain + '" stroke-width="0.9" opacity=".6"/></pattern>' +
+      '<pattern id="eo' + id + '" patternUnits="userSpaceOnUse" width="14" height="60"><rect width="14" height="60" fill="' + C.outer + '"/>' +
+      '<path d="M3 0 C1 15 5 30 3 45 S3 60 3 60 M10 0 C12 20 8 40 10 60" fill="none" stroke="' + C.grain + '" stroke-width="0.9" opacity=".55"/></pattern>' +
+      '<pattern id="em' + id + '" patternUnits="userSpaceOnUse" width="14" height="60"><rect width="14" height="60" fill="' + C.mid + '"/>' +
+      '<path d="M3 0 C1 15 5 30 3 45 S3 60 3 60 M10 0 C12 20 8 40 10 60" fill="none" stroke="' + C.grain + '" stroke-width="0.9" opacity=".6"/></pattern>' +
+      '</defs>';
+  }
+
+  function r(x) { return Math.round(x * 100) / 100; }
+  function rect(x, y, w, h, fill, extra) {
+    return '<rect x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(h) + '" fill="' + fill + '"' + (extra || '') + '/>';
+  }
+  function txt(x, y, s, fs, anchor, extra) {
+    return '<text x="' + r(x) + '" y="' + r(y) + '" font-size="' + r(fs) + '" text-anchor="' + (anchor || 'middle') + '" fill="currentColor"' + (extra || '') + '>' + s + '</text>';
+  }
+  function dimH(x1, x2, y, label, fs) {
+    var t = fs * 0.4, sw = fs * 0.07;
+    return '<g stroke="currentColor" stroke-width="' + sw + '" fill="none"><line x1="' + r(x1) + '" y1="' + r(y) + '" x2="' + r(x2) + '" y2="' + r(y) + '"/>' +
+      '<line x1="' + r(x1) + '" y1="' + r(y - t) + '" x2="' + r(x1) + '" y2="' + r(y + t) + '"/><line x1="' + r(x2) + '" y1="' + r(y - t) + '" x2="' + r(x2) + '" y2="' + r(y + t) + '"/></g>' +
+      txt((x1 + x2) / 2, y - fs * 0.45, label, fs);
+  }
+  function dimV(y1, y2, x, label, fs) {
+    var t = fs * 0.4, sw = fs * 0.07;
+    return '<g stroke="currentColor" stroke-width="' + sw + '" fill="none"><line x1="' + r(x) + '" y1="' + r(y1) + '" x2="' + r(x) + '" y2="' + r(y2) + '"/>' +
+      '<line x1="' + r(x - t) + '" y1="' + r(y1) + '" x2="' + r(x + t) + '" y2="' + r(y1) + '"/><line x1="' + r(x - t) + '" y1="' + r(y2) + '" x2="' + r(x + t) + '" y2="' + r(y2) + '"/></g>' +
+      txt(x + fs * 0.6, (y1 + y2) / 2 + fs * 0.35, label, fs, 'start');
+  }
+  function guide(x1, y1, x2, y2, fs) {
+    return '<line x1="' + r(x1) + '" y1="' + r(y1) + '" x2="' + r(x2) + '" y2="' + r(y2) + '" stroke="currentColor" stroke-width="' + r(fs * 0.04) + '" stroke-dasharray="' + r(fs * 0.3) + ' ' + r(fs * 0.3) + '" opacity=".45"/>';
+  }
+  function arrow(x, y, dir, label, fs) {
+    var L = fs * 4, h = fs * 0.9, x2 = x + dir * L, s = fs * 0.14;
+    return '<g stroke="currentColor" stroke-width="' + s + '" fill="currentColor"><line x1="' + r(x) + '" y1="' + r(y) + '" x2="' + r(x2) + '" y2="' + r(y) + '"/>' +
+      '<polygon points="' + r(x2) + ',' + r(y) + ' ' + r(x2 - dir * h) + ',' + r(y - h * 0.45) + ' ' + r(x2 - dir * h) + ',' + r(y + h * 0.45) + '" stroke="none"/></g>' +
+      txt((x + x2) / 2, y - fs * 0.5, label, fs);
+  }
+  function zigV(x, y0, y1, fs) {            // vertical break line
+    var p = 'M' + r(x) + ' ' + r(y0), k = fs * 0.5, y = y0, s = 1;
+    while (y < y1) { y = Math.min(y1, y + k * 1.5); p += ' L' + r(x + s * k) + ' ' + r(y); s = -s; }
+    return '<path d="' + p + '" fill="none" stroke="' + C.edge + '" stroke-width="' + r(fs * 0.12) + '"/>';
+  }
+  function hexagon(cx, cy, R, fill) {
+    var pts = [];
+    for (var k = 0; k < 6; k++) pts.push(r(cx + R * Math.cos(Math.PI / 6 + k * Math.PI / 3)) + ',' + r(cy + R * Math.sin(Math.PI / 6 + k * Math.PI / 3)));
+    return '<polygon points="' + pts.join(' ') + '" fill="' + fill + '" stroke="' + C.steelD + '" stroke-width="' + r(R * 0.06) + '"/>';
+  }
+  function svgOpen(vx, vy, vw, vh, label, id) {
+    return '<svg viewBox="' + r(vx) + ' ' + r(vy) + ' ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' + label + '" font-family="Segoe UI,Roboto,Helvetica,Arial,sans-serif">' + defs(id);
+  }
+  var EDGE = ' stroke="' + C.edge + '" stroke-width="1.2"';
+
+  /* ---------- front view: looking at the face of the outer member ---------- */
+  function front(o) {
+    var g = geo(o), fs = g.fs, s = '';
+    var top = -fs * 5.2, left = g.xMin - fs * 6.5, right = g.xMax + fs * 9, bottom = g.H + fs * 1.5;
+    s += svgOpen(left, top, right - left, bottom - top, 'Front view of the connection', 'f');
+    s += rect(0, 0, g.xMax - 0, g.H, 'url(#gmf)', EDGE);                       // middle member (behind)
+    s += rect(g.xMin, 0, g.Lj - g.xMin, g.H, 'url(#gof)', EDGE);              // outer member (in front)
+    s += '<rect x="0" y="0" width="' + r(g.Lj) + '" height="' + r(g.H) + '" fill="none" stroke="' + C.edge + '" stroke-width="1" stroke-dasharray="6 4"/>';
+    s += zigV(g.xMin, 0, g.H, fs) + zigV(g.xMax, 0, g.H, fs);
+    g.xs.forEach(function (x) { g.ys.forEach(function (y) {
+      s += '<circle cx="' + r(x) + '" cy="' + r(y) + '" r="' + r(g.dw / 2) + '" fill="' + C.steel + '" stroke="' + C.steelD + '" stroke-width="1"/>' + hexagon(x, y, g.R, C.steelD);
+    }); });
+    s += arrow(g.xMin - fs * 0.3, g.H / 2, -1, 'N<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">Ed</tspan>', fs);
+    s += arrow(g.xMax + fs * 0.3, g.H / 2, 1, 'N<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">Ed</tspan>', fs);
+    // horizontal dimensions: a3,t | a1 ... | a3,t
+    var yd = -fs * 2.2, pts = [0].concat(g.xs).concat([g.Lj]);
+    pts.forEach(function (x) { s += guide(x, 0, x, yd + fs * 0.4, fs); });
+    pts.forEach(function (x, i) {
+      if (i === pts.length - 1) return;
+      var lab = (i === 0 || i === pts.length - 2) ? 'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">3,t</tspan>' : 'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">1</tspan>';
+      s += dimH(x, pts[i + 1], yd, lab + '<tspan dy="' + r(-fs * 0.25) + '"> ' + (i === 0 || i === pts.length - 2 ? o.a3 : o.a1) + '</tspan>', fs * 0.9);
+    });
+    // vertical dimensions: a4,c, a2 ..., a4,c
+    var xd = g.xMax + fs * 4.8;
+    var yy = [0, g.ys[0]].concat(g.ys.slice(1)).concat([g.H]);
+    yy.forEach(function (y) { s += guide(g.xs[g.xs.length - 1], y, xd + fs * 0.4, y, fs); });
+    yy.forEach(function (y, i) {
+      if (i === yy.length - 1) return;
+      var edge = (i === 0 || i === yy.length - 2), val = edge ? (g.ys[0] - 0) : o.a2;
+      var lab = edge ? 'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">4</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + Math.round(val) + '</tspan>' :
+                       'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">2</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + o.a2 + '</tspan>';
+      s += dimV(y, yy[i + 1], xd, lab, fs * 0.9);
+    });
+    return s + '</svg>';
+  }
+
+  /* ---------- side view: section through the joint, looking along the grain ---------- */
+  function side(o) {
+    var g = geo(o), fs = g.fs * 0.9, s = '', T = g.T, ex = g.tw + g.hd + 0.4 * o.d + fs * 0.5;
+    var left = -ex - fs * 1.5, right = T + ex + fs * 8, top = -fs * 3.2, bottom = g.H + fs * 3.5;
+    s += svgOpen(left, top, right - left, bottom - top, 'Side view: section through the joint', 's');
+    s += rect(0, 0, o.t1, g.H, 'url(#eos)', EDGE) + rect(o.t1, 0, o.t2, g.H, 'url(#ems)', EDGE) + rect(o.t1 + o.t2, 0, o.t1, g.H, 'url(#eos)', EDGE);
+    g.ys.forEach(function (y) {
+      var d = o.d;
+      s += rect(-g.tw - g.hd, y - 0.8 * d, g.hd, 1.6 * d, C.steelD, ' stroke="#2f3943" stroke-width="1"');           // head
+      s += rect(-g.tw, y - g.dw / 2, g.tw, g.dw, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');            // washer
+      s += rect(0, y - d / 2, T, d, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');                          // shank
+      s += rect(T, y - g.dw / 2, g.tw, g.dw, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');                // washer
+      s += rect(T + g.tw, y - 0.8 * d, 0.8 * d, 1.6 * d, C.steelD, ' stroke="#2f3943" stroke-width="1"');            // nut
+      s += rect(T + g.tw + 0.8 * d, y - d / 2, 0.4 * d, d, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');  // thread end
+    });
+    // horizontal dims below: t1 t2 t1
+    var yd = g.H + fs * 2.2, xs = [0, o.t1, o.t1 + o.t2, T];
+    xs.forEach(function (x) { s += guide(x, g.H, x, yd - fs * 0.4, fs); });
+    [['t', 1, o.t1], ['t', 2, o.t2], ['t', 1, o.t1]].forEach(function (a, i) {
+      s += dimH(xs[i], xs[i + 1], yd, 't<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">' + a[1] + '</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + a[2] + '</tspan>', fs * 0.9);
+    });
+    // vertical dims right: a4,c a2 a4,c
+    var xd = T + ex + fs * 1.2, yy = [0].concat(g.ys).concat([g.H]);
+    yy.forEach(function (y) { s += guide(T, y, xd + fs * 0.4, y, fs); });
+    yy.forEach(function (y, i) {
+      if (i === yy.length - 1) return;
+      var edge = (i === 0 || i === yy.length - 2);
+      var lab = edge ? 'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">4</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + Math.round(g.ys[0]) + '</tspan>' :
+                       'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">2</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + o.a2 + '</tspan>';
+      s += dimV(y, yy[i + 1], xd, lab, fs * 0.9);
+    });
+    s += txt(o.t1 / 2, -fs * 0.8, 'outer', fs * 0.85) + txt(o.t1 + o.t2 / 2, -fs * 0.8, 'middle', fs * 0.85) + txt(o.t1 + o.t2 + o.t1 / 2, -fs * 0.8, 'outer', fs * 0.85);
+    return s + '</svg>';
+  }
+
+  /* ---------- plan view: looking at the top edge, grain horizontal ---------- */
+  function plan(o) {
+    var g = geo(o), fs = g.fs, s = '', T = g.T, ex = g.tw + g.hd + fs * 0.4;
+    var left = g.xMin - fs * 6.5, right = g.xMax + fs * 9, top = -ex - fs * 5, bottom = T + ex + fs * 1.5;
+    s += svgOpen(left, top, right - left, bottom - top, 'Plan view of the connection', 'p');
+    var z1 = o.t1, z2 = o.t1 + o.t2;
+    s += rect(g.xMin, 0, g.Lj - g.xMin, o.t1, 'url(#gop)', EDGE);                    // upper outer member
+    s += rect(0, z1, g.xMax, o.t2, 'url(#gmp)', EDGE);                                // middle member
+    s += rect(g.xMin, z2, g.Lj - g.xMin, o.t1, 'url(#gop)', EDGE);                   // lower outer member
+    s += zigV(g.xMin, 0, o.t1, fs) + zigV(g.xMin, z2, T, fs) + zigV(g.xMax, z1, z2, fs);
+    g.xs.forEach(function (x) {
+      var d = o.d;
+      s += '<rect x="' + r(x - d / 2) + '" y="0" width="' + r(d) + '" height="' + r(T) + '" fill="none" stroke="' + C.steelD + '" stroke-width="1.1" stroke-dasharray="5 3"/>';
+      s += rect(x - 0.8 * d, -g.tw - g.hd, 1.6 * d, g.hd, C.steelD, ' stroke="#2f3943" stroke-width="1"');       // head
+      s += rect(x - g.dw / 2, -g.tw, g.dw, g.tw, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');         // washer
+      s += rect(x - g.dw / 2, T, g.dw, g.tw, C.steel, ' stroke="' + C.steelD + '" stroke-width="1"');             // washer
+      s += rect(x - 0.8 * d, T + g.tw, 1.6 * d, g.hd, C.steelD, ' stroke="#2f3943" stroke-width="1"');           // nut
+    });
+    var lab = 'N<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">Ed</tspan><tspan dy="' + r(-fs * 0.25) + '">/2</tspan>';
+    s += arrow(g.xMin - fs * 0.3, o.t1 / 2, -1, lab, fs * 0.8) + arrow(g.xMin - fs * 0.3, z2 + o.t1 / 2, -1, lab, fs * 0.8);
+    s += arrow(g.xMax + fs * 0.3, (z1 + z2) / 2, 1, 'N<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">Ed</tspan>', fs * 0.8);
+    var yd = -ex - fs * 2.4, pts = [0].concat(g.xs).concat([g.Lj]);
+    pts.forEach(function (x) { s += guide(x, -g.tw - g.hd, x, yd + fs * 0.4, fs); });
+    pts.forEach(function (x, i) {
+      if (i === pts.length - 1) return;
+      var e = (i === 0 || i === pts.length - 2);
+      var l = 'a<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">' + (e ? '3,t' : '1') + '</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + (e ? o.a3 : o.a1) + '</tspan>';
+      s += dimH(x, pts[i + 1], yd, l, fs * 0.9);
+    });
+    var xd = g.xMax + fs * 4.8, zz = [0, o.t1, z2, T];
+    zz.forEach(function (z) { s += guide(g.xMax, z, xd + fs * 0.4, z, fs); });
+    [['1', o.t1], ['2', o.t2], ['1', o.t1]].forEach(function (a, i) {
+      s += dimV(zz[i], zz[i + 1], xd, 't<tspan font-size="' + r(fs * 0.7) + '" dy="' + r(fs * 0.25) + '">' + a[0] + '</tspan><tspan dy="' + r(-fs * 0.25) + '"> ' + a[1] + '</tspan>', fs * 0.9);
+    });
+    return s + '</svg>';
+  }
+
+  return { front: front, side: side, plan: plan, geo: geo };
+})();
+
+/* ======================= DRAWING EXPORT (SVG and DXF) ======================= */
+var Drawing = (function () {
+  function vb(svgStr) {
+    var m = /viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(svgStr);
+    return { x: +m[1], y: +m[2], w: +m[3], h: +m[4] };
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  /* one SVG with the three views (front, side, plan), in mm, white background */
+  function svg(o, title, lines) {
+    var F = Views.front(o), S = Views.side(o), P = Views.plan(o);
+    var a = vb(F), b = vb(S), c = vb(P), gap = 40, head = 70;
+    var W = Math.max(a.w, c.w) + gap + b.w, H = head + Math.max(a.h + gap + c.h, b.h) + 20;
+    function place(str, v, x, y) { return str.replace('<svg ', '<svg x="' + x + '" y="' + y + '" width="' + v.w + '" height="' + v.h + '" '); }
+    var t = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(W) + 'mm" height="' + Math.round(H) + 'mm" viewBox="0 0 ' + W + ' ' + H +
+            '" style="color:#1f2328" font-family="Arial,Helvetica,sans-serif">\n<rect width="100%" height="100%" fill="#fff"/>\n' +
+            '<text x="10" y="24" font-size="16" font-weight="bold" fill="#1f2328">' + esc(title) + '</text>\n';
+    lines.forEach(function (l, i) { t += '<text x="10" y="' + (44 + i * 14) + '" font-size="11" fill="#1f2328">' + esc(l) + '</text>\n'; });
+    t += place(F, a, 0, head) + '\n' + place(P, c, 0, head + a.h + gap) + '\n' + place(S, b, Math.max(a.w, c.w) + gap, head) + '\n';
+    t += '<text x="' + (a.w / 2) + '" y="' + (head + a.h + 14) + '" font-size="12" text-anchor="middle" fill="#1f2328">Front view</text>\n';
+    t += '<text x="' + (c.w / 2) + '" y="' + (head + a.h + gap + c.h + 14) + '" font-size="12" text-anchor="middle" fill="#1f2328">Plan view</text>\n';
+    t += '<text x="' + (Math.max(a.w, c.w) + gap + b.w / 2) + '" y="' + (head + b.h + 14) + '" font-size="12" text-anchor="middle" fill="#1f2328">Side view (section)</text>\n';
+    return t + '</svg>\n';
+  }
+
+  /* DXF (R12, ASCII), true size in mm. Layers: TIMBER, HIDDEN (dashed), STEEL, DIM, TEXT */
+  function dxf(o, title, lines) {
+    var g = Views.geo(o), E = [], d = o.d, T = g.T;
+    function L(x1, y1, x2, y2, ly) { E.push(['LINE', ly, x1, -y1, x2, -y2]); }
+    function R(x, y, w, h, ly) { L(x, y, x + w, y, ly); L(x + w, y, x + w, y + h, ly); L(x + w, y + h, x, y + h, ly); L(x, y + h, x, y, ly); }
+    function C(x, y, r, ly) { E.push(['CIRCLE', ly, x, -y, r]); }
+    function TX(x, y, h, s, ly, center) { E.push(['TEXT', ly || 'TEXT', x, -y, h, s, center ? 1 : 0]); }
+    function zig(x, y0, y1) { var k = 6, y = y0, s = 1, px = x, py = y0; while (y < y1) { y = Math.min(y1, y + 9); var nx = x + s * k; L(px, py, nx, y, 'TIMBER'); px = nx; py = y; s = -s; } }
+    function dimH(x1, x2, y, label) { L(x1, y, x2, y, 'DIM'); L(x1, y - 4, x1, y + 4, 'DIM'); L(x2, y - 4, x2, y + 4, 'DIM'); TX((x1 + x2) / 2, y - 4, 7, label, 'DIM', true); }
+    function dimV(y1, y2, x, label) { L(x, y1, x, y2, 'DIM'); L(x - 4, y1, x + 4, y1, 'DIM'); L(x - 4, y2, x + 4, y2, 'DIM'); TX(x + 6, (y1 + y2) / 2 + 3, 7, label, 'DIM'); }
+
+    // ---- front view (origin = middle member end, top edge) ----
+    var fy = 0;
+    R(g.xMin, fy, g.Lj - g.xMin, g.H, 'TIMBER');                       // outer member (in front)
+    L(g.Lj, fy, g.xMax, fy, 'TIMBER'); L(g.Lj, fy + g.H, g.xMax, fy + g.H, 'TIMBER'); // middle member, visible part
+    L(0, fy, 0, fy + g.H, 'HIDDEN');                                   // end of the middle member behind
+    zig(g.xMax, fy, fy + g.H);
+    g.xs.forEach(function (x) { g.ys.forEach(function (y) { C(x, fy + y, g.dw / 2, 'STEEL'); C(x, fy + y, 0.8 * d, 'STEEL'); }); });
+    var pts = [0].concat(g.xs).concat([g.Lj]);
+    pts.forEach(function (x, i) { if (i < pts.length - 1) dimH(x, pts[i + 1], fy - 15, (i === 0 || i === pts.length - 2) ? 'a3,t=' + o.a3 : 'a1=' + o.a1); });
+    var yy = [0].concat(g.ys).concat([g.H]);
+    yy.forEach(function (y, i) { if (i < yy.length - 1) dimV(fy + y, fy + yy[i + 1], g.xMax + 25, (i === 0 || i === yy.length - 2) ? 'a4,c=' + Math.round(g.ys[0]) : 'a2=' + o.a2); });
+    TX((g.xMin + g.xMax) / 2, fy + g.H + 22, 9, 'FRONT VIEW', 'TEXT', true);
+
+    // ---- plan view (below) ----
+    var py = g.H + 90;
+    R(g.xMin, py, g.Lj - g.xMin, o.t1, 'TIMBER');
+    R(0, py + o.t1, g.xMax, o.t2, 'TIMBER');
+    R(g.xMin, py + o.t1 + o.t2, g.Lj - g.xMin, o.t1, 'TIMBER');
+    zig(g.xMax, py + o.t1, py + o.t1 + o.t2);
+    g.xs.forEach(function (x) {
+      L(x - d / 2, py, x - d / 2, py + T, 'HIDDEN'); L(x + d / 2, py, x + d / 2, py + T, 'HIDDEN');
+      R(x - g.dw / 2, py - g.tw, g.dw, g.tw, 'STEEL'); R(x - 0.8 * d, py - g.tw - g.hd, 1.6 * d, g.hd, 'STEEL');
+      R(x - g.dw / 2, py + T, g.dw, g.tw, 'STEEL'); R(x - 0.8 * d, py + T + g.tw, 1.6 * d, g.hd, 'STEEL');
+    });
+    var zz = [0, o.t1, o.t1 + o.t2, T];
+    zz.forEach(function (z, i) { if (i < 3) dimV(py + z, py + zz[i + 1], g.xMax + 25, 't' + (i === 1 ? 2 : 1) + '=' + (i === 1 ? o.t2 : o.t1)); });
+    TX((g.xMin + g.xMax) / 2, py + T + g.tw + g.hd + 24, 9, 'PLAN VIEW', 'TEXT', true);
+
+    // ---- side view (section, to the right) ----
+    var sx = g.xMax + 120, ex = g.tw + g.hd;
+    R(sx, fy, o.t1, g.H, 'TIMBER'); R(sx + o.t1, fy, o.t2, g.H, 'TIMBER'); R(sx + o.t1 + o.t2, fy, o.t1, g.H, 'TIMBER');
+    g.ys.forEach(function (y) {
+      R(sx, fy + y - d / 2, T, d, 'STEEL');
+      R(sx - g.tw, fy + y - g.dw / 2, g.tw, g.dw, 'STEEL'); R(sx - ex, fy + y - 0.8 * d, g.hd, 1.6 * d, 'STEEL');
+      R(sx + T, fy + y - g.dw / 2, g.tw, g.dw, 'STEEL'); R(sx + T + g.tw, fy + y - 0.8 * d, 0.8 * d, 1.6 * d, 'STEEL');
+    });
+    var xs2 = [0, o.t1, o.t1 + o.t2, T];
+    xs2.forEach(function (x, i) { if (i < 3) dimH(sx + x, sx + xs2[i + 1], fy + g.H + 18, 't' + (i === 1 ? 2 : 1) + '=' + (i === 1 ? o.t2 : o.t1)); });
+    TX(sx + T / 2, fy + g.H + 40, 9, 'SIDE VIEW (SECTION)', 'TEXT', true);
+
+    // ---- title block ----
+    var ty = -70;
+    TX(g.xMin, ty, 10, title, 'TEXT');
+    lines.forEach(function (l, i) { TX(g.xMin, ty + 16 + i * 11, 6, l, 'TEXT'); });
+
+    // ---- write the file ----
+    var out = [];
+    function p(code, val) { out.push(code, val); }
+    p(0, 'SECTION'); p(2, 'HEADER'); p(9, '$ACADVER'); p(1, 'AC1009'); p(9, '$INSUNITS'); p(70, 4); p(0, 'ENDSEC');
+    p(0, 'SECTION'); p(2, 'TABLES');
+    p(0, 'TABLE'); p(2, 'LTYPE'); p(70, 2);
+    p(0, 'LTYPE'); p(2, 'CONTINUOUS'); p(70, 0); p(3, 'Solid line'); p(72, 65); p(73, 0); p(40, 0.0);
+    p(0, 'LTYPE'); p(2, 'DASHED'); p(70, 0); p(3, '__ __ __'); p(72, 65); p(73, 2); p(40, 9.0); p(49, 6.0); p(49, -3.0);
+    p(0, 'ENDTAB');
+    var LAY = [['TIMBER', 30, 'CONTINUOUS'], ['HIDDEN', 8, 'DASHED'], ['STEEL', 5, 'CONTINUOUS'], ['DIM', 3, 'CONTINUOUS'], ['TEXT', 7, 'CONTINUOUS']];
+    p(0, 'TABLE'); p(2, 'LAYER'); p(70, LAY.length);
+    LAY.forEach(function (l) { p(0, 'LAYER'); p(2, l[0]); p(70, 0); p(62, l[1]); p(6, l[2]); });
+    p(0, 'ENDTAB'); p(0, 'ENDSEC');
+    p(0, 'SECTION'); p(2, 'ENTITIES');
+    function n(x) { return (Math.round(x * 1000) / 1000).toFixed(3); }
+    E.forEach(function (e) {
+      if (e[0] === 'LINE') { p(0, 'LINE'); p(8, e[1]); p(10, n(e[2])); p(20, n(e[3])); p(30, '0.0'); p(11, n(e[4])); p(21, n(e[5])); p(31, '0.0'); }
+      if (e[0] === 'CIRCLE') { p(0, 'CIRCLE'); p(8, e[1]); p(10, n(e[2])); p(20, n(e[3])); p(30, '0.0'); p(40, n(e[4])); }
+      if (e[0] === 'TEXT') {
+        p(0, 'TEXT'); p(8, e[1]); p(10, n(e[2])); p(20, n(e[3])); p(30, '0.0'); p(40, n(e[4]));
+        p(1, String(e[5]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, function (ch) { return ({ '·': '.', '×': 'x', '–': '-', '≥': '>=', 'ρ': 'rho', 'γ': 'gamma' })[ch] || '?'; }));
+        if (e[6]) { p(72, 1); p(11, n(e[2])); p(21, n(e[3])); p(31, '0.0'); }
+      }
+    });
+    p(0, 'ENDSEC'); p(0, 'EOF');
+    var txt = '';
+    for (var i = 0; i < out.length; i += 2) txt += String(out[i]).padStart(3, ' ') + '\r\n' + out[i + 1] + '\r\n';
+    return txt;
+  }
+
+  function download(text, name, type) {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+  }
+  return { svg: svg, dxf: dxf, download: download };
+})();
+
+/* ======================= TOPIC CARDS ======================= */
+var openSet = {};   // which "Variables" boxes are open (kept across recalculation)
+var NARROW = false; // set before each render: true on phones
+// rough visible length of a TeX line (to decide whether it must be broken on a phone)
+function est(t) {
+  return t.replace(/\\(?:mathrm|text)\{([^{}]*)\}/g, '$1').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, function (m, a, b) { return a.length > b.length ? a : b; })
+          .replace(/_\{([^{}]*)\}/g, function (m, a) { return a.replace(/[^,]/g, '').length ? 'xx' : 'x'; })
+          .replace(/\\[a-zA-Z]+/g, 'x').replace(/[{}_^\\& ]/g, '').length;
+}
+function Q() {
+  var rows = Array.prototype.slice.call(arguments), lines = [];
+  rows.forEach(function (rw) {
+    if (typeof rw === 'string') { lines.push(rw); return; }          // ready-made line
+    var lhs = rw[0], ps = rw.slice(1);
+    var whole = lhs + ' &= ' + ps.join(' = ');
+    if (!NARROW || ps.length < 2 || est(whole) <= 22) lines.push(whole);
+    else { lines.push(lhs + ' &= ' + ps[0]); for (var i = 1; i < ps.length; i++) lines.push('&= ' + ps[i]); }
+  });
+  if (lines.length === 1) return E(lines[0].replace(' &= ', ' = '));
+  return E(R`\begin{aligned}` + lines.join(R` \\[3pt] `) + R`\end{aligned}`);
+}
+// inside the side-by-side @OLD@ / @NEW@ boxes the space is always narrow
+function CQ() { var keep = NARROW; NARROW = true; var out = Q.apply(null, arguments); NARROW = keep; return out; }
+function E(t) { return '<div class="eq">\\[' + t + '\\]</div>'; }
+function NT(t) { return '<p class="note">' + t + '</p>'; }
+function K(t, ok, lab) {
+  return '<div class="chk ' + (ok ? 'ok' : 'bad') + '"><span class="m">\\(' + t + '\\)</span>' + (lab ? '<span class="lab">' + lab + '</span>' : '') +
+         '<span class="mark">' + (ok ? '✓' : '✗') + '</span></div>';
+}
+function RES(t, st) { return '<div class="res ' + (st || '') + '">' + t + '</div>'; }
+function BOTH(clEN, clPR, html, title) {
+  return '<div class="std both"><h3>' + (title || 'Same in @OLD@ and @NEW@') + '<small>@OLD@ ' + clEN + ' · @NEW@ ' + clPR + '</small></h3>' + html + '</div>';
+}
+function CMP(clEN, en, clPR, pr) {
+  return '<div class="cmp"><div class="std en"><h3>@OLDF@<small>' + clEN + '</small></h3>' + en + '</div>' +
+         '<div class="std pren"><h3>@NEWF@<small>' + clPR + '</small></h3>' + pr + '</div></div>';
+}
+function PRONLY(cl, html) { return '<div class="std pren"><h3>@NEWF@<small>' + cl + '</small></h3>' + html + '</div>'; }
+function WHAT(t, label) { return '<div class="what"><b>' + (label || 'What changed.') + '</b> ' + t + '</div>'; }
+function CARD(c) {
+  var vid = 'v-' + c.id;
+  var h = '<section class="card" id="t-' + c.id + '"><header><span class="num">' + c.num + '</span><h2>' + c.title +
+          (c.sub ? '<small>' + c.sub + '</small>' : '') + '</h2><span class="badge ' + c.badge[0] + '">' + c.badge[1] + '</span></header>';
+  h += '<div class="cbody' + (c.sketch ? ' withsk' : '') + '">' + (c.sketch ? '<figure class="sk">' + c.sketch + '</figure>' : '') + '<div>' + c.body + '</div></div>';
+  if (c.vars || c.desc) {
+    h += '<details class="vars" id="' + vid + '"' + (openSet[vid] ? ' open' : '') + '><summary>Variables and explanation</summary><div class="in">';
+    if (c.vars) h += '<dl>' + c.vars.map(function (v) { return '<dt>\\(' + v[0] + '\\)</dt><dd>' + v[1] + '</dd>'; }).join('') + '</dl>';
+    if (c.desc) h += '<p>' + c.desc + '</p>';
+    h += '</div></details>';
+  }
+  return h + '</section>';
+}
+var NA = 'clause no. to be added';
+var NOTN = ['notn', 'Same result, new notation'], SAMER = 'Same result in @OLD@ and @NEW@';
+// notation line: pairs of [old symbol, new symbol]
+function NOTATION(pairs) {
+  return '<div class="ntn"><b>Notation</b> @OLD@ → @NEW@: ' + pairs.map(function (p) { return '\\(' + p[0] + '\\) → \\(' + p[1] + '\\)'; }).join(',&ensp;') + '</div>';
+}
+var SAME = ['same', 'Unchanged'], CHG = ['chg', 'Changed'], NEW = ['new', 'New in @NEW@'];
+
+function buildCards(o, r) {
+  var d = o.d, t1 = o.t1, t2 = o.t2, h = '';
+  var fh1 = R`f_{\mathrm{h,1,k}}`, fh2 = R`f_{\mathrm{h,2,k}}`, My = R`M_{\mathrm{y,k}}`;
+
+  /* 1 layout */
+  h += CARD({ id: 'layout', num: 1, title: 'Connection and bolt layout', badge: ['info', 'Input'],
+    body: '<div class="views"><figure class="vwide"><div class="vsc">' + Views.front(o) + '</div><figcaption>Front view</figcaption></figure><figure class="vside">' + Views.side(o) +
+          '<figcaption>Side view (section through the joint)</figcaption></figure><figure class="vwide"><div class="vsc">' + Views.plan(o) + '</div><figcaption>Plan view</figcaption></figure></div>' +
+          '<p class="note swipe">Swipe the drawings sideways to see them whole.</p>' +
+          NT('Half of the connection: the two outer members continue to the left, the middle member continues to the right towards the second half of the joint, which is a mirror image.'),
+    vars: [[R`t_1`, 'thickness of each outer member'], [R`t_2`, 'thickness of the middle member'], [R`h`, 'width of the members (across the grain)'],
+           [R`d`, 'bolt diameter'], [R`n`, 'number of bolts in one row parallel to the grain'], [R`m`, 'number of rows'],
+           [R`a_1,\ a_2`, 'spacing along and across the grain'], [R`a_{3,\mathrm{t}}`, 'distance to the loaded end'], [R`a_{4,\mathrm{c}}`, 'distance to the unloaded edge'],
+           [R`E_{\mathrm{d}}`, 'design tension force carried by the connection']],
+    desc: 'Every bolt passes through all three members, so it is loaded in two shear planes. The outer members together carry the same force as the middle member. The views are drawn from the inputs and are schematic.' });
+
+  /* 2 embedment */
+  h += CARD({ id: 'embed', num: 2, title: 'Embedment strength of the timber', badge: SAME, sketch: SK.embed(),
+    body: BOTH('(8.32)', NA, Q(
+      [fh1, R`0.082\,(1-0.01\,d)\,\rho_{\mathrm{k,1}}`, R`0.082\cdot(1-0.01\cdot ${d})\cdot ${r.rho1}`, R`${nt(r.fh1)}${U.MPa}`],
+      [fh2, R`0.082\,(1-0.01\,d)\,\rho_{\mathrm{k,2}}`, R`0.082\cdot(1-0.01\cdot ${d})\cdot ${r.rho2}`, R`${nt(r.fh2)}${U.MPa}`])),
+    vars: [[R`f_{\mathrm{h,0,k}}`, 'characteristic embedment strength parallel to the grain, N/mm²'], [R`\rho_{\mathrm{k}}`, 'characteristic density of the timber, kg/m³ (outer ' + o.cls1 + ', middle ' + o.cls2 + ')'],
+           [R`d`, 'bolt diameter, mm'], [R`1,\ 2`, 'index 1 = outer members, index 2 = middle member']],
+    desc: 'The embedment strength describes how much pressure the timber can take under the bolt before it is crushed. It is an empirical formula: enter ρ<sub>k</sub> in kg/m³ and d in mm. The load acts parallel to the grain in all members, so no reduction for the angle to the grain (k<sub>90</sub>) is needed.' });
+
+  /* 3 yield moment */
+  h += CARD({ id: 'yield', num: 3, title: 'Yield moment of the bolt', badge: NOTN, sketch: SK.yield(),
+    body: BOTH('(8.30)', 'f<sub>u,k</sub>: Table 11.3', Q(
+      [My, R`0.3\,f_{\mathrm{u,k}}\,d^{2.6}`, R`0.3\cdot ${r.fu}\cdot ${d}^{2.6}`, R`${nt(r.My, 0)}${U.Nmm}`],
+      [R`\beta`, R`\frac{${fh2}}{${fh1}}`, R`\frac{${nt(r.fh2)}}{${nt(r.fh1)}}`, nt(r.beta, 3)]), SAMER) +
+      NOTATION([[R`M_{\mathrm{y,Rk}}`, R`M_{\mathrm{y,k}}`]]),
+    vars: [[My, 'characteristic yield moment of the bolt, Nmm'], [R`f_{\mathrm{u,k}}`, 'tensile strength of the bolt steel, N/mm² (grade ' + o.steel + ')'],
+           [R`\beta`, 'ratio of the embedment strengths, middle to outer member']],
+    desc: 'The yield moment is the bending moment at which a plastic hinge forms in the bolt. It is also an empirical formula (f<sub>u,k</sub> in N/mm², d in mm). For threaded rods @NEW@ uses the reduced diameter d<sub>1</sub> ≈ 0.86·d (Table 11.8).' });
+
+  /* 4-7 failure modes */
+  h += CARD({ id: 'm1', num: 4, title: 'Failure mode I – embedment in the outer members', sub: '@OLD@ mode (g), @NEW@ mode (a)', badge: NOTN, sketch: SK.mode('I1'),
+    body: BOTH('(8.7 g)', NA, Q([R`F_{\mathrm{v,Rk,g}} = F_{\mathrm{v,a,k}}`, R`${fh1}\,t_1\,d`, R`${nt(r.fh1)}\cdot ${t1}\cdot ${d}`, R`${nt(r.mI1, 0)}${U.N}`]), SAMER) +
+          NOTATION([[R`F_{\mathrm{v,Rk,g}}`, R`F_{\mathrm{v,a,k}}`], [R`t_1`, R`t_{\mathrm{h,1}}`]]),
+    vars: [[fh1, 'embedment strength of the outer members'], [R`t_1,\ t_{\mathrm{h,1}}`, 'thickness of the outer member = embedment depth']],
+    desc: 'The bolt stays straight. The timber of both outer members is crushed along their whole thickness. Values are per bolt and per shear plane.' });
+
+  h += CARD({ id: 'm2', num: 5, title: 'Failure mode I – embedment in the middle member', sub: '@OLD@ mode (h), @NEW@ mode (b)', badge: NOTN, sketch: SK.mode('I2'),
+    body: BOTH('(8.7 h)', NA, Q(
+      [R`F_{\mathrm{v,Rk,h}}`, R`0.5\,${fh2}\,t_2\,d`, R`0.5\cdot ${nt(r.fh2)}\cdot ${t2}\cdot ${d}`, R`${nt(r.mI2, 0)}${U.N}`],
+      [R`F_{\mathrm{v,b,k}}`, R`${fh2}\,t_{\mathrm{h,2}}\,d`, R`${nt(r.mI2, 0)}${U.N}`],
+      [R`t_{\mathrm{h,2}}`, R`t_2/2`, R`${nt(t2 / 2, 0)}${U.mm}`]), SAMER) +
+      NOTATION([[R`F_{\mathrm{v,Rk,h}}`, R`F_{\mathrm{v,b,k}}`], [R`0.5\,t_2`, R`t_{\mathrm{h,2}}`]]) +
+      NT('Two ways of writing the same thing: the half of the middle member that belongs to one shear plane.'),
+    vars: [[fh2, 'embedment strength of the middle member'], [R`t_2`, 'thickness of the middle member'], [R`t_{\mathrm{h,2}}`, 'embedment depth per shear plane in the middle member, t<sub>2</sub>/2']],
+    desc: 'The bolt stays straight and the middle member is crushed. Each shear plane uses half of the middle member.' });
+
+  var m3a = R`1.05\,\frac{${fh1}\,t_1\,d}{2+\beta}`, m3b = R`\left[\sqrt{2\beta(1+\beta)+\frac{4\beta(2+\beta)\,${My}}{${fh1}\,d\,t_1^{2}}}-\beta\right]`;
+  h += CARD({ id: 'm3', num: 6, title: 'Failure mode III – one plastic hinge', sub: '@OLD@ mode (j), @NEW@ mode (d)', badge: NOTN, sketch: SK.mode('III'),
+    body: BOTH('(8.7 j)', NA, NARROW
+      ? Q([R`X`, R`2\beta(1+\beta)+\frac{4\beta(2+\beta)\,${My}}{${fh1}\,d\,t_1^{2}}`, nt(2 * r.beta * (1 + r.beta) + 4 * r.beta * (2 + r.beta) * r.My / (r.fh1 * d * t1 * t1), 3)],
+          [R`F_{\mathrm{v,Rk,j}}`, R`1.05\,\frac{${fh1}\,t_1\,d}{2+\beta}\left[\sqrt{X}-\beta\right]`, R`${nt(r.mIII, 0)}${U.N}`]) +
+        ''
+      : Q(R`F_{\mathrm{v,Rk,j}} = F_{\mathrm{v,d,k}} &= ${m3a}\,${m3b}`, R`&= ${nt(r.mIII, 0)}${U.N}`), SAMER) +
+      NOTATION([[R`F_{\mathrm{v,Rk,j}}`, R`F_{\mathrm{v,d,k}}`], [R`M_{\mathrm{y,Rk}}`, R`M_{\mathrm{y,k}}`]]) +
+      NT('Dowel (Johansen) part only. The rope effect is in topic 8.'),
+    vars: [[fh1, 'embedment strength of the outer members'], [R`t_1`, 'thickness of the outer member'], [My, 'yield moment of the bolt (topic 3)'], [R`\beta`, 'ratio of the embedment strengths (topic 3)']],
+    desc: 'The bolt rotates in the outer members and forms one plastic hinge in the middle member. The timber is crushed in both members.' });
+
+  h += CARD({ id: 'm4', num: 7, title: 'Failure mode IV – two plastic hinges', sub: '@OLD@ mode (k), @NEW@ mode (f)', badge: NOTN, sketch: SK.mode('IV'),
+    body: BOTH('(8.7 k)', NA, Q([R`F_{\mathrm{v,Rk,k}} = F_{\mathrm{v,f,k}}`, R`1.15\sqrt{\frac{2\beta}{1+\beta}}\sqrt{2\,${My}\,${fh1}\,d}`, R`${nt(r.mIV, 0)}${U.N}`]), SAMER) +
+      NOTATION([[R`F_{\mathrm{v,Rk,k}}`, R`F_{\mathrm{v,f,k}}`]]) +
+      NT('Dowel (Johansen) part only. The rope effect is in topic 8.'),
+    vars: [[My, 'yield moment of the bolt'], [fh1, 'embedment strength of the outer members'], [R`\beta`, 'ratio of the embedment strengths']],
+    desc: 'The bolt forms plastic hinges in the outer members and in the middle member. This mode governs for slender bolts in thick members.' });
+
+  /* 8 rope effect */
+  var Fax = R`F_{\mathrm{ax,t,k}}`;
+  var prRope = CQ(
+      [R`d_{\mathrm{w}}`].concat(r.dwAuto ? [R`3.4\,d`, R`${nt(r.dw, 1)}${U.mm}`] : [R`${nt(r.dw, 1)}${U.mm}`]),
+      [R`d_{\mathrm{hole}}`, R`d + 1`, R`${r.dh}${U.mm}`],
+      [R`f_{\mathrm{head,k}}`, R`19\,e^{-d_{\mathrm{w}}/50}`, R`${nt(r.fhead)}${U.MPa}`],
+      [R`A_{\mathrm{head}}`, R`\tfrac{\pi}{4}\left(d_{\mathrm{w}}^{2} - d_{\mathrm{hole}}^{2}\right)`, R`${nt(r.Ahead, 0)}${U.mm2}`],
+      [R`F_{\mathrm{pull,k}}`, R`f_{\mathrm{head,k}}\,A_{\mathrm{head}}`, R`${nt(r.Fpull, 0)}${U.N}`],
+      [R`F_{\mathrm{t,k}}`, R`0.9\,A_{\mathrm{s}}\,f_{\mathrm{u,k}}`, R`0.9\cdot ${nt(r.As.v, 1)}\cdot ${r.fu}`, R`${nt(r.Ft, 0)}${U.N}`],
+      [Fax, R`\min\{F_{\mathrm{pull,k}};\ F_{\mathrm{t,k}}\}`, R`${nt(r.Fax, 0)}${U.N}`]) +
+    (r.rope ? CQ([R`F_{\mathrm{rp,k}}`, R`\min\{0.25\,${Fax};\ 0.25\,F_{\mathrm{D,k}}\}`, R`\min\{${nt(0.25 * r.Fax, 0)};\ ${nt(0.25 * r.FJ, 0)}\}`, R`${nt(r.Frp, 0)}${U.N}`])
+            : NT('Mode I governs (topic 9), so the rope effect is not counted: F<sub>rp,k</sub> = 0.')) +
+    (r.As.approx ? NT('A<sub>s</sub> is interpolated for this non-standard diameter.') : '');
+  h += CARD({ id: 'rope', num: 8, title: 'Rope effect (axial force in the bent bolt)', badge: CHG, sketch: SK.rope(),
+    body: CMP('8.2.2(2)',
+      E(R`F_{\mathrm{v,Rk}} = F_{\mathrm{Johansen}} + \frac{F_{\mathrm{ax,Rk}}}{4}`) + E(R`\frac{F_{\mathrm{ax,Rk}}}{4} \le 0.25\,F_{\mathrm{Johansen}}`) +
+      NT('Neglected in the @OLD@ check of this tool, which is on the safe side:') + E(R`\frac{F_{\mathrm{ax,Rk}}}{4} = 0`),
+      NA, prRope) +
+      WHAT('@NEW@ gives its own rule for the washer, f<sub>head,k</sub> = 19·e<sup>−d<sub>w</sub>/50</sup>, and adds F<sub>rp,k</sub> = min(0.25·F<sub>ax,t,k</sub>; 0.25·F<sub>D,k</sub>) only when mode III or IV governs. @OLD@ allows F<sub>ax,Rk</sub>/4 with the same 25 % limit for bolts, with the washer capacity based on 3·f<sub>c,90,k</sub> (8.5.2(2)); it is not used in the @OLD@ check here.'),
+    vars: [[R`d_{\mathrm{w}}`, 'washer diameter (default 3.4·d)'], [R`d_{\mathrm{hole}}`, 'diameter of the bolt hole, d + 1 mm'], [R`f_{\mathrm{head,k}}`, 'pull-through strength under the washer, N/mm²'],
+           [R`A_{\mathrm{head}}`, 'bearing area of the washer'], [R`F_{\mathrm{pull,k}}`, 'pull-through capacity of the washer'], [R`A_{\mathrm{s}}`, 'tensile stress area of the bolt'],
+           [R`F_{\mathrm{t,k}}`, 'tensile capacity of the bolt'], [Fax, 'axial capacity, the smaller of the two'], [R`F_{\mathrm{rp,k}}`, 'contribution of the rope effect per shear plane']],
+    desc: 'When the bolt bends (modes III and IV), the washers are pulled against the timber. The axial force in the bolt then adds friction and an inclined force component, which increases the capacity.' });
+
+  /* 9 governing mode, per bolt */
+  h += CARD({ id: 'bolt', num: 9, title: 'Governing mode and capacity per bolt', badge: r.rope ? CHG : NOTN,
+    body: CMP('(8.7)', CQ(
+        [R`F_{\mathrm{v,Rk}}`, R`\min\{F_{\mathrm{v,Rk,g}};\,\ldots;\,F_{\mathrm{v,Rk,k}}\}`, R`${nt(r.FJ, 0)}${U.N} \ \ (\text{mode ${r.letEN}})`],
+        [R`F_{\mathrm{v,Rk,bolt}}`, R`2\,F_{\mathrm{v,Rk}}`, R`${nt(r.FboltEN, 0)}${U.N}`]),
+      NA, CQ(
+        [R`F_{\mathrm{D,k}}`, R`\min\{F_{\mathrm{v,a,k}};\,\ldots;\,F_{\mathrm{v,f,k}}\}`, R`${nt(r.FJ, 0)}${U.N} \ \ (\text{mode ${r.letPR}})`],
+        [R`F_{\mathrm{v,k}}`, R`F_{\mathrm{D,k}} + F_{\mathrm{rp,k}}`, R`${nt(r.FJ, 0)} + ${nt(r.Frp, 0)}`, R`${nt(r.Fvk, 0)}${U.N}`],
+        [R`2\,F_{\mathrm{v,k}}`, R`${nt(2 * r.Fvk, 0)}${U.N} \ \ (\text{per bolt})`])) +
+      NOTATION([[R`F_{\mathrm{v,Rk}}`, R`F_{\mathrm{D,k}}`]]) +
+      (r.rope ? WHAT('The dowel part F<sub>D,k</sub> is the same as in @OLD@. @NEW@ adds the rope effect from topic 8.')
+              : NT('Mode I governs, so there is no rope effect and both standards give the same value.')),
+    vars: [[R`F_{\mathrm{v,Rk}},\ F_{\mathrm{D,k}}`, 'capacity per shear plane from the dowel action (smallest of the modes)'], [R`F_{\mathrm{v,k}}`, '@NEW@: dowel part plus rope effect'],
+           [R`2`, 'two shear planes per bolt']],
+    desc: 'The smallest of the four failure modes governs. The capacity of one bolt is twice the capacity of one shear plane.' });
+
+  /* 10 effective number */
+  var nef = R`n_{\mathrm{ef}}`;
+  function nefRows(aSym, aVal, val) {
+    return o.n === 1 ? [nef, R`1 \ \ (n = 1)`]
+      : [nef, R`\min\left\{n;\ n^{0.9}\sqrt[4]{\frac{${aSym}}{13\,d}}\right\}`, R`\min\left\{${o.n};\ ${o.n}^{0.9}\sqrt[4]{\frac{${aVal}}{13\cdot ${d}}}\right\}`, nt(val)];
+  }
+  h += CARD({ id: 'nef', num: 10, title: 'Effective number of bolts in a row', badge: CHG, sketch: SK.nef(),
+    body: CMP('(8.34)', CQ(nefRows('a_1', o.a1, r.nefEN), [R`n_{\mathrm{ef,total}}`, R`m\,${nef}`, R`${o.m}\cdot ${nt(r.nefEN)}`, nt(r.nefTotEN)]),
+      '11.3.4', CQ([R`a`, R`\min\{a_1;\ a_{3,\mathrm{t}}\}`, R`\min\{${o.a1};\ ${o.a3}\}`, R`${r.a}${U.mm}`], nefRows('a', r.a, r.nefPR),
+                  [R`n_{\mathrm{ef,total}}`, R`m\,${nef}`, R`${o.m}\cdot ${nt(r.nefPR)}`, nt(r.nefTotPR)])) +
+      WHAT('@NEW@ uses a = min(a<sub>1</sub>; a<sub>3,t</sub>), so a short end distance also reduces n<sub>ef</sub>. @OLD@ uses a<sub>1</sub> only. The formula itself is the same.'),
+    vars: [[R`n`, 'number of bolts in one row parallel to the grain'], [R`m`, 'number of rows'], [R`a_1`, 'spacing along the grain'], [R`a_{3,\mathrm{t}}`, 'distance to the loaded end'],
+           [nef, 'effective number of bolts in one row']],
+    desc: 'Bolts in a row along the grain do not all reach their full capacity, because the timber may split along the row first. The effective number n<sub>ef</sub> is smaller than n; close spacing reduces it.' });
+
+  /* 11 design resistance of the group */
+  var half = r.single ? R`\cdot 0.5` : '';
+  h += CARD({ id: 'design', num: 11, title: 'Design resistance of the bolt group', badge: ['notn', 'Same rule, new notation'], sketch: SK.design(),
+    body: CMP('Table 3.1; Table 2.3', CQ(
+        [R`F_{\mathrm{Rk}}`, R`n_{\mathrm{ef,total}}\,F_{\mathrm{v,Rk,bolt}}`, R`${nt(r.nefTotEN)}\cdot ${nt(r.FboltEN / 1000)}`, R`${nt(r.FRkEN / 1000, 1)}${U.kN}`],
+        [R`F_{\mathrm{Rd}}`, R`\frac{k_{\mathrm{mod}}\,F_{\mathrm{Rk}}}{\gamma_{\mathrm{M}}}`, R`\frac{${nt(r.km)}\cdot ${nt(r.FRkEN / 1000, 1)}}{1.30}`, R`${nt(r.FRdEN / 1000, 1)}${U.kN}`]),
+      NA + '; γ<sub>R</sub>', CQ(
+        [R`F_{\mathrm{v,Rd}}`, R`\frac{k_{\mathrm{mod}}\,F_{\mathrm{v,k}}}{\gamma_{\mathrm{R}}}`, R`\frac{${nt(r.km)}\cdot ${nt(r.Fvk / 1000)}}{1.30}`, R`${nt(r.FvRd / 1000)}${U.kN}`],
+        [R`N_{\mathrm{Rd}}`, R`p\,n_{\mathrm{ef,total}}\,F_{\mathrm{v,Rd}}${half}`, R`2\cdot ${nt(r.nefTotPR)}\cdot ${nt(r.FvRd / 1000)}${half}`, R`${nt(r.NRd / 1000, 1)}${U.kN}`])) +
+      NOTATION([[R`\gamma_{\mathrm{M}}`, R`\gamma_{\mathrm{R}}`], [R`F_{\mathrm{Rd}}`, R`N_{\mathrm{Rd}}`]]) +
+      NT('Same procedure and the same partial factor 1.3 (γ<sub>M</sub> in @OLD@, γ<sub>R</sub> in @NEW@). k<sub>mod</sub> = ' + f(r.km) + ' (' + (o.sc === 'sc1' ? 'service class 1 or 2' : 'service class 3') + ', ' + Data.ldName[o.ld] + '). The two results differ only because of topics 8 and 10.'),
+    vars: [[R`k_{\mathrm{mod}}`, 'modification factor for load duration and moisture'], [R`\gamma_{\mathrm{M}},\ \gamma_{\mathrm{R}}`, 'partial factor for connections, 1.3 (check the National Annex)'],
+           [R`p`, 'number of shear planes per bolt, 2'], [R`F_{\mathrm{Rd}},\ N_{\mathrm{Rd}}`, 'design resistance of the whole bolt group']],
+    desc: 'The characteristic capacity is converted to the design value with k<sub>mod</sub> and the partial factor. @NEW@ does it per shear plane and then multiplies by the number of shear planes and the effective number of bolts; the result is the same as doing it at the end.' });
+
+  /* 12 spacings and number of bolts */
+  function spList(L) {
+    return L.map(function (x) {
+      return K(x.sym + ' = ' + x.v + U.mm + (x.ok ? R`\ \ge\ ` : R`\ \lt\ `) + x.rule + ' = ' + nt(x.min, 0) + U.mm, x.ok, x.lab);
+    }).join('');
+  }
+  h += CARD({ id: 'spacing', num: 12, title: 'Minimum spacings and number of bolts', badge: CHG, sketch: SK.spacing(),
+    body: CMP('Table 8.4', spList(r.spEN) + NT('Minimum member width: 2·a<sub>4,c</sub> + (m − 1)·a<sub>2</sub> = ' + r.W + ' mm.') +
+        RES(r.spOkEN ? 'all minimum values satisfied' : 'minimum values NOT satisfied', r.spOkEN ? 'ok' : 'fail'),
+      'Table 11.17; 11.3.8.1; 11.4.1(2)', spList(r.spPR) +
+        K(R`h = ${o.h}${U.mm}` + (r.wOk ? R`\ \ge\ ` : R`\ \lt\ `) + R`2\,a_{4,\mathrm{c}} + (m-1)\,a_2 = ${r.W}${U.mm}`, r.wOk, 'member width') +
+        K(R`n\,m = ${o.n * o.m} \ge 2`, r.minOk, 'at least 2 bolts') +
+        RES(r.spOkPR ? 'all conditions satisfied' : 'conditions NOT satisfied', r.spOkPR ? 'ok' : 'fail')) +
+      WHAT('For load parallel to the grain the minimum a<sub>1</sub> is 5·d instead of 7·d (@OLD@: (4 + 3·|cos α|)·d). @NEW@ also requires at least 2 bolts when there are 2 shear planes (11.3.8.1), and asks for spacings larger than the minimum to cover execution tolerances (11.4.1(2)).'),
+    vars: [[R`a_1`, 'spacing parallel to the grain'], [R`a_2`, 'spacing perpendicular to the grain'], [R`a_{3,\mathrm{t}}`, 'distance to the loaded end (the bolts push towards it)'],
+           [R`a_{4,\mathrm{c}}`, 'distance to the unloaded edge']],
+    desc: 'Minimum spacings and distances prevent splitting of the timber. A loaded end is an end towards which the bolts push the timber.' });
+
+  /* 13 net section */
+  var net = r.netOk ? (
+    Q([R`b_{\mathrm{net}}`, R`h - m\,d_{\mathrm{hole}}`, R`${o.h} - ${o.m}\cdot ${r.dh}`, R`${nt(r.bn, 0)}${U.mm}`],
+      [R`f_{\mathrm{t,0,d,1}}`, R`\frac{k_{\mathrm{mod}}\,f_{\mathrm{t,0,k,1}}}{\gamma_{\mathrm{M}}}`, R`\frac{${nt(r.km)}\cdot ${nt(r.T1.ft, 1)}}{1.30}`, R`${nt(r.ft1)}${U.MPa}`],
+      [R`f_{\mathrm{t,0,d,2}}`, R`\frac{${nt(r.km)}\cdot ${nt(r.T2.ft, 1)}}{1.30}`, R`${nt(r.ft2)}${U.MPa}`]) +
+    Q([R`\sigma_{\mathrm{t,0,d,1}}`, R`\frac{E_{\mathrm{d}}}{2\,b_{\mathrm{net}}\,t_1}`, R`\frac{${nt(r.Ed, 0)}}{${nt(r.Ao, 0)}}`, R`${nt(r.so)}${U.MPa}`]) +
+    K(R`${nt(r.so)} \le k_{\mathrm{h}}\cdot\tfrac{2}{3}\,f_{\mathrm{t,0,d,1}} = ${nt(r.ro)}${U.MPa}`, r.uNo <= 1, 'outer, ' + f(r.uNo * 100, 0) + ' %') +
+    Q([R`\sigma_{\mathrm{t,0,d,2}}`, R`\frac{E_{\mathrm{d}}}{b_{\mathrm{net}}\,t_2}`, R`\frac{${nt(r.Ed, 0)}}{${nt(r.Am, 0)}}`, R`${nt(r.sm)}${U.MPa}`]) +
+    K(R`${nt(r.sm)} \le k_{\mathrm{h}}\,f_{\mathrm{t,0,d,2}} = ${nt(r.rm)}${U.MPa}`, r.uNm <= 1, 'middle, ' + f(r.uNm * 100, 0) + ' %')
+  ) : NT('The holes are wider than the member: h − m·d<sub>hole</sub> ≤ 0.');
+  h += CARD({ id: 'net', num: 13, title: 'Net cross-section in tension', badge: ['new', 'Checked for @NEW@ only'], sketch: SK.net(),
+    body: PRONLY('11.3.8.7(1)', net) +
+      WHAT('The @OLD@ check of this tool does not include the net cross-section. In @NEW@ the design tensile strength of the outer members of a symmetric connection is reduced by 1/3 because of the eccentricity (11.3.8.7(1)).', 'Note.'),
+    vars: [[R`b_{\mathrm{net}}`, 'width left after the bolt holes'], [R`f_{\mathrm{t,0,k}}`, 'tensile strength parallel to the grain'], [R`k_{\mathrm{h}}`, 'size factor, 1.0 for h ≥ 150 mm'],
+           [R`\sigma_{\mathrm{t,0,d}}`, 'tensile stress in the net cross-section']],
+    desc: 'The members are weakened by the holes. The outer members are loaded slightly off-centre, which is why their strength is reduced. For h < 150 mm the @OLD@ rule for k<sub>h</sub> is assumed (glulam: 1.0).' });
+
+  /* 14 block shear */
+  function blk(x, name, fedTex) {
+    var tefRow = x.outer
+      ? (x.rule === 'lin' ? [R`t_{\mathrm{ef}}`, R`\alpha_{\mathrm{cl}}\,t`, R`0.65\cdot ${nt(x.t, 0)}`, R`${nt(x.tef, 1)}${U.mm}`]
+                          : [R`t_{\mathrm{ef}}`, R`\max\left\{\left(1.17 - \tfrac{t}{18\,d}\right)\alpha_{\mathrm{cl}}\,t;\ 0.35\,\alpha_{\mathrm{cl}}\,t\right\}`, R`${nt(x.tef, 1)}${U.mm}`])
+      : (x.rule === 'full' ? [R`t_{\mathrm{ef}}`, R`t`, R`${nt(x.t, 0)}${U.mm} \ \ (t/d \le 11\,\alpha_{\mathrm{cl}})`]
+                           : [R`t_{\mathrm{ef}}`, R`\max\left\{\left(2 - \tfrac{t}{11\,d}\right)\alpha_{\mathrm{cl}}\,t;\ 0.65\,\alpha_{\mathrm{cl}}\,t\right\}`, R`${nt(x.tef, 1)}${U.mm}`]);
+    return NT('<b>' + name + '</b>') + Q(
+      [R`k_{\mathrm{v}}`, R`0.4 + 1.4\sqrt{G_{\mathrm{mean}}/E_{0,\mathrm{mean}}}`, nt(x.kv, 3)],
+      [R`k_{\mathrm{t}}`, R`0.9 + 1.4\sqrt{G_{\mathrm{mean}}/E_{0,\mathrm{mean}}}`, nt(x.kt, 3)],
+      [R`f_{\mathrm{v,d}}`, R`${nt(x.fvd)}${U.MPa}`], [R`f_{\mathrm{t,0,d}}`, R`${nt(x.ftd)}${U.MPa}`],
+      tefRow,
+      [R`F_{\mathrm{v,la,d}}`, R`k_{\mathrm{v}}\,t_{\mathrm{ef}}\,l_{\mathrm{con}}\,f_{\mathrm{v,d}}`, R`${nt(x.Fv, 0)}${U.N}`],
+      [R`F_{\mathrm{t,d}}`, R`k_{\mathrm{t}}\,b_{\mathrm{net}}\,t\,f_{\mathrm{t,0,d}}`, R`${nt(x.Ftd, 0)}${U.N}`],
+      [R`F_{\mathrm{bs,Rd}}`, R`\max\{2\,F_{\mathrm{v,la,d}};\ F_{\mathrm{t,d}}\}`, R`${nt(x.Fbs / 1000, 1)}${U.kN}`]) +
+      K(R`\frac{${fedTex}}{F_{\mathrm{bs,Rd}}} = \frac{${nt(x.Fed / 1000, 1)}}{${nt(x.Fbs / 1000, 1)}} = ${nt(x.u)}`, x.u <= 1, name.toLowerCase());
+  }
+  h += CARD({ id: 'block', num: 14, title: 'Block shear (brittle failure)', badge: ['new', 'New for this connection'], sketch: SK.block(),
+    body: PRONLY('11.5', Q(
+        [R`l_{\mathrm{con}}`, R`a_1\,(n-1) + a_{3,\mathrm{t}}`, R`${o.a1}\cdot ${o.n - 1} + ${o.a3}`, R`${nt(r.lcon, 0)}${U.mm}`],
+        [R`b_{\mathrm{net}}`, R`(a_2 - d_{\mathrm{hole}})(m-1)`, R`(${o.a2} - ${r.dh})\cdot ${o.m - 1}`, R`${nt(r.bnet, 0)}${U.mm}`]) +
+      blk(r.bo, 'Outer member', R`E_{\mathrm{d}}/2`) + blk(r.bm, 'Middle member', R`E_{\mathrm{d}}`)) +
+      WHAT('@OLDF@ covers block shear only in the informative Annex A, for steel-to-timber connections. @NEW@ gives a rule for timber-to-timber connections (11.5).', 'Note.'),
+    vars: [[R`l_{\mathrm{con}}`, 'length of the shear planes along the bolt group'], [R`b_{\mathrm{net}}`, 'net width of the tension plane between the outer rows'],
+           [R`t_{\mathrm{ef}}`, 'effective thickness of the shear planes'], [R`\alpha_{\mathrm{cl}}`, '0.65 for timber-to-timber'], [R`k_{\mathrm{v}},\ k_{\mathrm{t}}`, 'factors from G<sub>mean</sub>/E<sub>0,mean</sub>'],
+           [R`F_{\mathrm{v,la,d}}`, 'resistance of one lateral shear plane'], [R`F_{\mathrm{t,d}}`, 'resistance of the tension plane at the end']],
+    desc: 'The whole block of timber around the bolt group may tear out towards the loaded end before the bolts reach their capacity. Each outer member carries E<sub>d</sub>/2, the middle member carries E<sub>d</sub>. With one row (m = 1) b<sub>net</sub> = 0 and the check reduces to row shear. For the middle member the full thickness is used as t<sub>h</sub>.' });
+
+  /* 15 verification */
+  function bar(name, u) {
+    var w = Math.min(100, u * 100);
+    return '<div class="ubar"><span>' + name + '</span><span class="tr"><span class="fl' + (u > 1 ? ' bad' : '') + '" style="display:block;width:' + w.toFixed(1) + '%"></span></span><span>' + f(u * 100, 0) + ' %</span></div>';
+  }
+  var bars = '<div>' + bar('@OLD@ – bolt group', r.uEN) + r.itemsPR.map(function (x) { return bar('@NEW@ – ' + x[0], x[1]); }).join('') + '</div>';
+  h += CARD({ id: 'verif', num: 15, title: 'Verification', badge: ['info', 'Result'],
+    body: bars + '<div style="height:8px"></div>' + CMP('',
+      K(R`\frac{E_{\mathrm{d}}}{F_{\mathrm{Rd}}} = \frac{${nt(o.Ed, 1)}}{${nt(r.FRdEN / 1000, 1)}} = ${nt(r.uEN)}`, r.uEN <= 1, 'bolt group') +
+      K(R`\text{spacings}`, r.spOkEN, 'topic 12') +
+      RES((r.uEN <= 1 && r.spOkEN) ? 'connection OK' : 'connection NOT OK', (r.uEN <= 1 && r.spOkEN) ? 'ok' : 'fail'),
+      '',
+      r.itemsPR.map(function (x) { return K(R`${nt(x[1])}`, x[1] <= 1, x[0]); }).join('') +
+      K(R`\text{spacings, number of bolts}`, r.spOkPR, 'topic 12') +
+      RES('governing: ' + r.worst[0] + ', ' + f(r.worst[1], 2) + ((r.worst[1] <= 1 && r.spOkPR) ? ' – connection OK' : ' – NOT OK'), (r.worst[1] <= 1 && r.spOkPR) ? 'ok' : 'fail')) });
+  return h;
+}
+
+/* ======================= EQUATIONS (MathJax, with plain-text fallback) ======================= */
+var Eq = (function () {
+  // local copy in the repository first, then a CDN
+  var CAND = ['../../vendor/mathjax/tex-svg.js', 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js'];
+  var state = 'loading', listeners = [], chain = Promise.resolve(), tok = 0;
+  function setState(s) { state = s; listeners.forEach(function (cb) { cb(s); }); }
+  function onReady() {
+    if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(function () { setState('ok'); }, function () { setState('failed'); });
+    else setState('failed');
+  }
+  function load(k) {
+    if (k >= CAND.length) { setState('failed'); return; }
+    var s = document.createElement('script');
+    s.src = CAND[k]; s.async = true; s.onload = onReady;
+    s.onerror = function () { s.remove(); load(k + 1); };
+    document.head.appendChild(s);
+  }
+  if (window.MathJax && MathJax.startup && MathJax.startup.promise) onReady(); else load(0);
+
+  function plain(t) {
+    var s = t.replace(/\\\{/g, '(').replace(/\\\}/g, ')'), i;
+    for (i = 0; i < 8; i++) {
+      s = s.replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, '$1').replace(/([_^])\{([^{}]*)\}/g, '$1$2')
+           .replace(/\\[td]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+           .replace(/\\sqrt\[4\]\{([^{}]*)\}/g, '($1)^0.25').replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    }
+    var greek = { alpha: 'α', beta: 'β', gamma: 'γ', rho: 'ρ', sigma: 'σ', pi: 'π' };
+    return s.replace(/\\begin\{aligned\}|\\end\{aligned\}/g, '').replace(/\\\\(\[[^\]]*\])?/g, '\n').replace(/&/g, '')
+            .replace(/\\cdot/g, '·').replace(/\\le(q)?(?![a-z])/g, '≤').replace(/\\ge(q)?(?![a-z])/g, '≥')
+            .replace(/\\(alpha|beta|gamma|rho|sigma|pi)(?![a-z])/g, function (m, g) { return greek[g]; })
+            .replace(/\\left|\\right/g, '').replace(/\\(min|max)(?![a-z])/g, '$1').replace(/\\(?:qquad|quad)/g, '   ').replace(/\\[,;:! ]/g, ' ')
+            .replace(/[{}]/g, '').replace(/\s+\n/g, '\n').trim();
+  }
+  function esc(x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fallback(html) {
+    return html.replace(/\\\[([\s\S]*?)\\\]/g, function (m, t) { return '<pre class="plain">' + esc(plain(t)) + '</pre>'; })
+               .replace(/\\\(([\s\S]*?)\\\)/g, function (m, t) { return '<span class="plain">' + esc(plain(t)) + '</span>'; });
+  }
+  // typeset off-screen first, then swap, so the old content stays until the new one is ready
+  function render(el, html) {
+    var my = ++tok;
+    if (state === 'failed') { el.innerHTML = fallback(html); return Promise.resolve(); }
+    if (state !== 'ok') { el.innerHTML = html; return Promise.resolve(); }
+    var stage = document.createElement('div');
+    stage.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + Math.max(300, el.clientWidth) + 'px;visibility:hidden';
+    document.body.appendChild(stage);
+    stage.innerHTML = html;
+    chain = chain.then(function () { return MathJax.typesetPromise([stage]); }).then(function () {
+      if (my === tok) { try { MathJax.typesetClear([el]); } catch (e) {} el.replaceChildren.apply(el, Array.prototype.slice.call(stage.childNodes)); }
+      try { MathJax.typesetClear([stage]); } catch (e) {}
+      stage.remove();
+    }).catch(function (e) { console.warn(e); stage.remove(); el.innerHTML = fallback(html); });
+    return chain;
+  }
+  return { render: render, get state() { return state; }, onChange: function (cb) { listeners.push(cb); },
+           urls: function () { return CAND.map(function (u) { return new URL(u, location.href).href; }); } };
+})();
+
+/* ======================= PAGE ======================= */
+(function () {
+  var FIELDS = ['cls1', 't1', 'cls2', 't2', 'h', 'd', 'steel', 'n', 'm', 'dw', 'a1', 'a2', 'a3', 'a4', 'Ed', 'ld', 'sc'];
+  var NUM = ['t1', 't2', 'd', 'n', 'm', 'a1', 'a2', 'a3', 'a4', 'Ed', 'h'];
+  // worked example: M20 bolts 6.8, outer 2 x 60 mm, middle 80 mm, 2 rows of 4 bolts
+  var EXAMPLE = { cls1: 'C24', t1: 60, cls2: 'C24', t2: 80, h: 200, d: 20, steel: '6.8', n: 4, m: 2, dw: '',
+                  a1: 100, a2: 80, a3: 140, a4: 60, Ed: 87.6, ld: 'long', sc: 'sc1' };
+  var KEY = 'en2enBolted2to1v3';
+  function $(id) { return document.getElementById(id); }
+  function fill(id, pairs) { $(id).innerHTML = pairs.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join(''); }
+  fill('cls1', Object.keys(Data.rho).map(function (k) { return [k, k]; }));
+  fill('cls2', Object.keys(Data.rho).map(function (k) { return [k, k]; }));
+  fill('steel', Object.keys(Data.steel).map(function (k) { return [k, k + ' (f\u1d64 = ' + Data.steel[k] + ')']; }));
+  fill('ld', Object.keys(Data.ldName).map(function (k) { return [k, Data.ldName[k]]; }));
+  fill('sc', [['sc1', 'class 1 or 2'], ['sc3', 'class 3']]);
+
+  function getValues() { var v = {}; FIELDS.forEach(function (k) { v[k] = $(k).value; }); return v; }
+  function setValues(v) { FIELDS.forEach(function (k) { $(k).value = (v && v[k] !== undefined) ? v[k] : EXAMPLE[k]; }); }
+  function read() { var o = getValues(); NUM.forEach(function (k) { o[k] = parseFloat(o[k]); }); o.dw = parseFloat(o.dw) || 0; return o; }
+  function valid(o) {
+    return NUM.every(function (k) { return isFinite(o[k]) && o[k] >= 0; }) && o.d > 0 && o.t1 > 0 && o.t2 > 0 && o.n >= 1 && o.m >= 1 && o.h > 0;
+  }
+
+  var offline = false, timer = null;
+  // names of the standards in the static texts of the page
+  document.title = stdText(document.title);
+  document.querySelectorAll('[data-std]').forEach(function (el) { el.innerHTML = stdText(el.innerHTML); });
+
+  /* drawings: SVG (three views) and DXF (true size in mm, opens in AutoCAD, BricsCAD, LibreCAD) */
+  function drawingInfo(o) {
+    return { name: 'bolted-2to1-tension_M' + o.d + '_' + o.m + 'x' + o.n,
+      title: 'Bolted timber connection in tension - two outer members to one middle member',
+      lines: ['Outer members 2 x ' + o.t1 + ' mm ' + o.cls1 + ', middle member ' + o.t2 + ' mm ' + o.cls2 + ', width h = ' + o.h + ' mm',
+              'Bolts ' + o.m + ' rows x ' + o.n + ' bolts M' + o.d + ' grade ' + o.steel + ', washers dw = ' + (o.dw > 0 ? o.dw : (3.4 * o.d).toFixed(0)) + ' mm',
+              'a1 = ' + o.a1 + ', a2 = ' + o.a2 + ', a3,t = ' + o.a3 + ', a4,c = ' + o.a4 + ' mm;  Ed = ' + o.Ed + ' kN'] };
+  }
+  function drawing(kind) {
+    var o = read(), msg = $('saveMsg');
+    if (!valid(o)) { msg.className = 'cap err'; msg.textContent = 'Fill in all inputs first.'; return; }
+    o.n = Math.round(o.n); o.m = Math.round(o.m);
+    var info = drawingInfo(o);
+    if (kind === 'svg') Drawing.download(Drawing.svg(o, info.title, info.lines), info.name + '.svg', 'image/svg+xml');
+    else Drawing.download(Drawing.dxf(o, info.title, info.lines), info.name + '.dxf', 'application/dxf');
+    msg.className = 'cap'; msg.textContent = kind === 'svg' ? 'Drawing saved as SVG (three views, current values).' : 'Drawing saved as DXF in mm. Open it in AutoCAD or BricsCAD and use Save As to get a DWG.';
+  }
+  $('btnSvg').addEventListener('click', function () { drawing('svg'); });
+  $('btnDxf').addEventListener('click', function () { drawing('dxf'); });
+
+  function render() {
+    var o = read();
+    if (!valid(o)) {
+      $('cards').innerHTML = '<div class="panel">Enter positive numbers in all fields, or load the worked example.</div>';
+      $('summary').innerHTML = ''; $('insum').textContent = '';
+      return;
+    }
+    o.n = Math.round(o.n); o.m = Math.round(o.m);
+    var r = calc(o);
+    NARROW = ($('cards').clientWidth || window.innerWidth) < 640;
+    Eq.render($('cards'), loc(stdText(buildCards(o, r))));
+    var ok = function (u, s) { return u <= 1 && s ? ' ✓' : ' ✗'; }, diff = (r.NRd / r.FRdEN - 1) * 100;
+    $('summary').innerHTML =
+      '<div class="kpi en"><small>@OLD@ – bolt group F<sub>Rd</sub></small><b>' + f(r.FRdEN / 1000, 1) + ' kN</b></div>' +
+      '<div class="kpi en"><small>@OLD@ – utilisation</small><b>' + f(r.uEN, 2) + ok(r.uEN, r.spOkEN) + '</b></div>' +
+      '<div class="kpi pren"><small>@NEW@ – bolt group N<sub>Rd</sub></small><b>' + f(r.NRd / 1000, 1) + ' kN</b></div>' +
+      '<div class="kpi pren"><small>@NEW@ – governing utilisation (' + r.worst[0] + ')</small><b>' + f(r.worst[1], 2) + ok(r.worst[1], r.spOkPR) + '</b></div>' +
+      '<div class="kpi"><small>Bolt group, @NEW@ vs @OLD@</small><b>' + (diff >= 0 ? '+' : '') + f(diff, 1) + ' %</b></div>';
+    $('summary').innerHTML = loc(stdText($('summary').innerHTML));
+    $('insum').innerHTML = 'Outer 2 × ' + o.t1 + ' mm ' + o.cls1 + ', middle ' + o.t2 + ' mm ' + o.cls2 + ', h = ' + o.h + ' mm · ' +
+      o.m + ' × ' + o.n + ' bolts M' + o.d + ' ' + o.steel + ' · E<sub>d</sub> = ' + o.Ed + ' kN, ' + Data.ldName[o.ld] + ', ' + (o.sc === 'sc1' ? 'service class 1/2' : 'service class 3');
+    $('insum').innerHTML = loc('>' + $('insum').innerHTML + '<').slice(1, -1);
+    if (!offline) { try { localStorage.setItem(KEY, JSON.stringify(getValues())); } catch (e) {} }
+  }
+  function later() { clearTimeout(timer); timer = setTimeout(render, 180); }
+
+  // keep "Variables and explanation" boxes open across recalculation
+  document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('vars')) openSet[e.target.id] = e.target.open; }, true);
+
+  // start-up values: saved copy > browser storage > worked example
+  var saved = null;
+  try { saved = JSON.parse($('saved').textContent); } catch (e) {}
+  if (saved && saved.values) { offline = true; document.body.classList.add('offline'); setValues(saved.values); }
+  else { var ls = null; try { ls = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} setValues(ls); }
+  try { if (window.self !== window.top) document.body.classList.add('framed'); } catch (e) { document.body.classList.add('framed'); }
+  if (window.matchMedia && window.matchMedia('(max-width: 919px)').matches) $('inBox').open = false;
+
+  FIELDS.forEach(function (k) { $(k).addEventListener('input', later); $(k).addEventListener('change', later); });
+  $('btnExample').addEventListener('click', function () { setValues(null); render(); });
+  $('btnClear').addEventListener('click', function () {
+    FIELDS.forEach(function (k) { if ($(k).tagName === 'INPUT') $(k).value = ''; });
+    $('inBox').open = true; render(); $('t1').focus();
+  });
+
+  // print: open every explanation, close them again afterwards
+  var wasOpen = [];
+  window.addEventListener('beforeprint', function () {
+    wasOpen = [];
+    document.querySelectorAll('details').forEach(function (dd) { wasOpen.push([dd, dd.open]); dd.open = true; });
+  });
+  window.addEventListener('afterprint', function () { wasOpen.forEach(function (p) { p[0].open = p[1]; }); });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+
+  // offline copy: this page (as loaded) + the values + MathJax inside one file
+  $('btnSave').addEventListener('click', function () {
+    var btn = $('btnSave'), msg = $('saveMsg'), v = getValues();
+    btn.disabled = true; msg.className = 'cap'; msg.textContent = 'Preparing the offline copy…';
+    function first(urls, k) {
+      k = k || 0;
+      if (k >= urls.length) return Promise.resolve(null);
+      return fetch(urls[k]).then(function (r) { if (!r.ok) throw 0; return r.text(); }).catch(function () { return first(urls, k + 1); });
+    }
+    first(Eq.urls()).then(function (mj) {
+      var out = SRC;
+      if (mj) out = out.replace('<!--MATHJAX-->', function () { return '<script>\n' + mj.replace(/<\/script/gi, '<\\/script') + '\n</' + 'script>'; });
+      var json = JSON.stringify({ values: v }).replace(/</g, '\\u003c');
+      out = out.replace(/<script id="saved" type="application\/json">[\s\S]*?<\/script>/, function () { return '<script id="saved" type="application/json">' + json + '</' + 'script>'; });
+      var blob = new Blob([out], { type: 'text/html;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bolted-2to1-tension_M' + (v.d || 'x') + '_' + (v.m || 'x') + 'x' + (v.n || 'x') + '.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+      msg.textContent = mj ? 'Offline copy downloaded (' + Math.round(blob.size / 1024) + ' kB), with the current values and the equations inside.'
+                           : 'Offline copy downloaded, with the current values. The equation library could not be included, so the copy needs internet for nice equations.';
+    }).catch(function (e) {
+      msg.className = 'cap err'; msg.textContent = 'The offline copy could not be created in this browser.'; console.warn(e);
+    }).then(function () { btn.disabled = false; });
+  });
+
+  var lastNarrow = null;
+  window.addEventListener('resize', function () {
+    var nw = ($('cards').clientWidth || window.innerWidth) < 640;
+    if (nw !== lastNarrow) { lastNarrow = nw; later(); }
+  });
+  Eq.onChange(function (s) {
+    $('mjstatus').textContent = s === 'failed' ? 'The equation library (MathJax) could not be loaded, so the equations are shown as plain text.' : '';
+    render();
+  });
+  render();
+})();
+
+</script>
+</body>
+</html>
