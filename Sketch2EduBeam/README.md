@@ -22,6 +22,9 @@ pick typical **b × h** sections (A and Iy are calculated), set the **service cl
 and tick **Self-weight** in a load case to add ρ·g·A of every beam (g is editable).
 "Other" materials and sections stay available for anything else.
 
+Loads given **per m²** (kN/m² or kg/m², e.g. roofing 45 kg/m²) are multiplied by the
+**spacing of frames e** automatically. The interface can be switched between **English and Czech** (EN / CZ).
+
 Snow can be entered per metre of horizontal projection (`"dir": "projected"`), as it is
 given in the standards; it is drawn as a band above the roof and converted automatically.
 
