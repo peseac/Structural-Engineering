@@ -110,9 +110,13 @@ table.grid{border-collapse:separate;border-spacing:0;width:auto;font-size:12px;m
 .empty{color:var(--mut);padding:8px 4px}
 .picker{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0 2px}.picker select{padding:3px 4px}
 #inspector .picker select{width:auto;min-width:0}
+.ebox{margin:8px 0 2px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;font-size:12px}
+.ebox.used{border-color:#9fc0f7;background:var(--acc-s)}.ebox input.num{width:60px;font-family:var(--mono);text-align:right;border:1px solid #c9d3e3;border-radius:5px;padding:2px 5px}
+.enote{color:var(--mut);margin-top:4px}.ebox.used .enote{color:#1e40af}
+.grid td.res{font-size:12px;min-width:150px}.grid td.res .rq{font-family:var(--mono)}.grid td.res .calc{font-size:11px;color:var(--mut)}.grid td.res.area .calc{color:#1e40af}
 .tabnote input.num{width:60px;font-family:var(--mono);text-align:right;border:1px solid #dde2ea;border-radius:5px;padding:2px 5px}
 .tabnote{font-size:11.5px;color:var(--mut);margin:8px 2px 0}
-.lv{display:flex;gap:10px;flex-wrap:wrap}
+.lv{display:flex;gap:10px;flex-wrap:nowrap}
 .lf{display:flex;align-items:center;gap:4px}
 .lf .k{font-family:var(--mono);font-size:11.5px;color:#344054;font-weight:600;min-width:22px;text-align:right}
 .lf .k sub{font-size:9px}
@@ -1373,19 +1377,24 @@ function buildTab(tab){
   case 'nodalLoads':return table(['Load case','Node','Fx → [kN]','Fz ↑ [kN]','My ↺ [kNm]',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
     selc(`t:nl:${i}:lc`,l.lc,lcOpts(),v=>{l.lc=v;},lcStyle(l.lc)),selc(`t:nl:${i}:node`,l.node,nodeOpts(),v=>{l.node=v;}),
     inp(`t:nl:${i}:fx`,l.fx,v=>{l.fx=v;},{num:true}),inp(`t:nl:${i}:fz`,l.fz,v=>{l.fz=v;},{num:true}),inp(`t:nl:${i}:my`,l.my,v=>{l.my=v;},{num:true}),delBtn(()=>delLoad('nodalLoads',i))]})),()=>addNodalLoad(),'Add nodal load');
-  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','Unit','Values',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point',U=UNIT_LBL[l.unit]||'kN/m';
+  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','Unit','Values','Per metre of beam',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point',U=UNIT_LBL[l.unit]||'kN/m';
     const f=(k,name,sub,unit,title)=>h('label',{class:'lf',title},h('span',{class:'k'},name,sub?h('sub',{},sub):null),inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title}),h('span',{class:'uu'},unit));
     const vals=pt?[f('fx','F','x','kN','Force along x (global: → right; local: along the beam)'),f('fz','F','z','kN','Force along z (global: ↑ up, gravity negative)'),f('my','M','y','kNm','Moment, counter-clockwise positive'),f('a','a','','m','Distance from the start node n1, measured along the beam')]
       :tr?[f('qx1','q','x1',U,'qx at the start node n1'),f('qz1','q','z1',U,'qz at the start node n1'),f('qx2','q','x2',U,'qx at the end node n2'),f('qz2','q','z2',U,'qz at the end node n2')]
       :[f('qx','q','x',U,'Line load along x'),f('qz','q','z',U,'Line load along z (↑ up, gravity negative)')];
-    if(!pt&&l.unit&&l.unit!=='kN/m'){const ql=allBeamLoads()[i],qv=blVals(ql);vals.push(h('span',{class:'uu',style:'align-self:center'},`→ q${'z'} = ${fmt(qv.qz1,3)}${tr?' → '+fmt(qv.qz2,3):''} kN/m`));}
+    const area=!pt&&l.unit&&l.unit!=='kN/m',ql=allBeamLoads()[i],qv=blVals(ql),ov=blVals(l);
+    const res=pt?h('td',{class:'ro'},'–'):h('td',{class:'res'+(area?' area':'')},
+      h('div',{class:'rq'},'q',h('sub',{},'z'),' = ',h('b',{},fmt(qv.qz1,3)+(tr?' → '+fmt(qv.qz2,3):'')),' kN/m'),
+      area?h('div',{class:'calc'},`= ${fmt(ov.qz1)}${tr?' → '+fmt(ov.qz2):''} ${UNIT_LBL[l.unit]}${l.unit==='kg/m2'?' × g '+fmt(gAcc()):''} × e ${fmt(spacing())} m`):h('div',{class:'calc'},'(entered per metre)'));
     return{key:'beamLoad:'+i,cells:[
     selc(`t:bl:${i}:lc`,l.lc,lcOpts(),x=>{l.lc=x;},lcStyle(l.lc)),selc(`t:bl:${i}:beam`,l.beam,beamOpts(),x=>{l.beam=x;}),
     selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',pt?[['global','global'],['local','local']]:[['global','global'],['local','local'],['projected','horiz. projection']],x=>{l.dir=x;}),
     pt?ro('kN'):selc(`t:bl:${i}:unit`,l.unit||'kN/m',UNIT_OPTS,x=>{if(x==='kN/m')delete l.unit;else l.unit=x;}),
-    h('td',{},h('div',{class:'lv'},vals)),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
+    h('td',{},h('div',{class:'lv'},vals)),res,delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
     tbl.append(h('button',{class:'btn small add',style:'margin-left:6px',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Add point load'));
-    tbl.prepend(h('div',{class:'tabnote',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap'},'Spacing of frames (rafters) e =',inp('t:e',spacing(),v=>{model.meta.spacing=v;},{num:true,title:'Distance between neighbouring frames / rafters – multiplies loads given per m²'}),'m. Loads in kN/m² or kg/m² are multiplied by e (and kg by g) to get kN/m on the beam.'));
+    const nA=model.beamLoads.filter(l=>l.type!=='point'&&l.unit&&l.unit!=='kN/m').length;
+    tbl.prepend(h('div',{class:'ebox'+(nA?' used':'')},h('div',{style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap'},h('b',{},'Spacing of frames (rafters) e ='),inp('t:e',spacing(),v=>{model.meta.spacing=v;if(!model.beamLoads.some(l=>l.unit&&l.unit!=='kN/m'))setTimeout(()=>toast('e was saved, but no load uses it yet: set “Unit” of a load to kN/m² × e.','warn'),0);},{num:true,title:'Distance between neighbouring frames / rafters – multiplies loads given per m²'}),'m'),
+      h('div',{class:'enote'},nA?`Used by ${nA} load(s) entered per m² – see the column “Per metre of beam”.`:'Not used yet: all loads are entered in kN/m. To enter a load per m² (e.g. roofing 45 kg/m², snow, wind), change its “Unit” to kN/m² × e or kg/m² × g × e.')));
     return tbl;}
   case 'combinations':return table(['ID','Name','Type',...model.loadCases.map(l=>h('span',{title:l.name},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),' '+l.id,h('span',{class:'lcn'},l.name))),''],model.combinations.map((c,i)=>({key:'co:'+c.id,cells:[
     inp(`t:c:${i}:id`,c.id,v=>renameId('co',c.id,v)),inp(`t:c:${i}:name`,c.name,v=>{c.name=v;}),selc(`t:c:${i}:type`,c.type,CO_TYPES,v=>setCoType(c,v)),
@@ -1843,7 +1852,9 @@ const I18N={
 'other (enter A, Iy)':'jiný (zadejte A, Iy)','+ Add section':'+ Přidat průřez','Add timber grade:':'Přidat třídu dřeva:','Typical timber sections; A and Iy are calculated from b × h':'Typické dřevěné průřezy; A a Iy se spočítají z b × h',
 '+ Add node':'+ Přidat uzel','+ Add beam':'+ Přidat prut','+ Add support':'+ Přidat podporu','+ Add load case':'+ Přidat zatěžovací stav','+ Add nodal load':'+ Přidat uzlové zatížení','+ Add beam load':'+ Přidat zatížení prutu','+ Add point load':'+ Přidat osamělé břemeno','+ Add combination':'+ Přidat kombinaci','+ Add other material':'+ Přidat jiný materiál','+ Add other section':'+ Přidat jiný průřez','No entries yet.':'Zatím žádné položky.',
 'Self-weight of a beam = ρ · g · A, with ρ from Materials and A from Sections. g =':'Vlastní tíha prutu = ρ · g · A, ρ je z Materiálů a A z Průřezů. g =','m/s². Tick “Self-weight” in the permanent load case.':'m/s². Zaškrtněte „Vlastní tíha“ u stálého zatěžovacího stavu.',
-'Spacing of frames (rafters) e =':'Vzdálenost vazeb (krokví) e =','m. Loads in kN/m² or kg/m² are multiplied by e (and kg by g) to get kN/m on the beam.':'m. Zatížení v kN/m² nebo kg/m² se vynásobí e (a kg ještě g) – vznikne kN/m na prutu.',
+'Spacing of frames (rafters) e =':'Vzdálenost vazeb (krokví) e =','Per metre of beam':'Na metr prutu','(entered per metre)':'(zadáno na metr)',
+'Not used yet: all loads are entered in kN/m. To enter a load per m² (e.g. roofing 45 kg/m², snow, wind), change its “Unit” to kN/m² × e or kg/m² × g × e.':'Zatím se nepoužívá: všechna zatížení jsou zadaná v kN/m. Chcete-li zadat zatížení na m² (např. krytina 45 kg/m², sníh, vítr), přepněte jeho „Jednotku“ na kN/m² × e nebo kg/m² × g × e.',
+'e was saved, but no load uses it yet: set “Unit” of a load to kN/m² × e.':'e je uložené, ale zatím ho žádné zatížení nepoužívá: přepněte „Jednotku“ zatížení na kN/m² × e.','m. Loads in kN/m² or kg/m² are multiplied by e (and kg by g) to get kN/m on the beam.':'m. Zatížení v kN/m² nebo kg/m² se vynásobí e (a kg ještě g) – vznikne kN/m na prutu.',
 'Add the self-weight ρ·g·A of every beam to this load case':'Přidá do tohoto zatěžovacího stavu vlastní tíhu ρ·g·A všech prutů',
 'Apply JSON edits':'Použít úpravy JSON','Copy':'Kopírovat','Live view of the EduBeam+ JSON – it follows every edit made in the viewer and tables.':'Živý náhled EduBeam+ JSON – sleduje každou úpravu ve výkresu i tabulkách.',
 'Model':'Model','Description':'Popis','Model check':'Kontrola modelu','No problems found.':'Žádné problémy.',
@@ -1897,7 +1908,7 @@ const I18P=[
 [/^(uniform|trapezoidal|point), (.*)$/,(m,a,b)=>(trLine(a)||a)+', '+(trLine(b)||b)],[/^global axes, per metre of horizontal projection$/,'globální osy, na metr vodorovného průmětu'],
 [/^Combination: every load is already multiplied by its factor \((.*)\)\. The EduBeam file contains exactly these loads\.$/,'Kombinace: každé zatížení je už vynásobené svým součinitelem ($1). Soubor EduBeam obsahuje přesně tato zatížení.'],
 [/^⬇ EduBeam file: (.+)$/,'⬇ Soubor EduBeam: $1'],[/^⬇ All (\d+) combinations$/,'⬇ Všechny kombinace ($1)'],[/^⬇ One EduBeam file per load case \((\d+)\)$/,'⬇ Soubor EduBeam pro každý ZS ($1)'],
-[/^(.*) \+ self-weight$/,'$1 + vlastní tíha'],[/^\(drawn ×(\S+) larger\)$/,'(zvětšeno ×$1)'],[/^(.*) \(plan\)$/,'$1 (půdorys)'],[/^see table$/,'viz tabulka'],
+[/^(.*) \+ self-weight$/,'$1 + vlastní tíha'],[/^\(drawn ×(\S+) larger\)$/,'(zvětšeno ×$1)'],[/^(.*) \(plan\)$/,'$1 (půdorys)'],[/^see table$/,'viz tabulka'],[/^Used by (\d+) load\(s\) entered per m² – see the column “Per metre of beam”\.$/,'Používá ho $1 zatížení zadaných na m² – viz sloupec „Na metr prutu“.'],
 [/^(\d+) nodes$/,'$1 uzlů'],[/^(\d+) beams$/,'$1 prutů'],[/^(\d+) supports$/,'$1 podpor'],[/^(\d+) load cases$/,'$1 zatěžovacích stavů'],[/^(\d+) combinations$/,'$1 kombinací'],[/^(\d+) loads$/,'$1 zatížení'],
 [/^Node (\S+) is not connected to any beam\.$/,'Uzel $1 není připojen k žádnému prutu.'],
 [/^Node (\S+): all connected beam ends are hinged – the nodal rotation is unrestrained \(singular in most solvers\)\. Remove one hinge\.$/,'Uzel $1: všechny připojené konce prutů mají kloub – pootočení uzlu není nijak zachyceno. Jeden kloub odstraňte.'],
