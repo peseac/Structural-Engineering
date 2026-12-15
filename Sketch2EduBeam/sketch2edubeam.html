@@ -84,19 +84,37 @@ body:not(.nopanel) #btnPanel{background:var(--acc-s);border-color:var(--acc)}
 .tab.on{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600;margin-bottom:-1px}
 .tab .cnt{margin-left:5px;font-size:10.5px;background:var(--line2);border-radius:8px;padding:0 5px;color:var(--mut)}
 #tabbody{flex:1;overflow:auto;padding:0 8px 8px}
-table.grid{border-collapse:collapse;width:100%;font-size:12px}
-.grid th{position:sticky;top:0;background:#f8f9fb;text-align:left;font-weight:600;color:var(--mut);padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
-.grid td{padding:1px 3px;border-bottom:1px solid var(--line2);white-space:nowrap}
-.grid tr:hover td{background:#f8fafd}
-.grid tr.sel td{background:var(--acc-s)}
-.grid input[type=text],.grid select{width:100%;min-width:54px;border:1px solid transparent;background:transparent;padding:3px 5px;border-radius:4px}
+table.grid{border-collapse:separate;border-spacing:0;width:auto;font-size:12px;margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.grid th{position:sticky;top:0;background:#f1f4f9;text-align:left;font-weight:600;color:#344054;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.grid th+th{border-left:1px solid var(--line)}
+.grid th .u{font-weight:400;color:var(--mut);margin-left:4px;font-size:11px}
+.grid th .u::before{content:'['}.grid th .u::after{content:']'}
+.grid td{padding:3px 6px;border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
+.grid td+td{border-left:1px solid var(--line2)}
+.grid tbody tr:nth-child(even) td{background:#fafbfd}
+.grid tbody tr:last-child td{border-bottom:none}
+.grid tbody tr:hover td{background:#f2f6ff}
+.grid tbody tr.sel td{background:var(--acc-s)}
+.grid tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.grid input[type=text],.grid select{width:110px;border:1px solid #dde2ea;background:#fff;padding:3px 6px;border-radius:5px}
+.grid input.num{width:84px}
+.grid input[data-fid$=":name"]{width:210px}
+.grid th .lcn{display:block;font-weight:400;font-size:10.5px;color:var(--mut);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.grid select{width:auto;min-width:70px;max-width:190px}
 .grid input.num{font-family:var(--mono);text-align:right}
-.grid input[type=text]:hover,.grid select:hover{border-color:var(--line)}
+.grid input[type=text]:hover,.grid select:hover{border-color:#b9c3d3}
 .grid input[type=text]:focus,.grid select:focus{border-color:var(--acc);background:#fff;outline:none}
 .grid td.c{text-align:center}.grid td.ro{color:var(--mut);padding:3px 8px;font-family:var(--mono)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle}
 .add{margin:8px 0 2px}
 .empty{color:var(--mut);padding:8px 4px}
+.tabnote{font-size:11.5px;color:var(--mut);margin:8px 2px 0}
+.lv{display:flex;gap:10px;flex-wrap:wrap}
+.lf{display:flex;align-items:center;gap:4px}
+.lf .k{font-family:var(--mono);font-size:11.5px;color:#344054;font-weight:600;min-width:22px;text-align:right}
+.lf .k sub{font-size:9px}
+.lf .uu{font-size:11px;color:var(--mut);min-width:30px}
+.grid .lf input.num{width:72px}
 #jsonTa{width:100%;height:calc(100% - 44px);min-height:110px;font:11.5px/1.45 var(--mono);border:1px solid var(--line);border-radius:6px;padding:8px;resize:none;white-space:pre;margin-top:8px}
 #side{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 12px 14px;min-height:0;min-width:0}
 .sbox{border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-bottom:10px;background:#fafbfc}
@@ -1256,11 +1274,22 @@ const lcStyle=id=>`border-left:4px solid ${lcColor(id)}`;
 
 /* ================= tables ================= */
 const TABS=[['nodes','Nodes'],['beams','Beams'],['supports','Supports'],['loadCases','Load cases'],['nodalLoads','Nodal loads'],['beamLoads','Beam loads'],['combinations','Combinations'],['materials','Materials'],['crossSections','Sections'],['json','JSON']];
+const TABNOTE={
+  nodes:'Points of the structure. x to the right, z upward, in metres. Click a row to find the node in the drawing.',
+  beams:'Each beam joins two nodes. Tick a hinge where the beam end cannot carry a bending moment (small circle in the drawing).',
+  supports:'Which movements are prevented at a node: ux horizontal, uz vertical, ry rotation. Pinned = ux + uz, fixed = all three.',
+  loadCases:'Groups of loads that act together (permanent, snow, wind…). Each has its own colour in the drawing.',
+  nodalLoads:'Forces and moments acting directly at a node. Downward force = negative Fz.',
+  beamLoads:'Loads acting on a beam. Each row shows its values with their names and units. Downward = negative qz / Fz.',
+  combinations:'Factor for each load case. The drawing and the EduBeam file use the loads multiplied by these factors.',
+  materials:'E in MPa (GL24h: 11 500, S235: 210 000). k_def is only needed for the final (creep) deflection of timber.',
+  crossSections:'A in m², Iy in m⁴. For a rectangle enter b and h and press “A, Iy ← b×h”.'};
 function table(heads,rows,onAdd,addLabel){
   const tb=h('tbody');const k=selKey();
   rows.forEach(r=>{const tr=h('tr',{'data-row':r.key||null,class:r.key&&r.key===k?'sel':''},r.cells.map(c=>c&&c.nodeType&&c.tagName==='TD'?c:h('td',{class:c&&c.type==='checkbox'?'c':''},c)));
     if(r.key)tr.addEventListener('click',e=>{if(e.target.closest('button'))return;selectKey(r.key,false);});tb.append(tr);});
-  return h('div',{},h('table',{class:'grid'},h('thead',{},h('tr',{},heads.map(x=>h('th',{},x)))),tb),rows.length?null:h('div',{class:'empty'},'No entries yet.'),
+  const th=x=>{if(typeof x!=='string')return h('th',{},x);const m=x.match(/^(.*?)\s*\[([^\]]+)\]\s*(.*)$/);return m?h('th',{},m[1]+(m[3]?' '+m[3]:''),h('span',{class:'u'},m[2])):h('th',{},x);};
+  return h('div',{},TABNOTE[activeTab]?h('div',{class:'tabnote'},TABNOTE[activeTab]):null,h('table',{class:'grid'},h('thead',{},h('tr',{},heads.map(th))),tb),rows.length?null:h('div',{class:'empty'},'No entries yet.'),
     onAdd?h('button',{class:'btn small add',onclick:()=>commit(onAdd)},'+ '+addLabel):null);
 }
 const ro=t=>h('td',{class:'ro'},t);
@@ -1288,18 +1317,21 @@ function buildTab(tab){
     h('span',{class:'sw',style:'background:'+lcColor(l.id)}),inp(`t:l:${i}:id`,l.id,v=>renameId('lc',l.id,v)),inp(`t:l:${i}:name`,l.name,v=>{l.name=v;}),
     selc(`t:l:${i}:type`,l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;}),ro(model.nodalLoads.filter(x=>x.lc===l.id).length+model.beamLoads.filter(x=>x.lc===l.id).length),
     delBtn(()=>{if(model.loadCases.length<2){toast('At least one load case is required.','err');return false;}deleteLc(l.id);},'Delete load case and its loads')]})),addLc,'Add load case');
-  case 'nodalLoads':return table(['Load case','Node','Fx [kN] →','Fz [kN] ↑','My [kNm] ↺',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
+  case 'nodalLoads':return table(['Load case','Node','Fx → [kN]','Fz ↑ [kN]','My ↺ [kNm]',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
     selc(`t:nl:${i}:lc`,l.lc,lcOpts(),v=>{l.lc=v;},lcStyle(l.lc)),selc(`t:nl:${i}:node`,l.node,nodeOpts(),v=>{l.node=v;}),
     inp(`t:nl:${i}:fx`,l.fx,v=>{l.fx=v;},{num:true}),inp(`t:nl:${i}:fz`,l.fz,v=>{l.fz=v;},{num:true}),inp(`t:nl:${i}:my`,l.my,v=>{l.my=v;},{num:true}),delBtn(()=>delLoad('nodalLoads',i))]})),()=>addNodalLoad(),'Add nodal load');
-  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','qx | qx₁ [kN/m] · Fx [kN]','qz | qz₁ [kN/m] · Fz [kN]','qx₂ [kN/m] · My [kNm]','qz₂ [kN/m] · a [m]',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point';
-    const v=(k,title)=>inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title});return{key:'beamLoad:'+i,cells:[
+  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','Values',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point';
+    const f=(k,name,sub,unit,title)=>h('label',{class:'lf',title},h('span',{class:'k'},name,sub?h('sub',{},sub):null),inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title}),h('span',{class:'uu'},unit));
+    const vals=pt?[f('fx','F','x','kN','Force along x (global: → right; local: along the beam)'),f('fz','F','z','kN','Force along z (global: ↑ up, gravity negative)'),f('my','M','y','kNm','Moment, counter-clockwise positive'),f('a','a','','m','Distance from the start node n1, measured along the beam')]
+      :tr?[f('qx1','q','x1','kN/m','qx at the start node n1'),f('qz1','q','z1','kN/m','qz at the start node n1'),f('qx2','q','x2','kN/m','qx at the end node n2'),f('qz2','q','z2','kN/m','qz at the end node n2')]
+      :[f('qx','q','x','kN/m','Line load along x'),f('qz','q','z','kN/m','Line load along z (↑ up, gravity negative)')];
+    return{key:'beamLoad:'+i,cells:[
     selc(`t:bl:${i}:lc`,l.lc,lcOpts(),x=>{l.lc=x;},lcStyle(l.lc)),selc(`t:bl:${i}:beam`,l.beam,beamOpts(),x=>{l.beam=x;}),
     selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',pt?[['global','global'],['local','local']]:[['global','global'],['local','local'],['projected','horiz. projection']],x=>{l.dir=x;}),
-    ...(pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm], counter-clockwise positive'),v('a','a [m] – distance from the start node n1 along the beam')]
-        :[tr?v('qx1'):v('qx'),tr?v('qz1'):v('qz'),tr?v('qx2'):ro('='),tr?v('qz2'):ro('=')]),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
+    h('td',{},h('div',{class:'lv'},vals)),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
     tbl.append(h('button',{class:'btn small add',style:'margin-left:6px',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Add point load'));
     return tbl;}
-  case 'combinations':return table(['ID','Name','Type',...model.loadCases.map(l=>h('span',{},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),' '+l.id)),''],model.combinations.map((c,i)=>({key:'co:'+c.id,cells:[
+  case 'combinations':return table(['ID','Name','Type',...model.loadCases.map(l=>h('span',{title:l.name},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),' '+l.id,h('span',{class:'lcn'},l.name))),''],model.combinations.map((c,i)=>({key:'co:'+c.id,cells:[
     inp(`t:c:${i}:id`,c.id,v=>renameId('co',c.id,v)),inp(`t:c:${i}:name`,c.name,v=>{c.name=v;}),selc(`t:c:${i}:type`,c.type,CO_TYPES,v=>setCoType(c,v)),
     ...model.loadCases.map((l,j)=>c.type==='SLS-fin'?h('div',{class:'dual'},inp(`t:c:${i}:f${j}`,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true,title:'Factor for u_inst (characteristic combination)'}),
         h('span',{class:'psl'},'ψ₂'),inp(`t:c:${i}:p${j}`,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true,title:'ψ₂ – quasi-permanent factor for the creep part (permanent = 1)'}))
