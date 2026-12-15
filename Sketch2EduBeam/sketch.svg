@@ -1,0 +1,46 @@
+<!-- Sketch2EduBeam – card sketch for index.html: hand sketch -> AI -> one EduBeam file per combination -->
+<svg viewBox="0 0 516 416" role="img" aria-label="Hand sketch of a frame, turned by AI into EduBeam files, one per load combination" xmlns="http://www.w3.org/2000/svg">
+  <rect width="516" height="416" fill="#ffffff"/>
+  <!-- paper with a hand sketch -->
+  <g transform="rotate(-3 110 200)">
+    <rect x="22" y="96" width="176" height="210" rx="4" fill="#fffdf6" stroke="#c9c2ad" stroke-width="1.2"/>
+    <g fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M150 262 C151 220 149 190 150 152"/>
+      <path d="M48 128 C80 136 118 145 150 152"/>
+      <path d="M150 214 C135 190 122 168 112 145"/>
+    </g>
+    <circle cx="150" cy="152" r="4.5" fill="#fffdf6" stroke="#334155" stroke-width="1.8"/>
+    <circle cx="146" cy="207" r="4" fill="#fffdf6" stroke="#334155" stroke-width="1.6"/>
+    <circle cx="116" cy="151" r="4" fill="#fffdf6" stroke="#334155" stroke-width="1.6"/>
+    <path d="M150 262 l-11 17 h22 z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M136 284 h28" stroke="#334155" stroke-width="1.6"/>
+    <path d="M48 112 v32" stroke="#334155" stroke-width="2.4"/>
+    <g stroke="#dc2626" stroke-width="1.6" fill="none" stroke-linecap="round">
+      <path d="M52 106 C90 114 120 120 150 128"/>
+      <path d="M62 107 v12 M84 112 v13 M106 117 v13 M128 122 v13"/>
+    </g>
+    <text x="78" y="100" font-family="Segoe Print, Comic Sans MS, cursive" font-size="13" fill="#dc2626">q = 1,0</text>
+    <text x="38" y="296" font-family="Segoe Print, Comic Sans MS, cursive" font-size="12" fill="#64748b">GL24h</text>
+  </g>
+  <!-- arrow + AI -->
+  <path d="M212 200 H262" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M262 193 L274 200 L262 207 Z" fill="#94a3b8"/>
+  <rect x="216" y="160" width="54" height="26" rx="13" fill="#e8effe" stroke="#2563eb"/>
+  <text x="243" y="178" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#2563eb">AI</text>
+  <!-- checked model -->
+  <rect x="282" y="140" width="96" height="120" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g stroke="#1e293b" stroke-width="2.6" stroke-linecap="round">
+    <line x1="296" y1="168" x2="356" y2="182"/><line x1="356" y1="182" x2="356" y2="236"/><line x1="356" y1="212" x2="338" y2="178"/>
+  </g>
+  <path d="M356 236 l-7 11 h14 z" fill="#fff" stroke="#475569" stroke-width="1.4"/>
+  <text x="330" y="156" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">check &amp; fix</text>
+  <path d="M384 200 H404" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M404 193 L416 200 L404 207 Z" fill="#94a3b8"/>
+  <!-- one file per combination -->
+  <g font-family="ui-monospace, Consolas, monospace" font-size="11">
+    <g><rect x="422" y="104" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="126" text-anchor="middle" fill="#2563eb">KZ1</text><text x="461" y="142" text-anchor="middle" fill="#64748b">.json</text></g>
+    <g><rect x="422" y="174" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="196" text-anchor="middle" fill="#2563eb">KZ2</text><text x="461" y="212" text-anchor="middle" fill="#64748b">.json</text></g>
+    <g><rect x="422" y="244" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="266" text-anchor="middle" fill="#2563eb">KZ3</text><text x="461" y="282" text-anchor="middle" fill="#64748b">.json</text></g>
+  </g>
+  <text x="461" y="318" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">→ EduBeam</text>
+</svg>
