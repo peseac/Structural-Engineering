@@ -1,0 +1,23 @@
+# Sketch2EduBeam
+
+**From a hand sketch to EduBeam models – one file per load combination.**
+
+A single, self-contained HTML file that helps students build models for
+EduBeam from a hand-drawn sketch of a plane beam or frame.
+
+## How students use it
+
+1. Download `sketch2edubeam.html` (one file, works offline in any browser).
+2. Click **Copy AI System Prompt** and paste it into any AI chat (Claude, ChatGPT, Gemini…)
+   together with a photo of the hand sketch. The AI answers with the model as JSON.
+3. **Import JSON…** – paste the answer. The tool draws the structure; check it against the
+   sketch and fix any misread value by clicking a node, beam, support or load.
+4. Choose a load case or a **combination** and click **⬇ EduBeam .json**. Repeat for every
+   combination – each one becomes its own ready-to-open EduBeam file with the factored loads,
+   so nobody has to type combinations into EduBeam by hand.
+
+Extras: a quick linear static check (deformed shape, M, V, N, reactions, SLS final deflection
+with k_def), and exports to SVG, DXF and IFC. **💾 Save HTML with filled values** stores the
+model inside a copy of the page.
+
+Status: experimental, work in progress. Trapezoidal loads in the EduBeam export are not verified yet.

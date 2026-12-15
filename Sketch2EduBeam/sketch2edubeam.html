@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch2EduBeam – from a hand sketch to EduBeam models</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e1e4ea;--line2:#eef0f4;--ink:#1c2330;--mut:#667085;--acc:#2563eb;--acc-s:#e8effe;--err:#c62828;--warn:#b45309;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;letter-spacing:-.01em;margin-right:8px;white-space:nowrap}
+.brand span{color:var(--acc)}
+.brand small{font-weight:400;color:var(--mut);font-size:11.5px;margin-left:6px}
+.spacer{flex:1}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f6f8fc;border-color:#c9cfda}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.primary:hover{background:#1d4fd8}
+.btn.small{padding:2px 8px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--mut);padding:2px 6px}
+.btn.ghost:hover{color:var(--err);background:#fdecec}
+.exportbox{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;flex-wrap:wrap}
+.exportbox .lbl{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#fff4e0;color:var(--warn);border:1px solid #f3d9a4;border-radius:10px;padding:1px 7px;white-space:nowrap}
+select,input[type=text],textarea{font:inherit;color:inherit}
+select.plain{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff}
+main{flex:1;display:grid;grid-template-columns:350px minmax(0,1fr);min-height:0}
+body.nopanel main{grid-template-columns:minmax(0,1fr)}
+body.nopanel #side{display:none}
+#btnPanel{font-weight:600}
+body:not(.nopanel) #btnPanel{background:var(--acc-s);border-color:var(--acc)}
+#center{display:grid;grid-template-rows:auto minmax(0,1fr) minmax(170px,34%);min-height:0;min-width:0}
+#viewbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#viewbar label.tg{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px;cursor:pointer;user-select:none}
+#formula{font-family:var(--mono);font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%}
+#viewport{position:relative;background:#fff;overflow:hidden;min-height:0}
+#svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#svg.panning{cursor:grabbing}
+#svg text{font:11px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#334155;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+#svg .grid line{stroke:#eff2f6;stroke-width:1}
+#svg .dim line{stroke:#94a3b8;stroke-width:1}
+#svg .dim text{fill:#64748b;font-size:10.5px}
+#svg .axis line{stroke:#94a3b8;stroke-width:1.3}#svg .axis polygon{fill:#94a3b8}#svg .axis text{fill:#64748b;font-size:10.5px}
+#svg .beam{cursor:pointer}
+#svg .beam .ln{stroke:#1e293b;stroke-width:3.2;stroke-linecap:round}
+#svg .beam .hit,#svg .ld .hit{stroke:transparent;stroke-width:13;fill:none}
+#svg .beam:hover .ln{stroke:#3b5bdb}
+#svg .beam.sel .ln{stroke:var(--acc);stroke-width:5.5}
+#svg text.bl{fill:#475569;font-size:10.5px}
+#svg text.nl{font-weight:600;fill:#0f172a}
+#svg .hinge{fill:#fff;stroke:#1e293b;stroke-width:1.7;pointer-events:none}
+#svg .node{cursor:pointer}
+#svg .node .nd{fill:#1e293b;stroke:#fff;stroke-width:1.2}
+#svg .node .hit{fill:transparent;stroke:none}
+#svg .node:hover .nd{fill:var(--acc)}
+#svg .node.sel .nd{fill:#fff;stroke:var(--acc);stroke-width:3}
+#svg .sup{cursor:pointer;stroke:#475569;stroke-width:1.5;fill:none}
+#svg .sup .tri{fill:#fff}#svg .sup .thick{stroke-width:3.2}#svg .sup .hatch line{stroke-width:1}
+#svg .sup .hit{stroke:none;fill:transparent}
+#svg .sup:hover,#svg .sup.sel{stroke:var(--acc)}
+#svg .ld{cursor:pointer;stroke:var(--c);fill:var(--c)}
+#svg .ld .area{fill-opacity:.09;stroke:none}
+#svg .ld line,#svg .ld path{stroke-width:1.4;fill:none}
+#svg .ld .hd{stroke:none}
+#svg .ld .pt{stroke:#fff;stroke-width:1}
+#svg .ld text{fill:var(--c);font-weight:600}
+#svg .ld:hover .area{fill-opacity:.2}
+#svg .ld.sel .area{fill-opacity:.3}
+#svg .ld.sel line,#svg .ld.sel path{stroke-width:2.6}
+#svg .ld .hit{stroke-width:13;stroke:transparent}
+#legend{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:3px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;max-width:260px}
+#legend .it{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#legend .it.off{opacity:.35}
+#legend .dot{width:10px;height:10px;border-radius:3px;flex:none}
+#legend .f{font-family:var(--mono);color:var(--mut)}
+#hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:#94a3b8;pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:11.5px;line-height:1.45;padding:6px 9px;border-radius:6px;white-space:pre-line;max-width:320px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#tables{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-top:1px solid var(--line)}
+#tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tab{font:inherit;font-size:12px;border:1px solid transparent;border-bottom:none;background:transparent;padding:5px 9px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--mut);white-space:nowrap}
+.tab.on{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600;margin-bottom:-1px}
+.tab .cnt{margin-left:5px;font-size:10.5px;background:var(--line2);border-radius:8px;padding:0 5px;color:var(--mut)}
+#tabbody{flex:1;overflow:auto;padding:0 8px 8px}
+table.grid{border-collapse:collapse;width:100%;font-size:12px}
+.grid th{position:sticky;top:0;background:#f8f9fb;text-align:left;font-weight:600;color:var(--mut);padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.grid td{padding:1px 3px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.grid tr:hover td{background:#f8fafd}
+.grid tr.sel td{background:var(--acc-s)}
+.grid input[type=text],.grid select{width:100%;min-width:54px;border:1px solid transparent;background:transparent;padding:3px 5px;border-radius:4px}
+.grid input.num{font-family:var(--mono);text-align:right}
+.grid input[type=text]:hover,.grid select:hover{border-color:var(--line)}
+.grid input[type=text]:focus,.grid select:focus{border-color:var(--acc);background:#fff;outline:none}
+.grid td.c{text-align:center}.grid td.ro{color:var(--mut);padding:3px 8px;font-family:var(--mono)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle}
+.add{margin:8px 0 2px}
+.empty{color:var(--mut);padding:8px 4px}
+#jsonTa{width:100%;height:calc(100% - 44px);min-height:110px;font:11.5px/1.45 var(--mono);border:1px solid var(--line);border-radius:6px;padding:8px;resize:none;white-space:pre;margin-top:8px}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 12px 14px;min-height:0;min-width:0}
+.sbox{border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-bottom:10px;background:#fafbfc}
+.sbt{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.sbn{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mut);font-size:11.5px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.exrow{display:flex;align-items:center;gap:6px;margin:8px 0 6px}
+.exrow select{flex:1;min-width:0}
+.dual{display:flex;align-items:center;gap:3px;min-width:120px}.dual input{min-width:0;flex:1}.psl{font-size:11px;color:var(--mut)}
+#inspector{padding:2px 0 0}
+.ihead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ihead h3{margin:0;font-size:14px;flex:1}
+.sec{border-top:1px solid var(--line2);padding:10px 0}
+.sech{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;margin:4px 0}
+.row>span{color:var(--mut);font-size:12px}
+#inspector input[type=text],#inspector select,#inspector textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:#fff;min-width:0}
+#inspector input.num{font-family:var(--mono);text-align:right}
+#inspector input:focus,#inspector select:focus,#inspector textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-s)}
+.presets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.checks{display:flex;gap:14px}.checks label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.card{border:1px solid var(--line);border-left:4px solid var(--c,#999);border-radius:6px;padding:6px;margin:6px 0;background:#fcfcfd}
+.cardhead{display:flex;gap:5px;align-items:center;margin-bottom:5px}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+.mini{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--mut)}
+.note{font-size:11.5px;color:var(--mut);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chip{background:var(--line2);border-radius:10px;padding:1px 8px;font-size:11.5px}
+.issue{font-size:12px;padding:4px 7px;border-radius:5px;margin:3px 0;cursor:default}
+.issue.err{background:#fdecec;color:var(--err)}.issue.warn{background:#fff6e5;color:var(--warn)}.issue.ok{background:#e9f8ef;color:#137a3e}.issue.info{background:#eef3fe;color:#1e40af}
+.issue.link{cursor:pointer}
+a.lnk{color:var(--acc);cursor:pointer;text-decoration:none;margin-right:8px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal[hidden]{display:none}
+.dialog{background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(820px,100%);max-height:100%;overflow:auto;padding:18px 20px}
+.dialog h2{margin:0 0 4px;font-size:16px}.dialog p{margin:4px 0 10px;color:var(--mut)}
+#importText{width:100%;height:42vh;font:12px/1.45 var(--mono);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+#importErr{color:var(--err);font-size:12px;min-height:18px;margin:4px 0;white-space:pre-wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
+#promptPre{font:11px/1.45 var(--mono);background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;max-height:32vh;overflow:auto}
+#toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:30;align-items:center;pointer-events:none}
+.toast{background:#111827;color:#fff;padding:8px 14px;border-radius:8px;font-size:12.5px;max-width:min(680px,92vw);box-shadow:0 6px 20px rgba(0,0,0,.2);white-space:pre-line}
+.toast.err{background:#b3261e}.toast.warn{background:#92400e}
+#svg .res{pointer-events:none}
+#svg .dg{stroke-width:1.3}
+#svg .dgM{fill:#dc2626;fill-opacity:.13;stroke:#dc2626}
+#svg .dgV{fill:#059669;fill-opacity:.13;stroke:#059669}
+#svg .dgN{fill:#2563eb;fill-opacity:.13;stroke:#2563eb}
+#svg .def{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:7 4}
+#svg .defpt{fill:#7c3aed}
+#svg text.rv{fill:#7f1d1d;font-weight:600}
+#svg text.rr{fill:#6d28d9;font-weight:600;font-size:10.5px}
+#resSel{font-weight:600}
+@media (max-width:960px){body{overflow:auto}main,body.nopanel main{grid-template-columns:1fr;flex:none;grid-template-rows:auto auto}
+#side{border-right:none;border-bottom:1px solid var(--line);overflow:visible}#center{grid-template-rows:auto 60vh auto}#tables{max-height:60vh}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn" id="btnPanel" title="Show / hide the panel with inputs and buttons">☰ Panel</button>
+  <div class="brand">Sketch<span>2</span>EduBeam<small>sketch → AI → check → EduBeam file per combination</small></div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
+  <button class="btn" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
+</header>
+<main>
+  <aside id="side">
+    <div class="sbox">
+      <div class="sbt">Model</div>
+      <div class="btns">
+        <button class="btn primary" id="btnImport" title="Paste JSON from your LLM or open a file">Import JSON…</button>
+        <button class="btn" id="btnExample" title="Load the built-in portal frame example">Load example</button>
+        <button class="btn" id="btnPrompt" title="Copy the instructions that make any LLM produce the right JSON from a sketch">Copy AI System Prompt</button>
+        <button class="btn" id="btnSaveHtml" title="Download a copy of this page with the current model built in – open it later and the model is there">💾 Save HTML with filled values</button>
+      </div>
+    </div>
+    <div class="sbox">
+      <div class="sbt">Export <span id="expWhat" class="sbn"></span></div>
+      <div class="btns" id="exports"></div>
+      <div class="exrow"><span class="sbn">EduBeam loads:</span>
+      <select class="plain" id="expLoads" title="How loads are written into the EduBeam file. Nodal loads, uniform beam loads and point loads on beams use formats checked against EduBeam static examples; trapezoidal loads are still a guess – if EduBeam rejects them, choose trapezoidal → mean UDL.">
+        <option value="full">all</option>
+        <option value="mean">trapezoidal → mean UDL</option>
+        <option value="none">geometry only (no loads)</option>
+      </select></div>
+      <span class="badge" title="Nodes, supports, hinges, materials, sections, nodal loads, uniform beam loads and point loads on beams follow formats checked against EduBeam 1.4.1 static examples. Global beam loads are converted to local axes on export. Trapezoidal entries are not verified yet.">EduBeam: trapezoidal loads experimental</span>
+    </div>
+    <div id="inspector"></div>
+  </aside>
+  <section id="center">
+    <div id="viewbar">
+      <strong style="font-size:12px">Show</strong>
+      <select class="plain" id="viewSel" title="Load case / combination shown in the viewer and used for the EduBeam export"></select>
+      <span id="formula"></span>
+      <div class="spacer"></div>
+      <label class="tg"><input type="checkbox" data-opt="labels" checked>Labels</label>
+      <label class="tg"><input type="checkbox" data-opt="dims" checked>Dimensions</label>
+      <label class="tg"><input type="checkbox" data-opt="values" checked>Load values</label>
+      <label class="tg"><input type="checkbox" data-opt="grid" checked>Grid</label>
+      <select class="plain" id="resSel" title="Linear static analysis of the load case / combination shown"><option value="none">Results: off</option><option value="def">Deformed shape</option><option value="M">Bending moment M</option><option value="V">Shear force V</option><option value="N">Normal force N</option></select>
+      <button class="btn small" id="btnFit" title="Zoom to fit">Fit</button>
+    </div>
+    <div id="viewport">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="legend"></div>
+      <div id="hint">drag = pan · wheel = zoom · click = edit · units: m, kN, kNm</div>
+      <div id="tip" hidden></div>
+    </div>
+    <div id="tables"><div id="tabs"></div><div id="tabbody"></div></div>
+  </section>
+</main>
+
+<div class="modal" id="importModal" hidden>
+  <div class="dialog">
+    <h2>Import model</h2>
+    <p>Paste the JSON your LLM produced from the sketch (EduBeam+ JSON), or a native EduBeam file. Markdown code fences and surrounding chat text are stripped automatically.</p>
+    <textarea id="importText" spellcheck="false" placeholder='{ "meta": { ... }, "nodes": [ ... ], "beams": [ ... ], ... }'></textarea>
+    <div id="importErr"></div>
+    <div class="actions">
+      <button class="btn" id="btnFile">Open file…</button><input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
+      <button class="btn" id="btnInsertEx">Insert example</button>
+      <button class="btn" id="btnPrompt2">Copy AI System Prompt</button>
+      <div class="spacer"></div>
+      <button class="btn" id="btnCancel">Cancel</button>
+      <button class="btn primary" id="btnLoad">Load model</button>
+    </div>
+    <details><summary>Show the AI system prompt (paste it into ChatGPT / Claude / Gemini together with a photo of your sketch)</summary><pre id="promptPre"></pre></details>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script type="application/json" id="embeddedModel">{
+ "meta": {
+  "description": "Přístřešek se vzpěrou – z ručního náčrtu (GL24h, ZS1 stálé, ZS2 sníh, ZS3 vítr, KZ1–KZ3 dle EN 1990 6.10)",
+  "units": {
+   "length": "m",
+   "force": "kN",
+   "stress": "MPa"
+  },
+  "notes": [
+   "Sklon nosníku není v náčrtu okótován: převzat sklon 10 % z řešeného příkladu ZDM (uzel 5 ve výšce 2,8 m).",
+   "Materiál a průřezy nejsou v náčrtu: GL24h (E = 11 500 MPa), nosník a sloup 100×200 mm, vzpěra 100×100 mm – převzato z příkladu ZDM.",
+   "Číslování uzlů podle příkladu ZDM: 1 pata sloupu, 2 připojení vzpěry ke sloupu, 3 vrchol sloupu, 4 připojení vzpěry k nosníku, 5 uložení na stěně. Počátek v patě sloupu, stěna vlevo (x záporné).",
+   "Klouby podle kroužků v náčrtu: nosník je ke sloupu připojen kloubově (uzel 3), vzpěra má klouby na obou koncích. Nosník je v uzlu 4 a sloup v uzlu 2 průběžný.",
+   "ZS1 stálé 1,0 kN/m: svisle, na délku nosníku.",
+   "ZS2 sníh 0,8 kN/m: svisle na vodorovný průmět, přepočteno na délku nosníku 0,8·cos α = 0,796 kN/m. Zatěžuje jen šikmý nosník.",
+   "ZS3 vítr 0,96 kN/m: sání kolmo k nosníku, směrem od střechy (šipky v náčrtu míří nahoru) – lokální qz = +0,96.",
+   "Kombinace podle příkladu ZDM: vítr se se sněhem nekombinuje (působí příznivě); s větrem je stálé zatížení příznivé (γG = 1,0).",
+   "k_def = 0,8 (GL24h, třída provozu 2 – kryté venkovní prostředí) – předpoklad, ověřte."
+  ]
+ },
+ "materials": [
+  {
+   "id": "M1",
+   "name": "GL24h",
+   "E": 11500,
+   "nu": 0.3,
+   "rho": 420,
+   "kdef": 0.8
+  }
+ ],
+ "crossSections": [
+  {
+   "id": "CS1",
+   "name": "100×200 (nosník, sloup)",
+   "A": 0.02,
+   "Iy": 6.6667e-05,
+   "h": 0.2,
+   "b": 0.1
+  },
+  {
+   "id": "CS2",
+   "name": "100×100 (vzpěra)",
+   "A": 0.01,
+   "Iy": 8.3333e-06,
+   "h": 0.1,
+   "b": 0.1
+  }
+ ],
+ "nodes": [
+  {
+   "id": "N1",
+   "x": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "N2",
+   "x": 0.0,
+   "z": 1.3
+  },
+  {
+   "id": "N3",
+   "x": 0.0,
+   "z": 2.4
+  },
+  {
+   "id": "N4",
+   "x": -1.1,
+   "z": 2.51
+  },
+  {
+   "id": "N5",
+   "x": -4.0,
+   "z": 2.8
+  }
+ ],
+ "beams": [
+  {
+   "id": "B1",
+   "n1": "N1",
+   "n2": "N2",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B2",
+   "n1": "N2",
+   "n2": "N3",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B3",
+   "n1": "N4",
+   "n2": "N3",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    true
+   ]
+  },
+  {
+   "id": "B4",
+   "n1": "N5",
+   "n2": "N4",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B5",
+   "n1": "N4",
+   "n2": "N2",
+   "mat": "M1",
+   "cs": "CS2",
+   "hinges": [
+    true,
+    true
+   ]
+  }
+ ],
+ "supports": [
+  {
+   "node": "N1",
+   "ux": true,
+   "uz": true,
+   "ry": false
+  },
+  {
+   "node": "N5",
+   "ux": true,
+   "uz": true,
+   "ry": false
+  }
+ ],
+ "loadCases": [
+  {
+   "id": "LC1",
+   "name": "ZS1 stálé (G)",
+   "type": "permanent"
+  },
+  {
+   "id": "LC2",
+   "name": "ZS2 sníh (S)",
+   "type": "snow"
+  },
+  {
+   "id": "LC3",
+   "name": "ZS3 vítr – sání (W)",
+   "type": "wind"
+  }
+ ],
+ "nodalLoads": [],
+ "beamLoads": [
+  {
+   "lc": "LC1",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -1.0
+  },
+  {
+   "lc": "LC1",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -1.0
+  },
+  {
+   "lc": "LC2",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -0.79603
+  },
+  {
+   "lc": "LC2",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -0.79603
+  },
+  {
+   "lc": "LC3",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "local",
+   "qx": 0.0,
+   "qz": 0.96
+  },
+  {
+   "lc": "LC3",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "local",
+   "qx": 0.0,
+   "qz": 0.96
+  }
+ ],
+ "combinations": [
+  {
+   "id": "CO1",
+   "name": "KZ1 = 1,35·G",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.35
+   }
+  },
+  {
+   "id": "CO2",
+   "name": "KZ2 = 1,35·G + 1,5·S",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.35,
+    "LC2": 1.5
+   }
+  },
+  {
+   "id": "CO3",
+   "name": "KZ3 = 1,0·G + 1,5·W",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.0,
+    "LC3": 1.5
+   }
+  },
+  {
+   "id": "CO4",
+   "name": "SLS char. = G + S",
+   "type": "SLS",
+   "factors": {
+    "LC1": 1.0,
+    "LC2": 1.0
+   }
+  },
+  {
+   "id": "CO5",
+   "name": "SLS final = G + S, ψ₂: G 1,0 · S 0",
+   "type": "SLS-fin",
+   "factors": {
+    "LC1": 1.0,
+    "LC2": 1.0
+   },
+   "psi2": {
+    "LC1": 1.0,
+    "LC2": 0.0,
+    "LC3": 0.0
+   }
+  }
+ ]
+}</script>
+<script>
+(() => {
+'use strict';
+const PRISTINE_HTML='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+/* ================= constants ================= */
+const LC_COLORS=['#2563eb','#dc2626','#059669','#d97706','#7c3aed','#0891b2','#db2777','#65a30d'];
+const LS_KEY='edubeamplus.model.v1';
+const LC_TYPES=['permanent','imposed','snow','wind','temperature','accidental','seismic','other'];
+const CO_TYPES=[['ULS','ULS'],['SLS','SLS (instantaneous)'],['SLS-fin','SLS final (creep, k_def)'],['ACC','ACC'],['other','other']];
+const PSI2_DEF={permanent:1,imposed:0.3,snow:0,wind:0,temperature:0,accidental:0,seismic:0,other:0};
+function setCoType(c,v){c.type=v;if(v==='SLS-fin'){c.psi2=c.psi2||{};for(const l of model.loadCases)if(c.psi2[l.id]===undefined)c.psi2[l.id]=PSI2_DEF[l.type]??0;}}
+const BL_Q_KEYS=['qx','qz','qx1','qz1','qx2','qz2'],BL_P_KEYS=['fx','fz','my','a'];
+const BL_TYPE_OPTS=[['uniform','uniform'],['trapezoidal','trapezoidal'],['point','point']];
+const EXAMPLE={
+  meta:{description:"Example: steel portal frame with hinged lean-to beam, 4 load cases, EN 1990 combinations",units:{length:"m",force:"kN",stress:"MPa"}},
+  materials:[{id:"M1",name:"S235",E:210000,nu:0.3,rho:7850}],
+  crossSections:[{id:"CS1",name:"HEB 200",A:0.00781,Iy:5.696e-5},{id:"CS2",name:"IPE 300",A:0.00538,Iy:8.356e-5}],
+  nodes:[{id:"N1",x:0,z:0},{id:"N2",x:0,z:4},{id:"N3",x:6,z:4},{id:"N4",x:6,z:0},{id:"N5",x:9,z:4}],
+  beams:[
+    {id:"B1",n1:"N1",n2:"N2",mat:"M1",cs:"CS1",hinges:[false,false]},
+    {id:"B2",n1:"N2",n2:"N3",mat:"M1",cs:"CS2",hinges:[false,true]},
+    {id:"B3",n1:"N4",n2:"N3",mat:"M1",cs:"CS1",hinges:[false,false]},
+    {id:"B4",n1:"N3",n2:"N5",mat:"M1",cs:"CS2",hinges:[true,false]}],
+  supports:[{node:"N1",ux:true,uz:true,ry:true},{node:"N4",ux:true,uz:true,ry:false},{node:"N5",ux:false,uz:true,ry:false}],
+  loadCases:[{id:"LC1",name:"Permanent",type:"permanent"},{id:"LC2",name:"Imposed",type:"imposed"},{id:"LC3",name:"Snow",type:"snow"},{id:"LC4",name:"Wind",type:"wind"}],
+  nodalLoads:[{lc:"LC2",node:"N2",fx:0,fz:-25,my:5},{lc:"LC4",node:"N2",fx:12,fz:0,my:0}],
+  beamLoads:[
+    {lc:"LC1",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-8.5},
+    {lc:"LC1",beam:"B4",type:"uniform",dir:"global",qx:0,qz:-6},
+    {lc:"LC2",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-5},
+    {lc:"LC3",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-3},
+    {lc:"LC3",beam:"B4",type:"trapezoidal",dir:"global",qx1:0,qz1:-4.8,qx2:0,qz2:-2.4},
+    {lc:"LC4",beam:"B1",type:"uniform",dir:"global",qx:2.4,qz:0}],
+  combinations:[
+    {id:"CO1",name:"ULS 6.10 – imposed leading",type:"ULS",factors:{LC1:1.35,LC2:1.5,LC3:0.75,LC4:0.9}},
+    {id:"CO2",name:"ULS 6.10 – wind leading",type:"ULS",factors:{LC1:1.35,LC2:1.05,LC3:0.75,LC4:1.5}},
+    {id:"CO3",name:"SLS characteristic",type:"SLS",factors:{LC1:1,LC2:1,LC3:0.5,LC4:0.6}},
+    {id:"CO4",name:"SLS quasi-permanent",type:"SLS",factors:{LC1:1,LC2:0.3,LC3:0,LC4:0}}]
+};
+const AI_PROMPT=`You are a structural-engineering assistant. Convert the attached hand-drawn sketch / photo / description of a PLANE (2D) beam or frame structure into ONE JSON object in the "EduBeam+ JSON" format defined below.
+
+OUTPUT RULES
+- Output ONLY the JSON object: no markdown fences, no comments, no explanations, no trailing commas.
+- All numbers are plain JSON numbers (decimal point, no units, no fractions, no expressions).
+- Use exactly the key names shown below. Every referenced id must exist.
+
+UNITS (fixed - convert everything from the sketch)
+- lengths m, forces kN, moments kNm, line loads kN/m, E in MPa, density in kg/m3, A in m2, Iy in m4.
+  Examples: 300 cm -> 3.0 ; 5 N/mm -> 5 (kN/m) ; IPE 200: A = 28.5 cm2 -> 0.00285, Iy = 1943 cm4 -> 1.943e-5.
+
+COORDINATE SYSTEM AND SIGNS
+- Plane X-Z. x points RIGHT, z points UP. Put the origin at the lowest-left node unless the sketch defines one.
+- fx > 0 acts to the right. fz > 0 acts UPWARD, so gravity / downward loads are NEGATIVE (fz < 0, qz < 0).
+- my > 0 is COUNTER-CLOCKWISE as drawn.
+- Beam loads, "dir": "global" (default): qx, qz (point loads: fx, fz) act along global x and z. Line loads are given per metre of beam length.
+- Beam loads, "dir": "local": qx (point loads: fx) acts along the beam axis (from n1 to n2), qz (point loads: fz) acts perpendicular to the beam.
+  Local z is local x rotated 90 degrees counter-clockwise (for a beam drawn left -> right, local z points up).
+- Point loads on beams: "a" is the distance in m from n1 to the load, measured ALONG the beam axis (0 <= a <= beam length). my > 0 is counter-clockwise for both "dir" values.
+
+SCHEMA
+{
+  "meta": { "description": "short text", "units": { "length": "m", "force": "kN", "stress": "MPa" }, "notes": ["anything you were unsure about"] },
+  "materials": [ { "id": "M1", "name": "S235", "E": 210000, "nu": 0.3, "rho": 7850 } ],
+  "crossSections": [ { "id": "CS1", "name": "IPE 200", "A": 0.00285, "Iy": 1.943e-5 } ],
+  "nodes": [ { "id": "N1", "x": 0.0, "z": 0.0 } ],
+  "beams": [ { "id": "B1", "n1": "N1", "n2": "N2", "mat": "M1", "cs": "CS1", "hinges": [false, false] } ],
+  "supports": [ { "node": "N1", "ux": true, "uz": true, "ry": true } ],
+  "loadCases": [ { "id": "LC1", "name": "Permanent", "type": "permanent" } ],
+  "nodalLoads": [ { "lc": "LC1", "node": "N2", "fx": 10.0, "fz": 0.0, "my": 0.0 } ],
+  "beamLoads": [
+    { "lc": "LC1", "beam": "B2", "type": "uniform", "dir": "global", "qx": 0.0, "qz": -8.5 },
+    { "lc": "LC2", "beam": "B2", "type": "trapezoidal", "dir": "global", "qx1": 0.0, "qz1": -4.0, "qx2": 0.0, "qz2": -2.0 },
+    { "lc": "LC2", "beam": "B2", "type": "point", "dir": "global", "fx": 0.0, "fz": -12.0, "my": 0.0, "a": 2.5 }
+  ],
+  "combinations": [ { "id": "CO1", "name": "ULS 6.10", "type": "ULS", "factors": { "LC1": 1.35, "LC2": 1.5 } } ]
+}
+
+MODELLING RULES
+1. Nodes: create a node at every support, joint, corner, free end, internal hinge and at the start and end of every distributed load. A beam connects exactly two nodes. Split members wherever necessary: distributed beam loads ALWAYS cover the whole beam from n1 to n2.
+2. Hinges: "hinges": [atN1, atN2] are moment releases at the beam ends. For a hinge drawn inside a member, split the member there and set the hinge on ONE of the two beam ends meeting at that node. If k beam ends meet in a fully hinged joint, release at most k-1 of them (never release all beam ends at a node that has no rotational support - the model would be singular).
+3. Supports: fixed/clamped = ux, uz, ry all true. Pinned = ux and uz true, ry false. Roller on a horizontal surface = only uz true. Roller on a vertical surface = only ux true. Do not add a hinge on a beam end just because its support is pinned.
+4. Trapezoidal / triangular loads: "type": "trapezoidal" with values at n1 (qx1, qz1) and at n2 (qx2, qz2). A triangular load has 0 at one end.
+5. Point loads: a concentrated force or moment acting AT a node goes into "nodalLoads". A concentrated force or moment acting between the two ends of a member goes into "beamLoads" with "type": "point": fx, fz in kN, my in kNm, "a" = distance in m from n1 measured along the beam. Do not split the member for it. Vertical / horizontal forces use "dir": "global"; a force drawn perpendicular to an inclined member uses "dir": "local".
+6. Load cases: every load belongs to exactly one load case. "type" is one of: permanent, imposed, snow, wind, temperature, accidental, other. If the sketch shows no load cases, put everything into LC1 "Permanent". Self-weight is NOT added automatically - include it only if the sketch asks for it.
+7. Combinations: copy the combinations shown in the sketch. If none are shown and there are at least two load cases, create Eurocode EN 1990 combinations: one ULS (6.10) per leading variable action (1.35 for permanent, 1.5 for the leading variable action, 1.5 x psi0 for accompanying ones; psi0 = 0.7 imposed, 0.5 snow, 0.6 wind) and one SLS characteristic combination. Put the formula into "name".
+8. Material / cross-section: use what the sketch states. If nothing is given, use S235 (E 210000, nu 0.3, rho 7850) and IPE 200 (A 0.00285, Iy 1.943e-5) and say so in meta.notes. For rectangular sections b x h: A = b*h, Iy = b*h^3/12 (in m), and also give "b" and "h" (m). Optional material key "kdef" = creep factor k_def for timber (EN 1995-1-1).
+9. Ids: N1, N2, ... ; B1, B2, ... ; M1 ; CS1 ; LC1 ; CO1. Ids must be unique. If the sketch labels nodes (A, B, C ...), use those labels as node ids.
+10. Everything you could not read with certainty (dimensions, load values, support types) goes into meta.notes as short sentences. Never invent silent values.
+11. Before answering, check: every beam references existing nodes, material and cross-section; every load references an existing load case and node/beam; every point load on a beam has 0 <= a <= length of that beam; signs follow the conventions above; the JSON parses.`;
+
+/* ================= helpers ================= */
+const $=(s,r=document)=>r.querySelector(s);
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null||v===false)continue;
+    if(k==='class')e.className=v;
+    else if(k==='style')e.style.cssText=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='value')e.value=v;
+    else if(k==='checked')e.checked=!!v;
+    else e.setAttribute(k,v===true?'':v);
+  }
+  for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
+  return e;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(v,d=3){if(!Number.isFinite(v))return '–';const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e7))return v.toExponential(3).replace(/\.?0+e/,'e');return String(parseFloat(v.toFixed(d)));}
+function parseNum(s){s=String(s).trim().replace(/\s/g,'').replace(',','.');if(s==='')return null;const n=Number(s);return Number.isFinite(n)?n:null;}
+const sig=x=>{const v=Number(Number(x).toPrecision(12));return v===0?0:v;};
+function toast(msg,kind='',ms){const t=h('div',{class:'toast '+kind},msg);$('#toasts').append(t);setTimeout(()=>t.remove(),ms||(kind?7000:3500));}
+async function copyText(t,okMsg){
+  try{await navigator.clipboard.writeText(t);toast(okMsg);}
+  catch(e){const ta=h('textarea',{style:'position:fixed;left:-999px;top:0'});ta.value=t;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();
+    toast(ok?okMsg:'Copy was blocked by the browser – open "Import JSON…" and copy the prompt text manually.',ok?'':'err');}
+}
+function download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+const safeName=s=>String(s).replace(/[^\p{L}\p{N}\-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,60)||'model';
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
+function uniq(vals){const s=[...vals].sort((a,b)=>a-b),out=[];for(const v of s)if(!out.length||Math.abs(v-out[out.length-1])>1e-6)out.push(v);return out;}
+
+/* ================= state ================= */
+let model=null,sel=null,view={kind:'lc',id:null},activeTab='nodes',importNotes=[];
+const undoStack=[],redoStack=[];
+const opts={labels:true,dims:true,values:true,grid:true,res:'none'};
+const vt={s:60,ox:100,oy:300,auto:true};
+let renderQueued=false,mouseIsDown=false;
+
+const nodeMap=()=>{const m=Object.create(null);for(const n of model.nodes)m[n.id]=n;return m;};
+const beamMap=()=>{const m=Object.create(null);for(const b of model.beams)m[b.id]=b;return m;};
+function lcColor(id){const i=model.loadCases.findIndex(l=>l.id===id);if(i<0)return '#888888';return model.loadCases[i].color||LC_COLORS[i%LC_COLORS.length];}
+function factorMap(){const f={};
+  if(view.kind==='lc')f[view.id]=1;
+  else if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);if(c)for(const l of model.loadCases){const v=+c.factors[l.id]||0;if(v)f[l.id]=v;}}
+  else for(const l of model.loadCases)f[l.id]=1;
+  return f;}
+function currentLc(){if(view.kind==='lc')return view.id;const f=Object.keys(factorMap());return f[0]||(model.loadCases[0]&&model.loadCases[0].id)||'';}
+const selKey=()=>sel?sel.type+':'+sel.key:'';
+function blVals(l){return l.type==='trapezoidal'?{qx1:+l.qx1||0,qz1:+l.qz1||0,qx2:+l.qx2||0,qz2:+l.qz2||0}:{qx1:+l.qx||0,qz1:+l.qz||0,qx2:+l.qx||0,qz2:+l.qz||0};}
+function beamLen(id){const b=model.beams.find(b=>b.id===id);if(!b)return null;const a=model.nodes.find(n=>n.id===b.n1),c=model.nodes.find(n=>n.id===b.n2);if(!a||!c)return null;return Math.hypot(c.x-a.x,c.z-a.z);}
+function supKind(s){
+  if(s.ux&&s.uz&&s.ry)return{k:'fixed',name:'fixed (ux, uz, ry)'};
+  if(s.ux&&s.uz)return{k:'pin',axis:'z',name:'pinned (ux, uz)'};
+  if(s.uz&&s.ry)return{k:'guided',axis:'z',name:'guided, x free (uz, ry)'};
+  if(s.ux&&s.ry)return{k:'guided',axis:'x',name:'guided, z free (ux, ry)'};
+  if(s.uz)return{k:'roller',axis:'z',name:'roller, x free (uz)'};
+  if(s.ux)return{k:'roller',axis:'x',name:'roller, z free (ux)'};
+  if(s.ry)return{k:'rot',name:'rotation fixed (ry)'};
+  return null;}
+
+/* ================= import / normalisation ================= */
+function extractJson(text){
+  let t=String(text).trim();if(!t)throw new Error('Nothing to import – the text is empty.');
+  const m=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(m)t=m[1].trim();
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('No JSON object { … } found in the text.');
+  return JSON.parse(t.slice(a,b+1));
+}
+function normalize(r){
+  if(!r||typeof r!=='object'||Array.isArray(r))throw new Error('The top level of the JSON must be an object { … }.');
+  const notes=[];
+  const num=(v,d=0)=>{if(typeof v==='string')v=v.replace(',','.');const n=(v===null||v===''||v===undefined)?NaN:Number(v);return Number.isFinite(n)?n:d;};
+  const str=v=>v==null?'':String(v).trim();
+  const bool=v=>v===true||v===1||v==='true'||v==='1'||v==='yes';
+  const known=['meta','materials','crossSections','nodes','beams','supports','loadCases','nodalLoads','beamLoads','combinations'];
+  const arr=k=>{if(r[k]!=null&&!Array.isArray(r[k]))notes.push(`"${k}" is not an array – ignored.`);return Array.isArray(r[k])?r[k].filter(o=>o&&typeof o==='object'&&!Array.isArray(o)):[];};
+  const m={};
+  m.meta={description:'',...(r.meta&&typeof r.meta==='object'&&!Array.isArray(r.meta)?r.meta:{})};
+  m.meta.description=str(m.meta.description);
+  m.meta.units={length:'m',force:'kN',stress:'MPa',...(m.meta.units&&typeof m.meta.units==='object'?m.meta.units:{})};
+  m.materials=arr('materials').map((o,i)=>({...o,id:str(o.id)||'M'+(i+1),name:str(o.name),E:num(o.E,210000),nu:num(o.nu,0.3),rho:num(o.rho,7850)}));
+  if(!m.materials.length){m.materials.push({id:'M1',name:'S235',E:210000,nu:0.3,rho:7850});notes.push('No material given – default S235 added.');}
+  m.crossSections=arr('crossSections').map((o,i)=>({...o,id:str(o.id)||'CS'+(i+1),name:str(o.name),A:num(o.A,0.00285),Iy:num(o.Iy,1.943e-5)}));
+  if(!m.crossSections.length){m.crossSections.push({id:'CS1',name:'IPE 200',A:0.00285,Iy:1.943e-5});notes.push('No cross-section given – default IPE 200 added.');}
+  let yUsed=false;
+  m.nodes=arr('nodes').map((o,i)=>{const n={...o,id:str(o.id)||'N'+(i+1),x:num(o.x),z:num(o.z!==undefined?o.z:o.y)};if(o.z===undefined&&o.y!==undefined){yUsed=true;delete n.y;}return n;});
+  if(yUsed)notes.push('Some nodes had "y" instead of "z" – y was interpreted as the vertical coordinate z.');
+  m.beams=arr('beams').map((o,i)=>({...o,id:str(o.id)||'B'+(i+1),n1:str(o.n1),n2:str(o.n2),mat:str(o.mat)||m.materials[0].id,cs:str(o.cs)||m.crossSections[0].id,hinges:[bool(o.hinges&&o.hinges[0]),bool(o.hinges&&o.hinges[1])]}));
+  const seen=new Map();
+  for(const o of arr('supports')){const node=str(o.node);if(!node)continue;const s={...o,node,ux:bool(o.ux),uz:bool(o.uz),ry:bool(o.ry)};if(!s.ux&&!s.uz&&!s.ry)continue;
+    if(seen.has(node)){const p=seen.get(node);p.ux=p.ux||s.ux;p.uz=p.uz||s.uz;p.ry=p.ry||s.ry;notes.push(`Duplicate support entries at node ${node} were merged.`);}else seen.set(node,s);}
+  m.supports=[...seen.values()];
+  m.loadCases=arr('loadCases').map((o,i)=>({...o,id:str(o.id)||'LC'+(i+1),name:str(o.name),type:str(o.type)||'other'}));
+  m.nodalLoads=arr('nodalLoads').map(o=>({...o,lc:str(o.lc),node:str(o.node),fx:num(o.fx),fz:num(o.fz),my:num(o.my)}));
+  m.beamLoads=arr('beamLoads').map(o=>{
+    const point=/point|conc/i.test(str(o.type))||(!o.type&&!BL_Q_KEYS.some(k=>o[k]!==undefined)&&(o.fx!==undefined||o.fz!==undefined||o.my!==undefined));
+    const trap=!point&&(/trap|lin|tri|var/i.test(str(o.type))||(!o.type&&(o.qz1!==undefined||o.qz2!==undefined||o.qx1!==undefined||o.qx2!==undefined)));
+    const b={...o,lc:str(o.lc),beam:str(o.beam),type:point?'point':trap?'trapezoidal':'uniform',dir:str(o.dir).toLowerCase()==='local'?'local':'global'};
+    for(const k of BL_Q_KEYS)delete b[k];
+    if(point){b.fx=num(o.fx);b.fz=num(o.fz);b.my=num(o.my);b.a=num(o.a,NaN);
+      if(!Number.isFinite(b.a)){b.a=0;notes.push(`Point load on beam ${b.beam||'?'}: no valid position "a" given – placed at the start node (a = 0). Check it.`);}}
+    else if(trap){b.qx1=num(o.qx1,num(o.qx));b.qz1=num(o.qz1,num(o.qz));b.qx2=num(o.qx2,num(o.qx));b.qz2=num(o.qz2,num(o.qz));}
+    else{b.qx=num(o.qx);b.qz=num(o.qz);}
+    return b;});
+  const lcIds=new Set(m.loadCases.map(l=>l.id));
+  for(const l of [...m.nodalLoads,...m.beamLoads]){
+    if(!l.lc){if(!m.loadCases.length){m.loadCases.push({id:'LC1',name:'Permanent',type:'permanent'});lcIds.add('LC1');}l.lc=m.loadCases[0].id;}
+    if(!lcIds.has(l.lc)){m.loadCases.push({id:l.lc,name:l.lc,type:'other'});lcIds.add(l.lc);notes.push(`Load case "${l.lc}" was referenced by a load but not defined – it was created.`);}
+  }
+  if(!m.loadCases.length)m.loadCases.push({id:'LC1',name:'Permanent',type:'permanent'});
+  m.combinations=arr('combinations').map((o,i)=>{const f={};if(o.factors&&typeof o.factors==='object')for(const [k,v] of Object.entries(o.factors))f[k]=num(v);return{...o,id:str(o.id)||'CO'+(i+1),name:str(o.name),type:str(o.type)||'ULS',factors:f};});
+  for(const k of Object.keys(r))if(!known.includes(k))m[k]=r[k];
+  return{model:m,notes};
+}
+function fromEduBeam(raw){
+  const d=raw.domain||{},A=x=>Array.isArray(x)?x:[];
+  const notes=['Imported from native EduBeam format: N/Pa converted to kN/MPa, z-axis flipped (EduBeam z down → here z up).'];
+  const m={meta:{description:'Imported from EduBeam',units:{length:'m',force:'kN',stress:'MPa'}},
+    materials:A(d.materials).map(x=>{const e=+x.e||0,g=+x.g||0;let nu=g>0?e/(2*g)-1:0.3;nu=Math.min(0.5,Math.max(0,+nu.toFixed(4)));return{id:String(x.label),name:'Material '+x.label,E:sig(e/1e6),nu,rho:+x.d||0,alpha:x.alpha};}),
+    crossSections:A(d.crossSections).map(x=>({id:String(x.label),name:'Section '+x.label,A:+x.a||0,Iy:+x.iy||0,h:x.h,k:x.k})),
+    nodes:[],beams:[],supports:[],loadCases:[],nodalLoads:[],beamLoads:[],combinations:[]};
+  for(const n of A(d.nodes)){const c=A(n.coords),id=String(n.label);m.nodes.push({id,x:+c[0]||0,z:-(+c[2]||0)||0});
+    const b=A(n.bcs).map(Number);if(b.includes(0)||b.includes(2)||b.includes(4))m.supports.push({node:id,ux:b.includes(0),uz:b.includes(2),ry:b.includes(4)});}
+  for(const e of A(d.elements)){const ns=A(e.nodes);m.beams.push({id:String(e.label),n1:String(ns[0]),n2:String(ns[1]),mat:String(e.mat),cs:String(e.cs),hinges:[!!(e.hinges&&e.hinges[0]),!!(e.hinges&&e.hinges[1])]});}
+  const gv=(v,dof,idx)=>{if(Array.isArray(v))return +(v.length>=6?v[dof]:v[idx])||0;if(v&&typeof v==='object')return +v[dof]||0;return 0;};
+  let skipped=0,masses=0,globalPoint=0;const skippedTxt=[];
+  for(const lc of A(d.loadCases)){const id=String(lc.label||'LC'+(m.loadCases.length+1));m.loadCases.push({id,name:id,type:'other'});
+    for(const nl of A(lc.nodalLoads))m.nodalLoads.push({lc:id,node:String(nl.target),fx:sig(gv(nl.values,0,0)/1e3),fz:sig(-gv(nl.values,2,1)/1e3),my:sig(gv(nl.values,4,2)/1e3)});
+    for(const el of A(lc.elementLoads)){const t=String(el.type||'').toLowerCase(),dir=el.lcs?'local':'global';
+      if(Array.isArray(el.startValues)&&Array.isArray(el.endValues))m.beamLoads.push({lc:id,beam:String(el.target),type:'trapezoidal',dir,qx1:sig((+el.startValues[0]||0)/1e3),qz1:sig(-(+el.startValues[1]||0)/1e3),qx2:sig((+el.endValues[0]||0)/1e3),qz2:sig(-(+el.endValues[1]||0)/1e3)});
+      else if(t.includes('concentrated')&&Array.isArray(el.values)&&el.values.length>=4){   /* values = [Fx, Fz, My, d]: N, N, Nm, d in m from the first node (d is NOT scaled) */
+        if(!el.lcs)globalPoint++;
+        m.beamLoads.push({lc:id,beam:String(el.target),type:'point',dir,fx:sig((+el.values[0]||0)/1e3),fz:sig(-(+el.values[1]||0)/1e3),my:sig((+el.values[2]||0)/1e3),a:sig(+el.values[3]||0)});}
+      else if(Array.isArray(el.values)&&(t===''||t==='udl'||t.includes('uniform')))m.beamLoads.push({lc:id,beam:String(el.target),type:'uniform',dir,qx:sig((+el.values[0]||0)/1e3),qz:sig(-(+el.values[1]||0)/1e3)});
+      else{skipped++;skippedTxt.push(`${el.target}: ${t||'?'} ${JSON.stringify(el.values||'')}`);}}
+    masses+=A(lc.nodalMasses).length+A(lc.prescribedBC).length;}
+  if(skipped)notes.push(`${skipped} EduBeam element load(s) of an unsupported type were SKIPPED (${skippedTxt.join('; ')}).`);
+  if(globalPoint)notes.push(`${globalPoint} EduBeam point load(s) on beams were given in global axes ("lcs": false) – this variant is not verified against EduBeam examples; check their direction.`);
+  if(masses)notes.push(`${masses} nodal mass / prescribed displacement entr${masses>1?'ies were':'y was'} ignored (not part of the EduBeam+ schema).`);
+  const res=normalize(m);res.notes.unshift(...notes);return res;
+}
+
+/* ================= validation ================= */
+function validate(){
+  const out=[],E=(msg,key)=>out.push({lvl:'err',msg,key}),Wn=(msg,key)=>out.push({lvl:'warn',msg,key});
+  const dup=(list,name)=>{const s=new Set();for(const o of list){if(s.has(o.id))E(`Duplicate ${name} ID "${o.id}".`);s.add(o.id);}return s;};
+  const nIds=dup(model.nodes,'node'),bIds=dup(model.beams,'beam'),lIds=dup(model.loadCases,'load case'),mIds=dup(model.materials,'material'),cIds=dup(model.crossSections,'cross-section');dup(model.combinations,'combination');
+  const u=model.meta.units||{};if(u.length!=='m'||u.force!=='kN'||u.stress!=='MPa')Wn(`meta.units is ${u.length}/${u.force}/${u.stress} – all values are interpreted as m / kN / MPa without conversion.`);
+  if(!model.nodes.length)Wn('The model has no nodes.');
+  const nm=nodeMap(),deg=Object.create(null),free=Object.create(null);
+  for(const b of model.beams){const k='beam:'+b.id,a=nm[b.n1],c=nm[b.n2];
+    if(!a)E(`Beam ${b.id}: start node "${b.n1}" does not exist.`,k);if(!c)E(`Beam ${b.id}: end node "${b.n2}" does not exist.`,k);
+    if(a&&c){if(b.n1===b.n2||Math.hypot(a.x-c.x,a.z-c.z)<1e-9)E(`Beam ${b.id} has zero length.`,k);
+      deg[b.n1]=(deg[b.n1]||0)+1;deg[b.n2]=(deg[b.n2]||0)+1;if(!b.hinges[0])free[b.n1]=1;if(!b.hinges[1])free[b.n2]=1;}
+    if(!mIds.has(b.mat))E(`Beam ${b.id}: material "${b.mat}" does not exist.`,k);
+    if(!cIds.has(b.cs))E(`Beam ${b.id}: cross-section "${b.cs}" does not exist.`,k);}
+  for(const m of model.materials)if(!(m.E>0))E(`Material ${m.id}: E must be > 0.`);
+  for(const c of model.crossSections)if(!(c.A>0)||!(c.Iy>0))E(`Cross-section ${c.id}: A and Iy must be > 0.`);
+  const sn=new Set();let dof=0;const ryFix=Object.create(null);
+  for(const s of model.supports){if(!nIds.has(s.node))E(`Support references missing node "${s.node}".`);if(sn.has(s.node))E(`Node ${s.node} has more than one support entry.`);sn.add(s.node);dof+=(s.ux?1:0)+(s.uz?1:0)+(s.ry?1:0);if(s.ry)ryFix[s.node]=1;}
+  model.nodalLoads.forEach((l,i)=>{if(!lIds.has(l.lc))E(`Nodal load #${i+1}: load case "${l.lc}" does not exist.`,'nodalLoad:'+i);if(!nIds.has(l.node))E(`Nodal load #${i+1}: node "${l.node}" does not exist.`,'nodalLoad:'+i);});
+  const bmv=beamMap();
+  model.beamLoads.forEach((l,i)=>{if(!lIds.has(l.lc))E(`Beam load #${i+1}: load case "${l.lc}" does not exist.`,'beamLoad:'+i);if(!bIds.has(l.beam))E(`Beam load #${i+1}: beam "${l.beam}" does not exist.`,'beamLoad:'+i);
+    if(l.type==='point'){const b=bmv[l.beam],a=b&&nm[b.n1],c=b&&nm[b.n2];
+      if(!Number.isFinite(l.a))E(`Beam load #${i+1}: the point load position a is not a number.`,'beamLoad:'+i);
+      else if(a&&c){const L=Math.hypot(c.x-a.x,c.z-a.z);
+        if(l.a<-1e-6||l.a>L+1e-6)E(`Beam load #${i+1}: point load position a = ${fmt(l.a,6)} m lies outside beam ${l.beam} (allowed: 0 … L = ${fmt(L,6)} m, measured from ${b.n1}).`,'beamLoad:'+i);}}});
+  for(const c of model.combinations)for(const k of Object.keys(c.factors))if(!lIds.has(k))Wn(`Combination ${c.id} references unknown load case "${k}" (ignored).`);
+  if(model.nodes.length&&dof<3)Wn(`Only ${dof} support degree(s) of freedom are restrained – the structure is a mechanism.`);
+  for(const n of model.nodes){
+    if(!deg[n.id])Wn(`Node ${n.id} is not connected to any beam.`,'node:'+n.id);
+    else if(!free[n.id]&&!ryFix[n.id])Wn(`Node ${n.id}: all connected beam ends are hinged – the nodal rotation is unrestrained (singular in most solvers). Remove one hinge.`,'node:'+n.id);}
+  return out;
+}
+
+/* ================= solver: linear static analysis of the plane frame ================= */
+/* Euler–Bernoulli beams with axial deformation, no shear deformation. Units kN, m, kNm; E [MPa] × 1000 = kN/m².
+   Global DOFs per node: ux (right), uz (up), ry (counter-clockwise). A hinged beam end gets its own rotation DOF.
+   Sign conventions of the results: N > 0 tension; M > 0 sagging = tension on the local −z side (for a beam drawn
+   left → right: tension at the bottom, as in EduBeam); V = dM/dx. Reactions: Rx →, Rz ↑, My ↺. */
+function solveFrame(fac,stiff){
+  const nm=nodeMap(),nIdx=Object.create(null);model.nodes.forEach((n,i)=>{nIdx[n.id]=i;});
+  const matM=Object.create(null),csM=Object.create(null);for(const m of model.materials)matM[m.id]=m;for(const c of model.crossSections)csM[c.id]=c;
+  let nd=3*model.nodes.length;const els=[],elBy=Object.create(null),warn=[];
+  for(const b of model.beams){const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return{error:`Beam ${b.id} references a missing node.`};
+    const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<1e-9)return{error:`Beam ${b.id} has zero length.`};
+    const mt=matM[b.mat],cs=csM[b.cs];if(!mt||!cs)return{error:`Beam ${b.id}: missing material or cross-section.`};
+    const E=(+mt.E)*1e3*(stiff?stiff(mt):1),EA=E*(+cs.A),EI=E*(+cs.Iy);if(!(EA>0&&EI>0))return{error:`Beam ${b.id}: E, A and Iy must be > 0.`};
+    const i1=3*nIdx[b.n1],i2=3*nIdx[b.n2],r1=b.hinges[0]?nd++:i1+2,r2=b.hinges[1]?nd++:i2+2;
+    const e={b,L,c:dx/L,s:dz/L,EA,EI,dofs:[i1,i1+1,r1,i2,i2+1,r2],q:[0,0,0,0],pts:[]};els.push(e);elBy[b.id]=e;}
+  /* beam loads → local axes (global loads are per metre of beam length) */
+  for(const l of model.beamLoads){const f=fac[l.lc];if(!f)continue;const e=elBy[l.beam];if(!e)continue;
+    const loc=(qx,qz)=>l.dir==='local'?[qx,qz]:[e.c*qx+e.s*qz,-e.s*qx+e.c*qz];
+    if(l.type==='point'){const p=loc((+l.fx||0)*f,(+l.fz||0)*f);e.pts.push({a:Math.min(e.L,Math.max(0,+l.a||0)),fx:p[0],fz:p[1],my:(+l.my||0)*f});}
+    else{const q=blVals(l),p1=loc(q.qx1*f,q.qz1*f),p2=loc(q.qx2*f,q.qz2*f);e.q[0]+=p1[0];e.q[1]+=p1[1];e.q[2]+=p2[0];e.q[3]+=p2[1];}}
+  const K=new Float64Array(nd*nd),F=new Float64Array(nd);
+  const GP=[[0.5-Math.sqrt(0.15),5/18],[0.5,8/18],[0.5+Math.sqrt(0.15),5/18]];
+  const shp=(xi,L)=>({na:[1-xi,xi],h:[1-3*xi*xi+2*xi**3,L*(xi-2*xi*xi+xi**3),3*xi*xi-2*xi**3,L*(-xi*xi+xi**3)],dh:[(-6*xi+6*xi*xi)/L,1-4*xi+3*xi*xi,(6*xi-6*xi*xi)/L,-2*xi+3*xi*xi]});
+  const mm=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+  const tp=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+  for(const e of els){const{L,EA,EI,c,s}=e,a=EA/L,k12=12*EI/L**3,k6=6*EI/L**2,k4=4*EI/L,k2=2*EI/L;
+    e.k=[[a,0,0,-a,0,0],[0,k12,k6,0,-k12,k6],[0,k6,k4,0,-k6,k2],[-a,0,0,a,0,0],[0,-k12,-k6,0,k12,-k6],[0,k6,k2,0,-k6,k4]];
+    const fe=[0,0,0,0,0,0];   /* equivalent nodal loads, local */
+    for(const[xi,w] of GP){const S=shp(xi,L),qx=e.q[0]+(e.q[2]-e.q[0])*xi,qz=e.q[1]+(e.q[3]-e.q[1])*xi;
+      fe[0]+=w*L*qx*S.na[0];fe[3]+=w*L*qx*S.na[1];fe[1]+=w*L*qz*S.h[0];fe[2]+=w*L*qz*S.h[1];fe[4]+=w*L*qz*S.h[2];fe[5]+=w*L*qz*S.h[3];}
+    for(const p of e.pts){const S=shp(p.a/L,L);fe[0]+=p.fx*S.na[0];fe[3]+=p.fx*S.na[1];
+      fe[1]+=p.fz*S.h[0]+p.my*S.dh[0];fe[2]+=p.fz*S.h[1]+p.my*S.dh[1];fe[4]+=p.fz*S.h[2]+p.my*S.dh[2];fe[5]+=p.fz*S.h[3]+p.my*S.dh[3];}
+    e.fe=fe;
+    const T=[[c,s,0,0,0,0],[-s,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,s,0],[0,0,0,-s,c,0],[0,0,0,0,0,1]];e.T=T;
+    const kg=mm(tp(T),mm(e.k,T)),fg=tp(T).map(r=>r.reduce((s2,v,j)=>s2+v*fe[j],0));
+    for(let i=0;i<6;i++){F[e.dofs[i]]+=fg[i];for(let j=0;j<6;j++)K[e.dofs[i]*nd+e.dofs[j]]+=kg[i][j];}}
+  for(const l of model.nodalLoads){const f=fac[l.lc];if(!f)continue;const i=nIdx[l.node];if(i===undefined)continue;
+    F[3*i]+=(+l.fx||0)*f;F[3*i+1]+=(+l.fz||0)*f;F[3*i+2]+=(+l.my||0)*f;}
+  /* boundary conditions; DOFs that nothing is attached to are fixed automatically */
+  const fixed=new Set(),supDof=new Set();
+  for(const s of model.supports){const i=nIdx[s.node];if(i===undefined)continue;if(s.ux){fixed.add(3*i);supDof.add(3*i);}if(s.uz){fixed.add(3*i+1);supDof.add(3*i+1);}if(s.ry){fixed.add(3*i+2);supDof.add(3*i+2);}}
+  for(let i=0;i<nd;i++)if(K[i*nd+i]===0&&!fixed.has(i)){fixed.add(i);if(Math.abs(F[i])>1e-12)warn.push('A load acts on a node or rotation that no beam is attached to – it was ignored.');}
+  const free=[];for(let i=0;i<nd;i++)if(!fixed.has(i))free.push(i);
+  const n=free.length,A=new Float64Array(n*n),bv=new Float64Array(n);let dmaxK=0;
+  for(let i=0;i<n;i++){bv[i]=F[free[i]];for(let j=0;j<n;j++)A[i*n+j]=K[free[i]*nd+free[j]];dmaxK=Math.max(dmaxK,Math.abs(A[i*n+i]));}
+  for(let col=0;col<n;col++){let p=col,pv=Math.abs(A[col*n+col]);for(let r=col+1;r<n;r++){const v=Math.abs(A[r*n+col]);if(v>pv){pv=v;p=r;}}
+    if(pv<dmaxK*1e-11)return{error:'The structure is a mechanism (the stiffness matrix is singular). Check supports and hinges – the model check on the right may point to the cause.'};
+    if(p!==col){for(let j=0;j<n;j++){const t=A[col*n+j];A[col*n+j]=A[p*n+j];A[p*n+j]=t;}const t=bv[col];bv[col]=bv[p];bv[p]=t;}
+    for(let r=col+1;r<n;r++){const m=A[r*n+col]/A[col*n+col];if(m===0)continue;for(let j=col;j<n;j++)A[r*n+j]-=m*A[col*n+j];bv[r]-=m*bv[col];}}
+  const xr=new Float64Array(n);for(let i=n-1;i>=0;i--){let s=bv[i];for(let j=i+1;j<n;j++)s-=A[i*n+j]*xr[j];xr[i]=s/A[i*n+i];}
+  const d=new Float64Array(nd);free.forEach((g,i)=>{d[g]=xr[i];});
+  const R=Object.create(null);
+  for(const s of model.supports){const i=nIdx[s.node];if(i===undefined)continue;const rr=[0,1,2].map(k=>{const g=3*i+k;if(!supDof.has(g))return null;let v=-F[g];for(let j=0;j<nd;j++)v+=K[g*nd+j]*d[j];return v;});R[s.node]=rr;}
+  /* internal forces and displacements along each beam */
+  let dmax={v:0,beam:null,j:0};
+  for(const e of els){const{L,EA,EI,c,s,k,T,fe}=e,dg=e.dofs.map(i=>d[i]),dl=T.map(r=>r.reduce((t,v,j)=>t+v*dg[j],0)),f=k.map((r,i)=>r.reduce((t,v,j)=>t+v*dl[j],0)-fe[i]);
+    const set=new Set();const NS=240;for(let j=0;j<=NS;j++)set.add(L*j/NS);const dd=L*1e-7;
+    for(const l of model.beamLoads)if(l.type==='point'&&l.beam===e.b.id){const pa=Math.min(L,Math.max(0,+l.a||0));if(pa>dd)set.add(pa-dd);if(pa<L-dd)set.add(pa+dd);}
+    const xs=[...set].sort((u,v)=>u-v),[qx1,qz1,qx2,qz2]=e.q,dqx=(qx2-qx1)/L,dqz=(qz2-qz1)/L;
+    const N=[],V=[],M=[];
+    for(const x of xs){let nx=f[0]+qx1*x+dqx*x*x/2,vz=f[1]+qz1*x+dqz*x*x/2,mz=-f[2]+x*f[1]+qz1*x*x/2+dqz*x*x*x/6;
+      for(const p of e.pts)if(p.a<x){nx+=p.fx;vz+=p.fz;mz+=p.fz*(x-p.a)-p.my;}
+      N.push(-nx);V.push(vz);M.push(mz);}
+    /* w'' = M/EI, u' = N/EA (trapezoidal integration), fitted to the end displacements */
+    const th=[0],wp=[0],up=[0];for(let j=1;j<xs.length;j++){const h2=xs[j]-xs[j-1];th.push(th[j-1]+(M[j]+M[j-1])/2/EI*h2);wp.push(wp[j-1]+(th[j]+th[j-1])/2*h2);up.push(up[j-1]+(N[j]+N[j-1])/2/EA*h2);}
+    const C1=(dl[4]-dl[1]-wp[wp.length-1])/L,cu=(dl[3]-dl[0]-up[up.length-1])/L;
+    const gx=[],gz=[],wr=[],ch=(dl[4]-dl[1])/L;xs.forEach((x,j)=>{const w=dl[1]+wp[j]+C1*x,u=dl[0]+up[j]+cu*x;gx.push(c*u-s*w);gz.push(s*u+c*w);wr.push(wp[j]+C1*x-ch*x);const t=Math.hypot(gx[j],gz[j]);if(t>dmax.v)dmax={v:t,beam:e.b.id,j};});
+    e.res={xs,N,V,M,gx,gz,wr};}
+  return{ok:true,els,R,dmax,warn:[...new Set(warn)]};
+}
+let resCache={key:'',res:null};
+const kdefOf=mt=>{const v=+mt.kdef;return Number.isFinite(v)&&v>0?v:0;};
+function curCombo(){return view.kind==='co'?model.combinations.find(c=>c.id===view.id)||null:null;}
+/* SLS final (creep): u_fin = u_inst(factors) + u_creep, u_creep = analysis with the quasi-permanent factors psi2 and E/k_def per material
+   (one k_def for the whole structure: u_creep = k_def * u_qp, i.e. EN 1995-1-1 u_fin = u_inst + k_def * u_inst,qp) */
+function solveWithCreep(c,res){
+  const qp={};for(const l of model.loadCases){const v=+((c.psi2||{})[l.id])||0;if(v)qp[l.id]=v;}
+  const anyK=model.materials.some(m=>kdefOf(m)>0);res.fin={qp,anyK,dmaxI:res.dmax};
+  for(const e of res.els){const r=e.res;r.gxI=r.gx.slice();r.gzI=r.gz.slice();r.wrI=r.wr.slice();}
+  if(!anyK){res.warn.push('No material has k_def > 0 (Materials tab) – u_fin = u_inst.');return res;}
+  if(!Object.keys(qp).length){res.warn.push('All ψ₂ (quasi-permanent) factors of this combination are 0 – u_fin = u_inst.');return res;}
+  const rc=solveFrame(qp,mt=>{const k=kdefOf(mt);return k>0?1/k:1e6;});
+  if(!rc.ok){res.warn.push('Creep analysis failed: '+rc.error);return res;}
+  let dmax={v:0,beam:null,j:0};
+  res.els.forEach((e,i)=>{const r=e.res,q=rc.els[i].res;
+    for(let j=0;j<r.xs.length;j++){r.gx[j]+=q.gx[j];r.gz[j]+=q.gz[j];r.wr[j]+=q.wr[j];const t=Math.hypot(r.gx[j],r.gz[j]);if(t>dmax.v)dmax={v:t,beam:e.b.id,j};}});
+  res.dmax=dmax;res.fin.creep=true;return res;}
+function getResults(){const key=JSON.stringify(model)+'|'+view.kind+':'+view.id;
+  if(resCache.key!==key){let res=solveFrame(factorMap());const c=curCombo();if(res&&res.ok&&c&&c.type==='SLS-fin')res=solveWithCreep(c,res);resCache={key,res};}
+  return resCache.res;}
+const RES_LABEL={def:'Deformed shape',M:'Bending moment M [kNm]',V:'Shear force V [kN]',N:'Normal force N [kN]'};
+
+/* ================= mutations ================= */
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(model));}catch(e){}}
+function fixState(){
+  const fb=()=>model.loadCases.length?{kind:'lc',id:model.loadCases[0].id}:{kind:'all',id:null};
+  if(view.kind==='lc'&&!model.loadCases.some(l=>l.id===view.id))view=fb();
+  if(view.kind==='co'&&!model.combinations.some(c=>c.id===view.id))view=fb();
+  if(sel){let ok=false;
+    if(sel.type==='node')ok=model.nodes.some(n=>n.id===sel.key);
+    else if(sel.type==='support'){ok=model.supports.some(s=>s.node===sel.key);if(!ok&&model.nodes.some(n=>n.id===sel.key)){sel={type:'node',key:sel.key};ok=true;}}
+    else if(sel.type==='beam')ok=model.beams.some(b=>b.id===sel.key);
+    else if(sel.type==='nodalLoad')ok=+sel.key<model.nodalLoads.length;
+    else if(sel.type==='beamLoad')ok=+sel.key<model.beamLoads.length;
+    if(!ok)sel=null;}
+}
+function commit(fn){
+  const before=JSON.stringify(model);
+  const res=fn();
+  if(res!==false&&JSON.stringify(model)!==before){undoStack.push(before);if(undoStack.length>150)undoStack.shift();redoStack.length=0;save();}
+  fixState();scheduleRender();
+}
+function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify(model));model=JSON.parse(undoStack.pop());fixState();save();renderAll();}
+function redo(){if(!redoStack.length)return;undoStack.push(JSON.stringify(model));model=JSON.parse(redoStack.pop());fixState();save();renderAll();}
+function setModel(m,notes,keepView){
+  if(model)undoStack.push(JSON.stringify(model));redoStack.length=0;
+  model=m;importNotes=notes||[];sel=null;
+  if(!keepView){view=model.loadCases.length?{kind:'lc',id:model.loadCases[0].id}:{kind:'all',id:null};vt.auto=true;}
+  fixState();save();renderAll();
+}
+function nextId(list,prefix){let n=0;for(const o of list){const m=String(o.id).match(/(\d+)$/);if(m)n=Math.max(n,+m[1]);}let id;do{id=prefix+(++n);}while(list.some(o=>o.id===id));return id;}
+function renameId(kind,oldId,newId){
+  newId=String(newId).trim();if(newId===oldId)return false;
+  if(!newId){toast('An ID must not be empty.','err');return false;}
+  const list={node:model.nodes,beam:model.beams,lc:model.loadCases,co:model.combinations,mat:model.materials,cs:model.crossSections}[kind];
+  if(list.some(o=>o.id===newId)){toast(`ID "${newId}" already exists.`,'err');return false;}
+  const o=list.find(o=>o.id===oldId);if(!o)return false;o.id=newId;
+  if(kind==='node'){for(const b of model.beams){if(b.n1===oldId)b.n1=newId;if(b.n2===oldId)b.n2=newId;}for(const s of model.supports)if(s.node===oldId)s.node=newId;for(const l of model.nodalLoads)if(l.node===oldId)l.node=newId;}
+  if(kind==='beam')for(const l of model.beamLoads)if(l.beam===oldId)l.beam=newId;
+  if(kind==='lc'){for(const l of [...model.nodalLoads,...model.beamLoads])if(l.lc===oldId)l.lc=newId;
+    for(const c of model.combinations){const f={};for(const [k,v] of Object.entries(c.factors))f[k===oldId?newId:k]=v;c.factors=f;}}
+  if(kind==='mat')for(const b of model.beams)if(b.mat===oldId)b.mat=newId;
+  if(kind==='cs')for(const b of model.beams)if(b.cs===oldId)b.cs=newId;
+  if(sel&&sel.key===oldId&&((kind==='node'&&(sel.type==='node'||sel.type==='support'))||(kind==='beam'&&sel.type==='beam')))sel.key=newId;
+  if(view.id===oldId&&view.kind===kind)view.id=newId;
+}
+function deleteBeam(id,quiet){const n=model.beamLoads.length;model.beamLoads=model.beamLoads.filter(l=>l.beam!==id);model.beams=model.beams.filter(b=>b.id!==id);if(sel&&(sel.type==='beamLoad'||(sel.type==='beam'&&sel.key===id)))sel=null;
+  if(!quiet)toast(`Beam ${id} deleted${n-model.beamLoads.length?` (+${n-model.beamLoads.length} load(s))`:''}. Undo with Ctrl+Z.`);}
+function deleteNode(id){const bs=model.beams.filter(b=>b.n1===id||b.n2===id).map(b=>b.id);bs.forEach(b=>deleteBeam(b,true));
+  model.supports=model.supports.filter(s=>s.node!==id);model.nodalLoads=model.nodalLoads.filter(l=>l.node!==id);model.nodes=model.nodes.filter(n=>n.id!==id);sel=null;
+  toast(`Node ${id} deleted${bs.length?` together with beam(s) ${bs.join(', ')}`:''}. Undo with Ctrl+Z.`);}
+function delLoad(list,i){model[list].splice(i,1);const t=list==='nodalLoads'?'nodalLoad':'beamLoad';if(sel&&sel.type===t){if(+sel.key===i)sel=null;else if(+sel.key>i)sel.key=String(+sel.key-1);}}
+function deleteLc(id){model.nodalLoads=model.nodalLoads.filter(l=>l.lc!==id);model.beamLoads=model.beamLoads.filter(l=>l.lc!==id);for(const c of model.combinations)delete c.factors[id];model.loadCases=model.loadCases.filter(l=>l.id!==id);if(sel&&(sel.type==='nodalLoad'||sel.type==='beamLoad'))sel=null;}
+function deleteUsed(kind,id){const used=model.beams.filter(b=>(kind==='mat'?b.mat:b.cs)===id).map(b=>b.id);if(used.length){toast(`Cannot delete ${id}: used by ${used.join(', ')}.`,'err');return false;}
+  if(kind==='mat')model.materials=model.materials.filter(m=>m.id!==id);else model.crossSections=model.crossSections.filter(c=>c.id!==id);}
+function setSupport(id,ux,uz,ry){let s=model.supports.find(x=>x.node===id);if(!ux&&!uz&&!ry){model.supports=model.supports.filter(x=>x.node!==id);return;}
+  if(!s){s={node:id,ux:false,uz:false,ry:false};model.supports.push(s);}s.ux=ux;s.uz=uz;s.ry=ry;}
+function setBlType(l,t){if(t===l.type)return false;
+  const wasPoint=l.type==='point',L=beamLen(l.beam),Lk=L>1e-9?L:1;
+  let q;
+  if(wasPoint){const qx=sig((+l.fx||0)/Lk),qz=sig((+l.fz||0)/Lk);q={qx1:qx,qz1:qz,qx2:qx,qz2:qz};   /* point -> distributed: F / L */
+    toast('Point load spread over the beam length (q = F / L); a moment My is dropped. Check the values.');}
+  else q=blVals(l);
+  for(const k of [...BL_Q_KEYS,...BL_P_KEYS])delete l[k];l.type=t;
+  if(t==='point'){l.fx=sig((q.qx1+q.qx2)/2*Lk);l.fz=sig((q.qz1+q.qz2)/2*Lk);l.my=0;l.a=sig(L>1e-9?L/2:0);   /* distributed -> point: resultant at mid-span */
+    toast('Converted to the resultant force (mean q × L) at mid-span. Check the values and the position a.');}
+  else if(t==='trapezoidal'){l.qx1=q.qx1;l.qz1=q.qz1;l.qx2=q.qx2;l.qz2=q.qz2;}else{l.qx=(q.qx1+q.qx2)/2;l.qz=(q.qz1+q.qz2)/2;}}
+function addNode(){const xs=model.nodes.map(n=>n.x),zs=model.nodes.map(n=>n.z);const n={id:nextId(model.nodes,'N'),x:xs.length?Math.max(...xs)+1:0,z:zs.length?Math.min(...zs):0};model.nodes.push(n);sel={type:'node',key:n.id};}
+function addBeam(){if(model.nodes.length<2){toast('Add at least two nodes first.','err');return false;}const k=model.nodes.length;
+  const b={id:nextId(model.beams,'B'),n1:model.nodes[k-2].id,n2:model.nodes[k-1].id,mat:model.materials[0]?model.materials[0].id:'',cs:model.crossSections[0]?model.crossSections[0].id:'',hinges:[false,false]};model.beams.push(b);sel={type:'beam',key:b.id};}
+function addSupport(){const n=model.nodes.find(n=>!model.supports.some(s=>s.node===n.id));if(!n){toast('Every node already has a support entry.','err');return false;}model.supports.push({node:n.id,ux:true,uz:true,ry:false});sel={type:'support',key:n.id};}
+function addLc(){const id=nextId(model.loadCases,'LC');model.loadCases.push({id,name:'New load case',type:'other'});view={kind:'lc',id};}
+function addNodalLoad(node){if(!model.nodes.length||!model.loadCases.length){toast('A nodal load needs a node and a load case.','err');return false;}
+  model.nodalLoads.push({lc:currentLc(),node:node||(sel&&sel.type==='node'?sel.key:model.nodes[0].id),fx:0,fz:-10,my:0});if(!node)sel={type:'nodalLoad',key:String(model.nodalLoads.length-1)};}
+function addBeamLoad(beam,type){if(!model.beams.length||!model.loadCases.length){toast('A beam load needs a beam and a load case.','err');return false;}
+  const id=beam||(sel&&sel.type==='beam'?sel.key:model.beams[0].id);
+  if(type==='point')model.beamLoads.push({lc:currentLc(),beam:id,type:'point',dir:'global',fx:0,fz:-10,my:0,a:sig((beamLen(id)||0)/2)});
+  else model.beamLoads.push({lc:currentLc(),beam:id,type:'uniform',dir:'global',qx:0,qz:-5});
+  if(!beam)sel={type:'beamLoad',key:String(model.beamLoads.length-1)};}
+function addCombo(){const f={};for(const l of model.loadCases)f[l.id]=l.type==='permanent'?1.35:1.5;const id=nextId(model.combinations,'CO');model.combinations.push({id,name:'New combination',type:'ULS',factors:f});view={kind:'co',id};}
+function deleteSelected(){if(!sel)return;const s=sel;commit(()=>{
+  if(s.type==='node')deleteNode(s.key);else if(s.type==='beam')deleteBeam(s.key);
+  else if(s.type==='support'){setSupport(s.key,false,false,false);}
+  else if(s.type==='nodalLoad')delLoad('nodalLoads',+s.key);else if(s.type==='beamLoad')delLoad('beamLoads',+s.key);});}
+
+/* ================= rendering core ================= */
+function scheduleRender(){renderQueued=true;if(!mouseIsDown)setTimeout(flushRender,0);}
+function flushRender(){
+  if(!renderQueued||mouseIsDown)return;renderQueued=false;
+  const ae=document.activeElement,fid=ae&&ae.dataset?ae.dataset.fid:null;
+  renderAll();
+  if(fid){const e=document.querySelector(`[data-fid="${fid}"]`);if(e){e.focus();if(e.tagName==='INPUT'&&e.type==='text')e.select();}}
+}
+function renderAll(){renderViewBar();renderSVG();renderTables();renderInspector();renderExports();$('#btnUndo').disabled=!undoStack.length;$('#btnRedo').disabled=!redoStack.length;}
+function setView(kind,id){if(view.kind===kind&&view.id===id)return;view={kind,id};renderQueued=true;flushRender();}
+function selectKey(k,fromSvg){
+  const i=k.indexOf(':'),type=k.slice(0,i),key=k.slice(i+1);
+  if(type==='lc'||type==='co'){setView(type,key);return;}
+  sel={type,key};
+  if(fromSvg){const tab={node:'nodes',beam:'beams',support:'supports',nodalLoad:'nodalLoads',beamLoad:'beamLoads'}[type];if(tab&&tab!==activeTab&&activeTab!=='json'){activeTab=tab;renderTables();}}
+  markRows(!!fromSvg);renderSVG();renderInspector();
+}
+function markRows(scroll){const k=selKey();document.querySelectorAll('#tabbody tr[data-row]').forEach(tr=>{const on=tr.dataset.row===k;tr.classList.toggle('sel',on);if(on&&scroll)tr.scrollIntoView({block:'nearest'});});}
+
+function renderViewBar(){
+  const s=$('#viewSel');s.innerHTML='';
+  s.append(h('option',{value:'all:'},'All load cases (unfactored overview)'));
+  const g1=h('optgroup',{label:'Load cases'});model.loadCases.forEach(l=>g1.append(h('option',{value:'lc:'+l.id},`${l.id} – ${l.name}`)));s.append(g1);
+  if(model.combinations.length){const g2=h('optgroup',{label:'Combinations'});model.combinations.forEach(c=>g2.append(h('option',{value:'co:'+c.id},`${c.id} – ${c.name}`)));s.append(g2);}
+  s.value=view.kind+':'+(view.id==null?'':view.id);
+  const fac=factorMap();
+  $('#formula').textContent=view.kind==='co'?Object.entries(fac).map(([k,v])=>`${fmt(v)}·${k}`).join(' + ')||'(all factors are 0)':'';
+  const lg=$('#legend');lg.innerHTML='';
+  model.loadCases.forEach(l=>{const on=fac[l.id]!==undefined;
+    lg.append(h('div',{class:'it'+(on?'':' off'),title:'Show only '+l.id,onclick:()=>setView('lc',l.id)},h('span',{class:'dot',style:'background:'+lcColor(l.id)}),h('span',{},`${l.id} ${l.name}`),view.kind==='co'&&on?h('span',{class:'f'},'× '+fmt(fac[l.id])):null));});
+}
+function renderExports(){
+  const box=$('#exports');box.innerHTML='';
+  $('#expWhat').textContent='– '+(view.kind==='all'?'all load cases':view.id)+(opts.res!=='none'?' · '+opts.res:'');for(const ex of EXPORTERS)box.append(h('button',{class:'btn'+(ex.primary?' primary':''),title:ex.title,onclick:ex.run},ex.label()));
+}
+
+/* ================= SVG viewer ================= */
+function fitView(W,H){
+  const ns=model.nodes;if(!ns.length){vt.s=60;vt.ox=W/2;vt.oy=H/2;return;}
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const n of ns){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);z0=Math.min(z0,n.z);z1=Math.max(z1,n.z);}
+  const pl=Math.min(110,W*.2),pr=Math.min(85,W*.15),pt=Math.min(85,H*.2),pb=Math.min(105,H*.25);
+  const w=x1-x0,hh=z1-z0,aw=W-pl-pr,ah=H-pt-pb;
+  let s=Math.min(w>1e-9?aw/w:Infinity,hh>1e-9?ah/hh:Infinity);if(!Number.isFinite(s)||s<=0)s=60;
+  vt.s=s;vt.ox=pl+(aw-w*s)/2-x0*s;vt.oy=pt+(ah-hh*s)/2+z1*s;
+}
+function supportSymbol(k){
+  const hatch=y=>{let s='<g class="hatch">';for(let x=-11;x<=14;x+=5.5)s+=`<line x1="${x}" y1="${y}" x2="${x-5}" y2="${y+6}"/>`;return s+'</g>';};
+  if(k==='pin')return '<path class="tri" d="M0 0L9 15L-9 15Z"/><line x1="-14" y1="15" x2="14" y2="15"/>'+hatch(15);
+  if(k==='roller')return '<path class="tri" d="M0 0L9 14L-9 14Z"/><line x1="-14" y1="19" x2="14" y2="19"/>'+hatch(19);
+  if(k==='fixed')return '<line class="thick" x1="-14" y1="0" x2="14" y2="0"/>'+hatch(0);
+  if(k==='guided')return '<line class="thick" x1="-14" y1="0" x2="14" y2="0"/><circle class="tri" cx="-7" cy="5" r="3"/><circle class="tri" cx="7" cy="5" r="3"/><line x1="-14" y1="9.5" x2="14" y2="9.5"/>'+hatch(9.5);
+  return '<rect class="tri" x="-8" y="-8" width="16" height="16"/>';
+}
+function renderSVG(){
+  const vp=$('#viewport'),svg=$('#svg'),W=vp.clientWidth,H=vp.clientHeight;if(W<20||H<20)return;
+  if(vt.auto)fitView(W,H);
+  const X=x=>vt.ox+x*vt.s,Y=z=>vt.oy-z*vt.s,R=v=>EXACT?v:Math.round(v*10)/10;
+  const nm=nodeMap(),bm=beamMap(),fac=factorMap(),sk=selKey(),isCo=view.kind==='co';
+  const o=[];
+  const line=(x1,y1,x2,y2,c)=>`<line ${c?`class="${c}" `:''}x1="${R(x1)}" y1="${R(y1)}" x2="${R(x2)}" y2="${R(y2)}"/>`;
+  const head=(tx,ty,dx,dy,sz=7)=>{const bx=tx-dx*sz,by=ty-dy*sz,w=sz*.36;return `<polygon class="hd" points="${R(tx)},${R(ty)} ${R(bx-dy*w)},${R(by+dx*w)} ${R(bx+dy*w)},${R(by-dx*w)}"/>`;};
+  const text=(x,y,t,c,anchor)=>`<text ${c?`class="${c}" `:''}x="${R(x)}" y="${R(y)}" text-anchor="${anchor||'middle'}">${esc(t)}</text>`;
+  const tipAttr=t=>esc(t).replace(/\n/g,'&#10;');
+  const lcName=id=>{const l=model.loadCases.find(l=>l.id===id);return l?`${l.id} · ${l.name}`:id;};
+  const facNote=f=>isCo?`\nFactor × ${fmt(f)} in ${view.id} (drawn values are factored)`:'';
+  /* moment arc around (px,py): used for nodal moments and for moments of point loads on beams */
+  const marc=(px,py,r,mv)=>{const rad=a=>a*Math.PI/180,pt=a=>({x:px+r*Math.cos(rad(a)),y:py-r*Math.sin(rad(a))});
+    const ccw=mv>0,a0=ccw?-40:220,a1=ccw?220:-40,S=pt(a0),En=pt(a1);
+    const tdx=ccw?-Math.sin(rad(a1)):Math.sin(rad(a1)),tdy=ccw?-Math.cos(rad(a1)):Math.cos(rad(a1));
+    const dpath=`M${R(S.x)} ${R(S.y)}A${r} ${r} 0 1 ${ccw?0:1} ${R(En.x)} ${R(En.y)}`;
+    return `<path class="hit" d="${dpath}"/><path d="${dpath}"/>`+head(En.x+tdx*4,En.y+tdy*4,tdx,tdy,8)+(opts.values?text(px+r*.75+5,py-r*.75-3,fmt(Math.abs(mv),2)+' kNm',null,'start'):'');};
+
+  /* grid */
+  if(opts.grid){const st=niceStep(80/vt.s);o.push('<g class="grid">');let n=0;
+    for(let x=Math.ceil(-vt.ox/vt.s/st)*st;X(x)<=W&&n<300;x+=st,n++)o.push(line(X(x),0,X(x),H));n=0;
+    for(let z=Math.ceil((vt.oy-H)/vt.s/st)*st;Y(z)>=0&&n<300;z+=st,n++)o.push(line(0,Y(z),W,Y(z)));o.push('</g>');}
+
+  /* dimension chains */
+  if(opts.dims&&model.nodes.length>1){
+    const xs=uniq(model.nodes.map(n=>n.x)),zs=uniq(model.nodes.map(n=>n.z));
+    const yb=Y(zs[0])+64,xl=X(xs[0])-64;o.push('<g class="dim">');
+    if(xs.length>1){o.push(line(X(xs[0])-6,yb,X(xs[xs.length-1])+6,yb));
+      xs.forEach(x=>o.push(line(X(x)-4,yb+4,X(x)+4,yb-4)+line(X(x),yb-9,X(x),yb+3)));
+      for(let i=0;i<xs.length-1;i++)if(X(xs[i+1])-X(xs[i])>26)o.push(text((X(xs[i])+X(xs[i+1]))/2,yb-6,fmt(xs[i+1]-xs[i])));
+      if(xs.length>2)o.push(text((X(xs[0])+X(xs[xs.length-1]))/2,yb+15,'Σ '+fmt(xs[xs.length-1]-xs[0])+' m'));}
+    if(zs.length>1){o.push(line(xl,Y(zs[0])+6,xl,Y(zs[zs.length-1])-6));
+      zs.forEach(z=>o.push(line(xl-4,Y(z)+4,xl+4,Y(z)-4)+line(xl-3,Y(z),xl+9,Y(z))));
+      for(let i=0;i<zs.length-1;i++)if(Y(zs[i])-Y(zs[i+1])>26){const my=(Y(zs[i])+Y(zs[i+1]))/2;o.push(`<text x="${R(xl-6)}" y="${R(my)}" text-anchor="middle" transform="rotate(-90 ${R(xl-6)} ${R(my)})">${fmt(zs[i+1]-zs[i])}</text>`);}}
+    o.push('</g>');}
+
+  /* beam loads (distributed; point loads on beams are drawn further below, after the beams) */
+  const vlabel=(x,y,u,t)=>{const lx=x-u.x*6,ly=y-u.y*6,an=u.x>.5?'end':u.x<-.5?'start':'middle',dy=Math.abs(u.x)>.5?4:(u.y>0?-2:11);return text(lx,ly+dy,t,null,an);};
+  const BL=[];let qmax=0;
+  model.beamLoads.forEach((bl,i)=>{if(bl.type==='point')return;const f=fac[bl.lc];if(!f)return;const b=bm[bl.beam];if(!b)return;const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return;
+    const p1={x:X(a.x),y:Y(a.z)},p2={x:X(c.x),y:Y(c.z)},Lp=Math.hypot(p2.x-p1.x,p2.y-p1.y),Lw=Math.hypot(c.x-a.x,c.z-a.z);if(Lp<1||Lw<1e-9)return;
+    const t={x:(c.x-a.x)/Lw,z:(c.z-a.z)/Lw},q=blVals(bl);
+    const cv=(qx,qz)=>bl.dir==='local'?{x:(qx*t.x-qz*t.z)*f,y:-(qx*t.z+qz*t.x)*f}:{x:qx*f,y:-qz*f};
+    const s1=cv(q.qx1,q.qz1),s2=cv(q.qx2,q.qz2),m1=Math.hypot(s1.x,s1.y),m2=Math.hypot(s2.x,s2.y),m=Math.max(m1,m2);if(m<1e-12)return;
+    qmax=Math.max(qmax,m);BL.push({bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts:{x:(p2.x-p1.x)/Lp,y:(p2.y-p1.y)/Lp}});});
+  const stack={};
+  for(const d of BL){const{bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts}=d,k=Math.max(36/qmax,13/m);
+    const dom=m1>=m2?s1:s2,u={x:dom.x/m,y:dom.y/m},cr=ts.x*u.y-ts.y*u.x,trap=bl.type==='trapezoidal';
+    const tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local':'global'} axes\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
+    o.push(`<g class="ld${sk==='beamLoad:'+i?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="beamLoad:${i}" data-tip="${tipAttr(tip)}">`);
+    const uniform=Math.abs(m1-m2)<1e-9*m;
+    if(Math.abs(cr)<0.2){ /* (nearly) axial load: arrows along the member */
+      let nn={x:-ts.y,y:ts.x};if(nn.y>1e-6||(Math.abs(nn.y)<=1e-6&&nn.x>0))nn={x:-nn.x,y:-nn.y};
+      const key=bl.beam+'|ax',off=stack[key]||0;stack[key]=off+15;const dd=11+off;
+      const a1={x:p1.x+nn.x*dd,y:p1.y+nn.y*dd},a2={x:p2.x+nn.x*dd,y:p2.y+nn.y*dd},sg=(dom.x*ts.x+dom.y*ts.y)>=0?1:-1;
+      o.push(line(a1.x,a1.y,a2.x,a2.y,'hit')+line(a1.x,a1.y,a2.x,a2.y));
+      const n=Math.max(2,Math.min(24,Math.round(Lp/38)));
+      for(let j=0;j<n;j++){const r=(j+.5)/n,cx=a1.x+(a2.x-a1.x)*r,cy=a1.y+(a2.y-a1.y)*r;o.push(head(cx+ts.x*sg*5,cy+ts.y*sg*5,ts.x*sg,ts.y*sg,9));}
+      if(opts.values)o.push(text((a1.x+a2.x)/2+nn.x*9,(a1.y+a2.y)/2+nn.y*9+4,uniform?fmt(m1,2)+' kN/m':`${fmt(m1,2)} → ${fmt(m2,2)} kN/m`,null,nn.x<-.5?'end':'middle'));
+    }else{
+      const key=bl.beam+(cr>0?'|+':'|-'),off=stack[key]||0;stack[key]=off+m*k+4;
+      const b1={x:p1.x-u.x*off,y:p1.y-u.y*off},b2={x:p2.x-u.x*off,y:p2.y-u.y*off};
+      const t1={x:b1.x-s1.x*k,y:b1.y-s1.y*k},t2={x:b2.x-s2.x*k,y:b2.y-s2.y*k};
+      o.push(`<polygon class="area" points="${R(b1.x)},${R(b1.y)} ${R(b2.x)},${R(b2.y)} ${R(t2.x)},${R(t2.y)} ${R(t1.x)},${R(t1.y)}"/>`+line(t1.x,t1.y,t2.x,t2.y));
+      const n=Math.max(2,Math.min(40,Math.round(Lp/24)));
+      for(let j=0;j<=n;j++){const r=j/n,bx=b1.x+(b2.x-b1.x)*r,by=b1.y+(b2.y-b1.y)*r,tx=t1.x+(t2.x-t1.x)*r,ty=t1.y+(t2.y-t1.y)*r,l=Math.hypot(bx-tx,by-ty);if(l<6)continue;
+        const dx=(bx-tx)/l,dy=(by-ty)/l;o.push(line(tx,ty,bx-dx*5,by-dy*5)+head(bx,by,dx,dy,6));}
+      if(opts.values){if(uniform)o.push(vlabel((t1.x+t2.x)/2,(t1.y+t2.y)/2,u,fmt(m1,2)+' kN/m'));
+        else{o.push(vlabel(t1.x,t1.y,u,fmt(m1,2)));o.push(vlabel(t2.x,t2.y,u,fmt(m2,2)+' kN/m'));}}
+    }
+    o.push('</g>');}
+
+  /* supports */
+  const supBy=Object.create(null);for(const s of model.supports)supBy[s.node]=s;
+  const dirs=Object.create(null);
+  for(const b of model.beams){const a=nm[b.n1],c=nm[b.n2];if(!a||!c)continue;const dx=X(c.x)-X(a.x),dy=Y(c.z)-Y(a.z),l=Math.hypot(dx,dy);if(l<1e-6)continue;
+    (dirs[b.n1]=dirs[b.n1]||[]).push({x:dx/l,y:dy/l});(dirs[b.n2]=dirs[b.n2]||[]).push({x:-dx/l,y:-dy/l});}
+  for(const s of model.supports){const n=nm[s.node],kd=supKind(s);if(!n||!kd)continue;
+    let ax=0,ay=0;for(const d of dirs[s.node]||[]){ax-=d.x;ay-=d.y;}const al=Math.hypot(ax,ay);let rot=0;
+    if(kd.k==='fixed'||kd.k==='rot'){if(al>.1)rot=Math.abs(ay)>=Math.abs(ax)?(ay>=0?0:180):(ax<0?90:-90);}
+    else if(kd.axis==='z')rot=(al>.1&&ay/al<-.7)?180:0;
+    else rot=(al>.1&&ax/al>.5)?-90:90;
+    o.push(`<g class="sup${sk==='support:'+s.node?' sel':''}" data-sel="support:${esc(s.node)}" data-tip="${tipAttr(`Support at ${s.node}\n${kd.name}`)}" transform="translate(${R(X(n.x))} ${R(Y(n.z))}) rotate(${rot})"><rect class="hit" x="-16" y="-6" width="32" height="34"/>${supportSymbol(kd.k)}</g>`);}
+
+  /* beams */
+  const hinges=[],blabels=[];
+  for(const b of model.beams){const a=nm[b.n1],c=nm[b.n2];if(!a||!c)continue;
+    const x1=X(a.x),y1=Y(a.z),x2=X(c.x),y2=Y(c.z),Lp=Math.hypot(x2-x1,y2-y1),Lw=Math.hypot(c.x-a.x,c.z-a.z);
+    const cs=model.crossSections.find(s=>s.id===b.cs),mt=model.materials.find(m=>m.id===b.mat);
+    const hg=b.hinges[0]&&b.hinges[1]?'both ends':b.hinges[0]?`start (${b.n1})`:b.hinges[1]?`end (${b.n2})`:'none';
+    const tip=`Beam ${b.id}: ${b.n1} → ${b.n2}\nL = ${fmt(Lw)} m\nSection: ${cs?`${cs.id} · ${cs.name} (A = ${fmt(cs.A,6)} m², Iy = ${fmt(cs.Iy,8)} m⁴)`:'⚠ '+b.cs}\nMaterial: ${mt?`${mt.id} · ${mt.name} (E = ${fmt(mt.E)} MPa)`:'⚠ '+b.mat}\nHinges: ${hg}`;
+    o.push(`<g class="beam${sk==='beam:'+b.id?' sel':''}" data-sel="beam:${esc(b.id)}" data-tip="${tipAttr(tip)}">${line(x1,y1,x2,y2,'hit')}${line(x1,y1,x2,y2,'ln')}</g>`);
+    if(Lp>1){const ux=(x2-x1)/Lp,uy=(y2-y1)/Lp,dd=Math.min(11,Lp*.25);
+      if(b.hinges[0])hinges.push(`<circle class="hinge" cx="${R(x1+ux*dd)}" cy="${R(y1+uy*dd)}" r="4.3"/>`);
+      if(b.hinges[1])hinges.push(`<circle class="hinge" cx="${R(x2-ux*dd)}" cy="${R(y2-uy*dd)}" r="4.3"/>`);
+      if(opts.labels){let nx=-uy,ny=ux;if(ny<-1e-6||(Math.abs(ny)<=1e-6&&nx<0)){nx=-nx;ny=-ny;}
+        blabels.push(text((x1+x2)/2+nx*13,(y1+y2)/2+ny*13+4,b.id,'bl',Math.abs(nx)>.7?'start':'middle'));}}}
+  o.push(hinges.join(''));
+
+  /* nodal loads + point loads on beams (one common force scale) */
+  let fmax=0;const NL=[],PL=[];
+  model.nodalLoads.forEach((nl,i)=>{const f=fac[nl.lc];if(!f)return;const n=nm[nl.node];if(!n)return;fmax=Math.max(fmax,Math.abs(nl.fx*f),Math.abs(nl.fz*f));NL.push({nl,i,f,n});});
+  model.beamLoads.forEach((bl,i)=>{if(bl.type!=='point')return;const f=fac[bl.lc];if(!f)return;const b=bm[bl.beam];if(!b)return;const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return;
+    const Lw=Math.hypot(c.x-a.x,c.z-a.z);if(Lw<1e-9)return;
+    fmax=Math.max(fmax,Math.abs((+bl.fx||0)*f),Math.abs((+bl.fz||0)*f));PL.push({bl,i,f,b,a,c,Lw});});
+  const nst={},mst={};
+  for(const{nl,i,f,n} of NL){const px=X(n.x),py=Y(n.z);
+    const tip=`Nodal load at ${nl.node} — ${lcName(nl.lc)}\nFx = ${fmt(nl.fx)} kN, Fz = ${fmt(nl.fz)} kN, My = ${fmt(nl.my)} kNm`+facNote(f);
+    o.push(`<g class="ld${sk==='nodalLoad:'+i?' sel':''}" style="--c:${esc(lcColor(nl.lc))}" data-sel="nodalLoad:${i}" data-tip="${tipAttr(tip)}">`);
+    for(const[v,bx,by] of [[nl.fx*f,1,0],[nl.fz*f,0,-1]]){if(Math.abs(v)<1e-12)continue;const sg=v>0?1:-1,dx=bx*sg,dy=by*sg,len=24+26*Math.abs(v)/fmax;
+      const key=`${nl.node}|${dx}|${dy}`,off=nst[key]||0;nst[key]=off+len+4;
+      const tx=px-dx*(8+off),ty=py-dy*(8+off),ex=tx-dx*len,ey=ty-dy*len;
+      o.push(line(ex,ey,tx,ty,'hit')+line(ex,ey,tx-dx*6,ty-dy*6)+head(tx,ty,dx,dy,8));
+      if(opts.values)o.push(dy===0?text((tx+ex)/2,ty-6,fmt(Math.abs(v),2)+' kN'):text(tx+6,(ty+ey)/2+4,fmt(Math.abs(v),2)+' kN',null,'start'));}
+    const mv=nl.my*f;
+    if(Math.abs(mv)>1e-12){const c=mst[nl.node]||0;mst[nl.node]=c+1;o.push(marc(px,py,16+8*c,mv));}
+    o.push('</g>');}
+
+  /* point loads on beams: at distance a from n1 along the beam axis */
+  const pst={},pmst={};
+  for(const{bl,i,f,b,a,c,Lw} of PL){
+    const t={x:(c.x-a.x)/Lw,z:(c.z-a.z)/Lw},ts={x:t.x,y:-t.z},pos=+bl.a||0,px=X(a.x+t.x*pos),py=Y(a.z+t.z*pos),loc=bl.dir==='local';
+    const fxv=(+bl.fx||0)*f,fzv=(+bl.fz||0)*f,mv=(+bl.my||0)*f;
+    if(Math.abs(fxv)<1e-12&&Math.abs(fzv)<1e-12&&Math.abs(mv)<1e-12)continue;
+    const tip=`Point load on ${bl.beam} — ${lcName(bl.lc)}\n${loc?'local':'global'} axes, a = ${fmt(pos)} m from ${b.n1} (L = ${fmt(Lw)} m)\nFx = ${fmt(+bl.fx||0)} kN, Fz = ${fmt(+bl.fz||0)} kN, My = ${fmt(+bl.my||0)} kNm`+facNote(f);
+    o.push(`<g class="ld${sk==='beamLoad:'+i?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="beamLoad:${i}" data-tip="${tipAttr(tip)}">`);
+    const pk=bl.beam+'|'+Math.round(pos*1e4);
+    /* screen directions: global x → (1,0), global z → (0,-1); local x → along the beam, local z → local x rotated 90° counter-clockwise */
+    for(const[v,bx,by] of [[fxv,loc?ts.x:1,loc?ts.y:0],[fzv,loc?-t.z:0,loc?-t.x:-1]]){if(Math.abs(v)<1e-12)continue;
+      const sg=v>0?1:-1,dx=bx*sg,dy=by*sg,len=24+26*Math.abs(v)/fmax;
+      if(Math.abs(dx*ts.y-dy*ts.x)<0.2){ /* (nearly) axial force: arrow beside the member, tip level with the load point */
+        let nn={x:-ts.y,y:ts.x};if(nn.y>1e-6||(Math.abs(nn.y)<=1e-6&&nn.x>0))nn={x:-nn.x,y:-nn.y};
+        const key=pk+'|ax',off=pst[key]||0;pst[key]=off+15;const dd=10+off;
+        const tx=px+nn.x*dd,ty=py+nn.y*dd,ex=tx-dx*len,ey=ty-dy*len;
+        o.push(line(ex,ey,tx,ty,'hit')+line(ex,ey,tx-dx*6,ty-dy*6)+head(tx,ty,dx,dy,8));
+        if(opts.values)o.push(text((tx+ex)/2+nn.x*8,(ty+ey)/2+nn.y*8+4,fmt(Math.abs(v),2)+' kN',null,nn.x<-.5?'end':'middle'));
+      }else{
+        const key=`${pk}|${Math.round(dx*100)}|${Math.round(dy*100)}`,off=pst[key]||0;pst[key]=off+len+4;
+        const tx=px-dx*(5+off),ty=py-dy*(5+off),ex=tx-dx*len,ey=ty-dy*len;
+        o.push(line(ex,ey,tx,ty,'hit')+line(ex,ey,tx-dx*6,ty-dy*6)+head(tx,ty,dx,dy,8));
+        if(opts.values){let nx=-dy,ny=dx;if(nx<-1e-6||(Math.abs(nx)<=1e-6&&ny>0)){nx=-nx;ny=-ny;}
+          o.push(text((tx+ex)/2+nx*7,(ty+ey)/2+ny*7+(Math.abs(nx)>.5?4:(ny<0?1:9)),fmt(Math.abs(v),2)+' kN',null,nx>.5?'start':'middle'));}
+      }}
+    if(Math.abs(mv)>1e-12){const mc=pmst[pk]||0;pmst[pk]=mc+1;o.push(marc(px,py,16+8*mc,mv));}
+    o.push(`<circle class="pt" cx="${R(px)}" cy="${R(py)}" r="3"/>`);
+    o.push('</g>');}
+
+  /* analysis results (diagrams, deformed shape, reactions) */
+  const RS=opts.res!=='none'?getResults():null;
+  if(RS&&RS.ok){
+    o.push('<g class="res">');
+    if(opts.res==='def'){
+      const dm=RS.dmax.v;
+      if(dm>1e-15){const sc=Math.min(45/(dm*vt.s),1e6);
+        for(const e of RS.els){const a=nm[e.b.n1],r=e.res,pts=r.xs.map((x,j)=>`${R(X(a.x+e.c*x+r.gx[j]*sc))},${R(Y(a.z+e.s*x+r.gz[j]*sc))}`);o.push(`<polyline class="def" points="${pts.join(' ')}"/>`);}
+        const e=RS.els.find(e=>e.b.id===RS.dmax.beam),a=e&&nm[e.b.n1];
+        if(e&&opts.values){const r=e.res,j=RS.dmax.j,px=X(a.x+e.c*r.xs[j]+r.gx[j]*sc),py=Y(a.z+e.s*r.xs[j]+r.gz[j]*sc);
+          o.push(`<circle class="defpt" cx="${R(px)}" cy="${R(py)}" r="3.2"/>`+text(px+8,py+16,(RS.fin?'max u_fin ':'max ')+fmt(dm*1e3,2)+' mm','rv','start'));}}
+    }else{
+      const key=opts.res;let vm=0;for(const e of RS.els)for(const v of e.res[key])vm=Math.max(vm,Math.abs(v));
+      if(vm>1e-9){const sc=48/vm;
+        for(const e of RS.els){const a=nm[e.b.n1],r=e.res,arr=r[key],sg=key==='M'?1:-1,nx=sg*e.s,ny=sg*e.c;
+          const bx=x=>X(a.x+e.c*x),by=x=>Y(a.z+e.s*x),pts=[`${R(bx(0))},${R(by(0))}`];
+          r.xs.forEach((x,j)=>pts.push(`${R(bx(x)+nx*arr[j]*sc)},${R(by(x)+ny*arr[j]*sc)}`));pts.push(`${R(bx(e.L))},${R(by(e.L))}`);
+          o.push(`<polygon class="dg dg${key}" points="${pts.join(' ')}"/>`);
+          if(opts.values){let jm=0;arr.forEach((v,j)=>{if(Math.abs(v)>Math.abs(arr[jm]))jm=j;});
+            const cand=[0,arr.length-1,jm];for(const p of e.pts){const j=r.xs.findIndex(x=>x>p.a);if(j>0){cand.push(j-1,j);}}
+            const done=[];for(const j of cand){const v=arr[j];if(Math.abs(v)<vm*2e-3)continue;if(done.some(k=>Math.abs(r.xs[k]-r.xs[j])<e.L*0.04&&Math.abs(arr[k]-v)<vm*0.02))continue;done.push(j);
+              const off=Math.abs(v)*sc+10,sgv=v>=0?1:-1,px=bx(r.xs[j])+nx*sgv*off,py=by(r.xs[j])+ny*sgv*off;o.push(text(px,py+4,fmt(v,2),'rv'));}}}}
+    }
+    /* reactions */
+    if(opts.values)for(const[node,rr] of Object.entries(RS.R)){const n=nm[node];if(!n)continue;const lines=[];
+      if(rr[0]!==null&&Math.abs(rr[0])>1e-9)lines.push(`Rx ${fmt(rr[0],2)} kN`);if(rr[1]!==null&&Math.abs(rr[1])>1e-9)lines.push(`Rz ${fmt(rr[1],2)} kN`);if(rr[2]!==null&&Math.abs(rr[2])>1e-9)lines.push(`My ${fmt(rr[2],2)} kNm`);
+      lines.forEach((t,k)=>o.push(text(X(n.x)+16,Y(n.z)+36+k*13,t,'rr','start')));}
+    o.push('</g>');
+  }
+
+  /* nodes + labels */
+  for(const n of model.nodes){const px=X(n.x),py=Y(n.z),s=supBy[n.id],kd=s&&supKind(s);
+    const tip=`Node ${n.id}\nx = ${fmt(n.x)} m, z = ${fmt(n.z)} m`+(kd?`\nSupport: ${kd.name}`:'');
+    o.push(`<g class="node${sk==='node:'+n.id?' sel':''}" data-sel="node:${esc(n.id)}" data-tip="${tipAttr(tip)}"><circle class="hit" cx="${R(px)}" cy="${R(py)}" r="11"/><circle class="nd" cx="${R(px)}" cy="${R(py)}" r="4.6"/></g>`);
+    if(opts.labels){let best=[-1,-1],bs=1e9;for(const q of [[-1,-1],[1,-1],[-1,1],[1,1]]){let sc=0;for(const d of dirs[n.id]||[])sc=Math.max(sc,(d.x*q[0]+d.y*q[1])/Math.SQRT2);if(kd&&q[1]>0)sc+=.6;if(sc<bs-1e-6){bs=sc;best=q;}}
+      o.push(text(px+best[0]*9,py+best[1]*9+(best[1]>0?9:-1),n.id,'nl',best[0]<0?'end':'start'));}}
+  o.push(blabels.join(''));
+
+  /* axis indicator */
+  const ax=24,ay=H-22;
+  o.push(`<g class="axis">${line(ax,ay,ax+30,ay)}${line(ax,ay,ax,ay-30)}${head(ax+34,ay,1,0,7)}${head(ax,ay-34,0,-1,7)}${text(ax+42,ay+4,'x')}${text(ax,ay-39,'z')}</g>`);
+  svg.innerHTML=o.join('');
+}
+
+/* ================= form controls ================= */
+function inp(fid,value,onchange,o={}){
+  const i=h('input',{type:'text','data-fid':fid,class:o.num?'num':'',value:value==null?'':String(value),title:o.title});
+  if(o.num)i.inputMode='decimal';
+  i.addEventListener('change',()=>{let v=i.value.trim();
+    if(o.num){if(v===''&&o.opt){commit(()=>onchange(undefined));return;}const n=parseNum(v);if(n===null){toast(`"${v}" is not a number.`,'err');scheduleRender();return;}v=n;}
+    commit(()=>onchange(v));});
+  return i;
+}
+function chk(fid,val,onchange,title){const c=h('input',{type:'checkbox','data-fid':fid,checked:!!val,title});c.addEventListener('change',()=>commit(()=>onchange(c.checked)));return c;}
+function selc(fid,value,options,onchange,style){
+  const s=h('select',{'data-fid':fid,style});let found=false;
+  for(const[v,l] of options){s.append(h('option',{value:v},l));if(v===value)found=true;}
+  if(!found)s.append(h('option',{value:value},'⚠ '+(value||'(none)')));
+  s.value=value;s.addEventListener('change',()=>commit(()=>onchange(s.value)));return s;
+}
+const delBtn=(fn,title)=>h('button',{class:'btn ghost',title:title||'Delete',onclick:e=>{e.stopPropagation();commit(fn);}},'✕');
+const nodeOpts=()=>model.nodes.map(n=>[n.id,n.id]);
+const beamOpts=()=>model.beams.map(b=>[b.id,b.id]);
+const lcOpts=()=>model.loadCases.map(l=>[l.id,`${l.id} – ${l.name}`]);
+const matOpts=()=>model.materials.map(m=>[m.id,`${m.id} · ${m.name}`]);
+const csOpts=()=>model.crossSections.map(c=>[c.id,`${c.id} · ${c.name}`]);
+const lcStyle=id=>`border-left:4px solid ${lcColor(id)}`;
+
+/* ================= tables ================= */
+const TABS=[['nodes','Nodes'],['beams','Beams'],['supports','Supports'],['loadCases','Load cases'],['nodalLoads','Nodal loads'],['beamLoads','Beam loads'],['combinations','Combinations'],['materials','Materials'],['crossSections','Sections'],['json','JSON']];
+function table(heads,rows,onAdd,addLabel){
+  const tb=h('tbody');const k=selKey();
+  rows.forEach(r=>{const tr=h('tr',{'data-row':r.key||null,class:r.key&&r.key===k?'sel':''},r.cells.map(c=>c&&c.nodeType&&c.tagName==='TD'?c:h('td',{class:c&&c.type==='checkbox'?'c':''},c)));
+    if(r.key)tr.addEventListener('click',e=>{if(e.target.closest('button'))return;selectKey(r.key,false);});tb.append(tr);});
+  return h('div',{},h('table',{class:'grid'},h('thead',{},h('tr',{},heads.map(x=>h('th',{},x)))),tb),rows.length?null:h('div',{class:'empty'},'No entries yet.'),
+    onAdd?h('button',{class:'btn small add',onclick:()=>commit(onAdd)},'+ '+addLabel):null);
+}
+const ro=t=>h('td',{class:'ro'},t);
+function modelJson(){
+  const keys=Object.keys(model),parts=[];
+  for(const k of keys){const v=model[k];
+    if(Array.isArray(v)&&v.every(x=>x&&typeof x==='object'))parts.push(`  ${JSON.stringify(k)}: [`+(v.length?'\n'+v.map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ]':']'));
+    else parts.push(`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);}
+  return '{\n'+parts.join(',\n')+'\n}\n';
+}
+function buildTab(tab){
+  const nm=nodeMap();
+  switch(tab){
+  case 'nodes':return table(['ID','x [m]','z [m]','Support',''],model.nodes.map((n,i)=>{const s=model.supports.find(s=>s.node===n.id),kd=s&&supKind(s);return{key:'node:'+n.id,cells:[
+    inp(`t:n:${i}:id`,n.id,v=>renameId('node',n.id,v)),inp(`t:n:${i}:x`,n.x,v=>{n.x=v;},{num:true}),inp(`t:n:${i}:z`,n.z,v=>{n.z=v;},{num:true}),ro(kd?kd.name:'–'),delBtn(()=>deleteNode(n.id))]};}),addNode,'Add node');
+  case 'beams':return table(['ID','Start n1','End n2','Material','Section','Hinge @n1','Hinge @n2','L [m]',''],model.beams.map((b,i)=>{const a=nm[b.n1],c=nm[b.n2];return{key:'beam:'+b.id,cells:[
+    inp(`t:b:${i}:id`,b.id,v=>renameId('beam',b.id,v)),selc(`t:b:${i}:n1`,b.n1,nodeOpts(),v=>{b.n1=v;}),selc(`t:b:${i}:n2`,b.n2,nodeOpts(),v=>{b.n2=v;}),
+    selc(`t:b:${i}:mat`,b.mat,matOpts(),v=>{b.mat=v;}),selc(`t:b:${i}:cs`,b.cs,csOpts(),v=>{b.cs=v;}),
+    chk(`t:b:${i}:h0`,b.hinges[0],v=>{b.hinges[0]=v;}),chk(`t:b:${i}:h1`,b.hinges[1],v=>{b.hinges[1]=v;}),ro(a&&c?fmt(Math.hypot(c.x-a.x,c.z-a.z)):'–'),delBtn(()=>deleteBeam(b.id))]};}),addBeam,'Add beam');
+  case 'supports':return table(['Node','ux fixed','uz fixed','ry fixed','Type',''],model.supports.map((s,i)=>{const kd=supKind(s);return{key:'support:'+s.node,cells:[
+    selc(`t:s:${i}:node`,s.node,nodeOpts(),v=>{if(model.supports.some(o=>o!==s&&o.node===v)){toast(`Node ${v} already has a support.`,'err');return false;}if(sel&&sel.type==='support'&&sel.key===s.node)sel.key=v;s.node=v;}),
+    chk(`t:s:${i}:ux`,s.ux,v=>{s.ux=v;}),chk(`t:s:${i}:uz`,s.uz,v=>{s.uz=v;}),chk(`t:s:${i}:ry`,s.ry,v=>{s.ry=v;}),ro(kd?kd.name:'free (no restraint)'),
+    delBtn(()=>{model.supports.splice(i,1);})]};}),addSupport,'Add support');
+  case 'loadCases':return table(['','ID','Name','Type','Loads',''],model.loadCases.map((l,i)=>({key:'lc:'+l.id,cells:[
+    h('span',{class:'sw',style:'background:'+lcColor(l.id)}),inp(`t:l:${i}:id`,l.id,v=>renameId('lc',l.id,v)),inp(`t:l:${i}:name`,l.name,v=>{l.name=v;}),
+    selc(`t:l:${i}:type`,l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;}),ro(model.nodalLoads.filter(x=>x.lc===l.id).length+model.beamLoads.filter(x=>x.lc===l.id).length),
+    delBtn(()=>{if(model.loadCases.length<2){toast('At least one load case is required.','err');return false;}deleteLc(l.id);},'Delete load case and its loads')]})),addLc,'Add load case');
+  case 'nodalLoads':return table(['Load case','Node','Fx [kN] →','Fz [kN] ↑','My [kNm] ↺',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
+    selc(`t:nl:${i}:lc`,l.lc,lcOpts(),v=>{l.lc=v;},lcStyle(l.lc)),selc(`t:nl:${i}:node`,l.node,nodeOpts(),v=>{l.node=v;}),
+    inp(`t:nl:${i}:fx`,l.fx,v=>{l.fx=v;},{num:true}),inp(`t:nl:${i}:fz`,l.fz,v=>{l.fz=v;},{num:true}),inp(`t:nl:${i}:my`,l.my,v=>{l.my=v;},{num:true}),delBtn(()=>delLoad('nodalLoads',i))]})),()=>addNodalLoad(),'Add nodal load');
+  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','qx | qx₁ [kN/m] · Fx [kN]','qz | qz₁ [kN/m] · Fz [kN]','qx₂ [kN/m] · My [kNm]','qz₂ [kN/m] · a [m]',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point';
+    const v=(k,title)=>inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title});return{key:'beamLoad:'+i,cells:[
+    selc(`t:bl:${i}:lc`,l.lc,lcOpts(),x=>{l.lc=x;},lcStyle(l.lc)),selc(`t:bl:${i}:beam`,l.beam,beamOpts(),x=>{l.beam=x;}),
+    selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',[['global','global'],['local','local']],x=>{l.dir=x;}),
+    ...(pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm], counter-clockwise positive'),v('a','a [m] – distance from the start node n1 along the beam')]
+        :[tr?v('qx1'):v('qx'),tr?v('qz1'):v('qz'),tr?v('qx2'):ro('='),tr?v('qz2'):ro('=')]),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
+    tbl.append(h('button',{class:'btn small add',style:'margin-left:6px',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Add point load'));
+    return tbl;}
+  case 'combinations':return table(['ID','Name','Type',...model.loadCases.map(l=>h('span',{},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),' '+l.id)),''],model.combinations.map((c,i)=>({key:'co:'+c.id,cells:[
+    inp(`t:c:${i}:id`,c.id,v=>renameId('co',c.id,v)),inp(`t:c:${i}:name`,c.name,v=>{c.name=v;}),selc(`t:c:${i}:type`,c.type,CO_TYPES,v=>setCoType(c,v)),
+    ...model.loadCases.map((l,j)=>c.type==='SLS-fin'?h('div',{class:'dual'},inp(`t:c:${i}:f${j}`,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true,title:'Factor for u_inst (characteristic combination)'}),
+        h('span',{class:'psl'},'ψ₂'),inp(`t:c:${i}:p${j}`,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true,title:'ψ₂ – quasi-permanent factor for the creep part (permanent = 1)'}))
+      :inp(`t:c:${i}:f${j}`,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true})),delBtn(()=>{model.combinations.splice(i,1);})]})),addCombo,'Add combination');
+  case 'materials':return table(['ID','Name','E [MPa]','ν [–]','ρ [kg/m³]','k_def [–]',''],model.materials.map((m,i)=>({cells:[
+    inp(`t:m:${i}:id`,m.id,v=>renameId('mat',m.id,v)),inp(`t:m:${i}:name`,m.name,v=>{m.name=v;}),inp(`t:m:${i}:E`,m.E,v=>{m.E=v;},{num:true}),inp(`t:m:${i}:nu`,m.nu,v=>{m.nu=v;},{num:true}),inp(`t:m:${i}:rho`,m.rho,v=>{m.rho=v;},{num:true}),inp(`t:m:${i}:kd`,m.kdef??0,v=>{m.kdef=v;},{num:true,title:'Creep factor k_def for SLS final combinations (EN 1995-1-1, e.g. solid timber / glulam: SC1 0.6, SC2 0.8, SC3 2.0; steel 0)'}),delBtn(()=>deleteUsed('mat',m.id))]})),
+    ()=>{model.materials.push({id:nextId(model.materials,'M'),name:'S235',E:210000,nu:0.3,rho:7850});},'Add material');
+  case 'crossSections':return table(['ID','Name','A [m²]','Iy [m⁴]','b [m]','h [m]','',''],model.crossSections.map((c,i)=>({cells:[
+    inp(`t:x:${i}:id`,c.id,v=>renameId('cs',c.id,v)),inp(`t:x:${i}:name`,c.name,v=>{c.name=v;}),inp(`t:x:${i}:A`,c.A,v=>{c.A=v;},{num:true}),inp(`t:x:${i}:Iy`,c.Iy,v=>{c.Iy=v;},{num:true}),inp(`t:x:${i}:b`,c.b??'',v=>{c.b=v;},{num:true,opt:true,title:'Width b of a rectangular section (used by the IFC export; optional)'}),inp(`t:x:${i}:h`,c.h??'',v=>{c.h=v;},{num:true,opt:true,title:'Depth h in the drawing plane (IFC export, EduBeam export; optional)'}),
+    h('button',{class:'btn small',title:'Set A = b·h and Iy = b·h³/12 from b and h',onclick:()=>{if(!(+c.b>0&&+c.h>0)){toast('Enter b and h first.','err');return;}commit(()=>{c.A=+(c.b*c.h).toPrecision(6);c.Iy=+(c.b*c.h**3/12).toPrecision(6);});}},'A, Iy ← b×h'),delBtn(()=>deleteUsed('cs',c.id))]})),
+    ()=>{model.crossSections.push({id:nextId(model.crossSections,'CS'),name:'IPE 200',A:0.00285,Iy:1.943e-5});},'Add section');
+  case 'json':{const ta=h('textarea',{id:'jsonTa',spellcheck:'false'});ta.value=modelJson();
+    return h('div',{style:'height:100%'},ta,h('div',{style:'display:flex;gap:8px;margin-top:6px;align-items:center'},
+      h('button',{class:'btn small',onclick:()=>{const r=parseModelText(ta.value);if(r.error)toast(r.error,'err');else{setModel(r.model,r.notes,true);toast('JSON applied.');}}},'Apply JSON edits'),
+      h('button',{class:'btn small',onclick:()=>copyText(modelJson(),'Model JSON copied.')},'Copy'),
+      h('span',{class:'note'},'Live view of the EduBeam+ JSON – it follows every edit made in the viewer and tables.')));}
+  }
+}
+function renderTables(){
+  const tabs=$('#tabs');tabs.innerHTML='';
+  for(const[k,l] of TABS)tabs.append(h('button',{class:'tab'+(k===activeTab?' on':''),onclick:()=>{activeTab=k;renderTables();}},l,k==='json'?null:h('span',{class:'cnt'},model[k].length)));
+  const body=$('#tabbody'),st=body.scrollTop;body.innerHTML='';body.append(buildTab(activeTab));body.scrollTop=st;
+}
+
+/* ================= inspector ================= */
+const sec=(title,...kids)=>h('div',{class:'sec'},title?h('div',{class:'sech'},title):null,...kids);
+const row=(label,ctrl)=>h('div',{class:'row'},h('span',{},label),ctrl);
+const mini=(label,ctrl)=>h('label',{class:'mini'},label,ctrl);
+const ihead=(title,onDel)=>h('div',{class:'ihead'},h('h3',{},title),onDel?h('button',{class:'btn small',title:'Delete (Del)',onclick:()=>commit(onDel)},'Delete'):null,h('button',{class:'btn small',title:'Close (Esc)',onclick:()=>{sel=null;renderSVG();renderInspector();markRows();}},'Close'));
+function nodalLoadCard(i){const l=model.nodalLoads[i],f=`i:nl${i}:`;
+  return h('div',{class:'card',style:'--c:'+lcColor(l.lc)},
+    h('div',{class:'cardhead'},selc(f+'lc',l.lc,lcOpts(),v=>{l.lc=v;}),selc(f+'node',l.node,nodeOpts(),v=>{l.node=v;},'max-width:84px'),delBtn(()=>delLoad('nodalLoads',i))),
+    h('div',{class:'vals'},mini('Fx [kN] →',inp(f+'fx',l.fx,v=>{l.fx=v;},{num:true})),mini('Fz [kN] ↑',inp(f+'fz',l.fz,v=>{l.fz=v;},{num:true})),mini('My [kNm] ↺',inp(f+'my',l.my,v=>{l.my=v;},{num:true}))));}
+function beamLoadCard(i){const l=model.beamLoads[i],f=`i:bl${i}:`,tr=l.type==='trapezoidal',pt=l.type==='point';
+  const v=(k,lab)=>mini(lab,inp(f+k,l[k]||0,x=>{l[k]=x;},{num:true}));
+  const pb=pt?model.beams.find(x=>x.id===l.beam):null,pL=pt?beamLen(l.beam):null;
+  return h('div',{class:'card',style:'--c:'+lcColor(l.lc)},
+    h('div',{class:'cardhead'},selc(f+'lc',l.lc,lcOpts(),x=>{l.lc=x;}),selc(f+'beam',l.beam,beamOpts(),x=>{l.beam=x;},'max-width:84px'),delBtn(()=>delLoad('beamLoads',i))),
+    h('div',{class:'cardhead'},selc(f+'type',l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(f+'dir',l.dir||'global',[['global','global axes'],['local','local axes']],x=>{l.dir=x;})),
+    h('div',{class:'vals'},pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm] ↺'),v('a','a [m] from '+(pb?pb.n1:'n1'))]
+      :tr?[v('qx1','qx₁ @n1'),v('qz1','qz₁ @n1'),v('qx2','qx₂ @n2'),v('qz2','qz₂ @n2')]:[v('qx','qx [kN/m]'),v('qz','qz [kN/m]')]),
+    pt?h('div',{class:'note'},pb&&pL!=null?`Position a is measured along the beam from ${pb.n1}: 0 ≤ a ≤ L = ${fmt(pL)} m.`:'Position a is measured along the beam from its start node n1.'):null);}
+const SIGNS='Signs: Fx/qx > 0 → right, Fz/qz > 0 ↑ up (gravity is negative), My > 0 ↺ counter-clockwise. Local axes: x along n1→n2, z = x rotated 90° ↺.';
+function nodeInspector(box,id,supFirst){
+  const n=model.nodes.find(x=>x.id===id),s=model.supports.find(x=>x.node===id)||{ux:false,uz:false,ry:false};
+  box.append(ihead((supFirst?'Support at node ':'Node ')+id,()=>deleteNode(id)));
+  const geo=sec('Geometry',row('ID',inp('i:id',n.id,v=>renameId('node',n.id,v))),row('x [m]',inp('i:x',n.x,v=>{n.x=v;},{num:true})),row('z [m] (up)',inp('i:z',n.z,v=>{n.z=v;},{num:true})));
+  const P=(lab,a,b,c)=>h('button',{class:'btn small',onclick:()=>commit(()=>setSupport(id,a,b,c))},lab);
+  const tg=(k,lab)=>h('label',{},chk('i:s'+k,s[k],v=>{const c={ux:s.ux,uz:s.uz,ry:s.ry};c[k]=v;setSupport(id,c.ux,c.uz,c.ry);}),lab);
+  const sup=sec('Support',h('div',{class:'presets'},P('Free',false,false,false),P('Pinned',true,true,false),P('Roller ↔',false,true,false),P('Roller ↕',true,false,false),P('Fixed',true,true,true)),
+    h('div',{class:'checks'},tg('ux','ux fixed'),tg('uz','uz fixed'),tg('ry','ry fixed')));
+  box.append(supFirst?sup:geo,supFirst?geo:sup);
+  const loads=model.nodalLoads.map((l,i)=>l.node===id?nodalLoadCard(i):null).filter(Boolean);
+  box.append(sec('Nodal loads (all load cases)',loads.length?loads:h('div',{class:'note'},'No loads at this node.'),h('button',{class:'btn small',onclick:()=>commit(()=>addNodalLoad(id))},`+ Add load in ${currentLc()}`),h('div',{class:'note'},SIGNS)));
+  const bs=model.beams.filter(b=>b.n1===id||b.n2===id);
+  if(bs.length)box.append(sec('Connected beams',bs.map(b=>h('a',{class:'lnk',onclick:()=>selectKey('beam:'+b.id,true)},b.id))));
+}
+function beamInspector(box,id){
+  const b=model.beams.find(x=>x.id===id),nm=nodeMap(),a=nm[b.n1],c=nm[b.n2],cs=model.crossSections.find(x=>x.id===b.cs);
+  box.append(ihead('Beam '+id,()=>deleteBeam(id)));
+  box.append(sec('Geometry',row('ID',inp('i:id',b.id,v=>renameId('beam',b.id,v))),row('Start n1',selc('i:n1',b.n1,nodeOpts(),v=>{b.n1=v;})),row('End n2',selc('i:n2',b.n2,nodeOpts(),v=>{b.n2=v;})),
+    a&&c?h('div',{class:'note'},`L = ${fmt(Math.hypot(c.x-a.x,c.z-a.z))} m · angle = ${fmt(Math.atan2(c.z-a.z,c.x-a.x)*180/Math.PI,1)}°`):null));
+  box.append(sec('Hinges (moment releases)',h('div',{class:'checks'},h('label',{},chk('i:h0',b.hinges[0],v=>{b.hinges[0]=v;}),`at ${b.n1} (start)`),h('label',{},chk('i:h1',b.hinges[1],v=>{b.hinges[1]=v;}),`at ${b.n2} (end)`))));
+  const used=cs?model.beams.filter(x=>x.cs===cs.id).length:0;
+  box.append(sec('Material & cross-section',row('Material',selc('i:mat',b.mat,matOpts(),v=>{b.mat=v;})),row('Section',selc('i:cs',b.cs,csOpts(),v=>{b.cs=v;})),
+    cs?[row('Name',inp('i:csn',cs.name,v=>{cs.name=v;})),row('A [m²]',inp('i:csA',cs.A,v=>{cs.A=v;},{num:true})),row('Iy [m⁴]',inp('i:csI',cs.Iy,v=>{cs.Iy=v;},{num:true})),
+      used>1?h('div',{class:'note'},`Section ${cs.id} is shared by ${used} beams – edits apply to all of them.`):null]:null));
+  const loads=model.beamLoads.map((l,i)=>l.beam===id?beamLoadCard(i):null).filter(Boolean);
+  box.append(sec('Beam loads (all load cases)',loads.length?loads:h('div',{class:'note'},'No loads on this beam.'),
+    h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad(id))},`+ Add load in ${currentLc()}`),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad(id,'point'))},`+ Add point load in ${currentLc()}`)),h('div',{class:'note'},SIGNS)));
+}
+function defTable(RS){
+  const amax=a=>{const v=a.reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0);return Math.abs(v)<1e-9?0:v;},umax=(gx,gz)=>Math.max(...gx.map((v,j)=>Math.hypot(v,gz[j])));
+  const lw=(L,w)=>Math.abs(w)>1e-9?'L/'+Math.round(L/Math.abs(w)):'–';
+  const heads=RS.fin?['Beam','u_inst','u_fin','w_inst','w_fin','L/w_fin']:['Beam','L [m]','u max','w rel.','L / w'];
+  return h('table',{class:'grid'},h('thead',{},h('tr',{},heads.map(t=>h('th',{},t)))),h('tbody',{},RS.els.map(e=>{const r=e.res,w=amax(r.wr);
+    const cells=RS.fin?[fmt(umax(r.gxI,r.gzI)*1e3,2),fmt(umax(r.gx,r.gz)*1e3,2),fmt(amax(r.wrI)*1e3,2),fmt(w*1e3,2),lw(e.L,w)]:[fmt(umax(r.gx,r.gz)*1e3,2),fmt(w*1e3,2),lw(e.L,w)];
+    return h('tr',{},h('td',{class:'ro'},e.b.id),RS.fin?null:h('td',{class:'ro'},fmt(e.L,3)),cells.map(t=>h('td',{class:'ro'},t)));})),
+    h('caption',{style:'caption-side:bottom;text-align:left;font-size:11px;color:var(--mut);padding-top:4px'},'u = total displacement. w = deflection relative to the line joining the beam ends (local z, + = along local z), for span checks of beams between supports. For cantilevers use the displacement of the free end.'));}
+function summaryInspector(box){
+  box.append(h('div',{class:'ihead'},h('h3',{},'Model')));
+  const ta=h('textarea',{'data-fid':'i:desc',rows:'2',placeholder:'Description'});ta.value=model.meta.description||'';ta.addEventListener('change',()=>commit(()=>{model.meta.description=ta.value;}));
+  box.append(sec('Description',ta,h('div',{class:'chips',style:'margin-top:8px'},[['nodes','nodes'],['beams','beams'],['supports','supports'],['loadCases','load cases'],['combinations','combinations']].map(([k,l])=>h('span',{class:'chip'},`${model[k].length} ${l}`)),h('span',{class:'chip'},`${model.nodalLoads.length+model.beamLoads.length} loads`))));
+  const iss=validate();
+  box.append(sec('Model check',iss.length?iss.map(v=>h('div',{class:`issue ${v.lvl}${v.key?' link':''}`,onclick:v.key?()=>selectKey(v.key,true):null},(v.lvl==='err'?'✖ ':'⚠ ')+v.msg)):h('div',{class:'issue ok'},'✔ No problems found.')));
+  const ai=Array.isArray(model.meta.notes)?model.meta.notes:[];
+  if(ai.length||importNotes.length)box.append(sec('Import notes',ai.map(t=>h('div',{class:'issue warn'},'AI note: '+t)),importNotes.map(t=>h('div',{class:'issue info'},t)),
+    importNotes.length?h('button',{class:'btn small',onclick:()=>{importNotes=[];renderInspector();}},'Dismiss'):null));
+  if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);
+    if(c)box.append(sec('Combination '+c.id,row('Name',inp('i:con',c.name,v=>{c.name=v;})),row('Type',selc('i:cot',c.type,CO_TYPES,v=>setCoType(c,v))),
+      model.loadCases.map((l,j)=>row(h('span',{},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),` ${l.id} ${l.name}`),c.type==='SLS-fin'?h('div',{class:'dual'},inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}),h('span',{class:'psl'},'ψ₂'),inp('i:cop'+j,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true})):inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}))),
+      c.type==='SLS-fin'?h('div',{class:'note'},'u_fin = u_inst + u_creep. u_inst uses the factors on the left (characteristic combination), u_creep the quasi-permanent factors ψ₂ (permanent = 1) with E/k_def of each material (k_def in the Materials tab). For one k_def this is u_creep = k_def · u_qp, as in EN 1995-1-1 (2004: eq. 2.2–2.5). Internal forces shown = characteristic combination.'):null));}
+  else if(view.kind==='lc'){const l=model.loadCases.find(l=>l.id===view.id);
+    if(l)box.append(sec('Load case '+l.id,row('Name',inp('i:lcn',l.name,v=>{l.name=v;})),row('Type',selc('i:lct',l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;})),
+      h('div',{style:'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:()=>commit(()=>addNodalLoad())},'+ Nodal load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad())},'+ Beam load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Point load on beam'))));}
+  /* analysis summary */
+  if(opts.res==='none')box.append(sec('Analysis (linear static)',h('div',{class:'note'},'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.')));
+  else{const RS=getResults();
+    if(!RS||!RS.ok)box.append(sec('Analysis (linear static)',h('div',{class:'issue err'},'✖ '+(RS&&RS.error||'Analysis failed.'))));
+    else{const what=view.kind==='co'?'combination '+view.id:view.kind==='lc'?'load case '+view.id:'all load cases summed (factor 1 each)';
+      const cl=v=>Math.abs(v)<1e-8?0:v;const rt=h('table',{class:'grid'},h('thead',{},h('tr',{},['Node','Rx [kN] →','Rz [kN] ↑','My [kNm] ↺'].map(t=>h('th',{},t)))),
+        h('tbody',{},Object.entries(RS.R).map(([nd,rr])=>h('tr',{},h('td',{class:'ro'},nd),rr.map(v=>h('td',{class:'ro'},v===null?'–':fmt(cl(v),3)))))));
+      const ext=a=>[cl(Math.min(...a)),cl(Math.max(...a))];
+      const bt=h('table',{class:'grid'},h('thead',{},h('tr',{},['Beam','M min / max','V max |·|','N min / max'].map(t=>h('th',{},t)))),
+        h('tbody',{},RS.els.map(e=>{const m=ext(e.res.M),n=ext(e.res.N),v=Math.max(...e.res.V.map(Math.abs));
+          return h('tr',{},h('td',{class:'ro'},e.b.id),h('td',{class:'ro'},`${fmt(m[0],2)} / ${fmt(m[1],2)}`),h('td',{class:'ro'},fmt(cl(v),2)),h('td',{class:'ro'},`${fmt(n[0],2)} / ${fmt(n[1],2)}`));})));
+      box.append(sec('Analysis (linear static) – '+what,h('div',{class:'sech',style:'margin-top:2px'},'Reactions'),h('div',{style:'overflow-x:auto'},rt),h('div',{class:'sech',style:'margin-top:10px'},'Internal forces [kNm, kN]'),h('div',{style:'overflow-x:auto'},bt),
+        h('div',{class:'sech',style:'margin-top:10px'},RS.fin?'Deflections – SLS final [mm]':'Deflections [mm]'),h('div',{style:'overflow-x:auto'},defTable(RS)),
+        h('div',{class:'note',style:'margin-top:6px'},RS.fin?`Max. displacement u_inst ${fmt(RS.fin.dmaxI.v*1e3,3)} mm, u_fin ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`:`Max. displacement ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`),
+        RS.warn.map(w=>h('div',{class:'issue warn'},'⚠ '+w)),
+        h('div',{class:'note'},'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.')));}}
+  box.append(sec('How to use',h('div',{class:'note'},'1 · "Copy AI System Prompt" → paste it into any LLM together with a photo of your sketch.'),h('div',{class:'note'},'2 · "Import JSON…" → paste the answer. Check the drawing against your sketch.'),
+    h('div',{class:'note'},'3 · Click a node, beam, support or load (or use the tables) to fix misread values.'),h('div',{class:'note'},'4 · Pick a load case or combination and export. Esc = deselect · Del = delete · Ctrl+Z = undo.')));
+}
+function renderInspector(){
+  const box=$('#inspector');box.innerHTML='';
+  if(!sel)return summaryInspector(box);
+  if(sel.type==='node'||sel.type==='support')return nodeInspector(box,sel.key,sel.type==='support');
+  if(sel.type==='beam')return beamInspector(box,sel.key);
+  if(sel.type==='nodalLoad'){const i=+sel.key;box.append(ihead('Nodal load',()=>delLoad('nodalLoads',i)),sec('',nodalLoadCard(i),h('div',{class:'note'},SIGNS)));return;}
+  if(sel.type==='beamLoad'){const i=+sel.key,pt=model.beamLoads[i]&&model.beamLoads[i].type==='point';
+    box.append(ihead(pt?'Point load on beam':'Beam load',()=>delLoad('beamLoads',i)),sec('',beamLoadCard(i),h('div',{class:'note'},SIGNS),
+      h('div',{class:'note'},pt?'A point load acts at distance a from the start node n1, measured along the beam axis (0 ≤ a ≤ L).':'Beam loads always act on the full beam length (per metre of beam).')));}
+}
+
+/* ================= export ================= */
+function eduLoadCase(label,fac,mode,stats){
+  const lc={label,nodalLoads:[],elementLoads:[],prescribedBC:[]};  // no nodalMasses: EduBeam would open the file as a dynamic project
+  if(mode==='none')return lc;
+  const acc=new Map();
+  for(const l of model.nodalLoads){const f=fac[l.lc];if(!f)continue;const a=acc.get(l.node)||[0,0,0];a[0]+=f*l.fx;a[1]+=f*l.fz;a[2]+=f*l.my;acc.set(l.node,a);}
+  for(const[node,a] of acc){if(!a.some(v=>Math.abs(v)>1e-12))continue;
+    lc.nodalLoads.push({target:node,values:{0:sig(a[0]*1e3),2:sig(-a[1]*1e3),4:sig(a[2]*1e3)}});stats.loads++;}   /* DofID: 0 = Dx, 2 = Dz, 4 = Ry */
+  const nm=nodeMap(),bm=beamMap();
+  const toLocal=(id,qx,qz)=>{const b=bm[id],a=b&&nm[b.n1],c2=b&&nm[b.n2];if(!a||!c2)return[qx,qz];const dx=c2.x-a.x,dz=c2.z-a.z,L=Math.hypot(dx,dz)||1,c=dx/L,s=dz/L;return[c*qx+s*qz,-s*qx+c*qz];};
+  for(const l of model.beamLoads){const f=fac[l.lc];if(!f)continue;
+    if(l.type==='point'){   /* EduBeam concentrated element load: values [Fx, Fz, My, d] in local axes – N, N, Nm, d in m from the first node */
+      let p=[(+l.fx||0)*f*1e3,(+l.fz||0)*f*1e3];const my=(+l.my||0)*f*1e3;
+      if(l.dir!=='local')p=toLocal(l.beam,p[0],p[1]);   /* global force -> local Fx (along n1->n2), Fz */
+      if(!(Math.abs(p[0])>1e-9||Math.abs(p[1])>1e-9||Math.abs(my)>1e-9))continue;
+      stats.loads++;stats.point++;
+      /* local z flips sign (EduBeam z down); My keeps the sign used for nodal moments; d is a length: metres, never factored */
+      lc.elementLoads.push({type:'concentrated',target:l.beam,lcs:true,values:[sig(p[0]),sig(-p[1]),sig(my),sig(+l.a||0)]});
+      continue;}
+    const q=blVals(l),lcs=true;   /* always written in local axes – the format verified on EduBeam examples */
+    let s=[q.qx1,q.qz1,q.qx2,q.qz2].map(v=>v*f*1e3);
+    if(l.dir!=='local'){const p=toLocal(l.beam,s[0],s[1]),r=toLocal(l.beam,s[2],s[3]);s=[p[0],p[1],r[0],r[1]];}   /* global load per metre of beam -> local qx (along n1->n2), qz */
+    if(!s.some(v=>Math.abs(v)>1e-9))continue;stats.loads++;
+    const uni=Math.abs(s[0]-s[2])<1e-9&&Math.abs(s[1]-s[3])<1e-9;
+    if(uni)lc.elementLoads.push({type:'udl',target:l.beam,values:[sig(s[0]),sig(-s[1])],lcs});
+    else if(mode==='mean'){stats.mean++;lc.elementLoads.push({type:'udl',target:l.beam,values:[sig((s[0]+s[2])/2),sig(-(s[1]+s[3])/2)],lcs});}
+    else{stats.trap++;lc.elementLoads.push({type:'trapezoidal',target:l.beam,startValues:[sig(s[0]),sig(-s[1])],endValues:[sig(s[2]),sig(-s[3])],lcs});}}
+  return lc;
+}
+function toEduBeam(mode){
+  const stats={loads:0,trap:0,mean:0,point:0},sup=Object.create(null);for(const s of model.supports)sup[s.node]=s;
+  let loadCases,label;
+  if(view.kind==='all'){label='all_LCs';loadCases=model.loadCases.map(l=>eduLoadCase(l.id,{[l.id]:1},mode,stats));}
+  else{label=view.id;loadCases=[eduLoadCase(view.id,factorMap(),mode,stats)];}
+  if(!loadCases.length)loadCases=[eduLoadCase('DefaultLC',{},'none',stats)];
+  const file={edubeam:true,date:new Date().toISOString(),version:'1.4.1',commit:'89d51632e4aef4dda16466cf17f7a1690f555af1',domain:{
+    materials:model.materials.map(m=>({label:m.id,d:m.rho,e:sig(m.E*1e6),g:sig(m.E*1e6/(2*(1+m.nu))),alpha:Number.isFinite(+m.alpha)&&m.alpha!=null?+m.alpha:0.000012})),
+    crossSections:model.crossSections.map(c=>({label:c.id,a:c.A,iy:c.Iy,h:+c.h>0?+c.h:sig(Math.sqrt(12*c.Iy/c.A)),k:+c.k>0?+c.k:1e32})),
+    nodes:model.nodes.map(n=>{const s=sup[n.id],bcs=[];if(s){if(s.ux)bcs.push(0);if(s.uz)bcs.push(2);if(s.ry)bcs.push(4);}return{label:n.id,coords:[sig(n.x),0,sig(-n.z)],bcs};}),
+    elements:model.beams.map(b=>({label:b.id,nodes:[b.n1,b.n2],mat:b.mat,cs:b.cs,hinges:[!!b.hinges[0],!!b.hinges[1]]})),
+    loadCases},dimensions:[]};
+  return{file,stats,label};
+}
+function exportEduBeam(){
+  const errs=validate().filter(v=>v.lvl==='err');
+  if(errs.length){toast(`Export blocked: ${errs.length} model error(s). They are listed in the Model panel on the right.`,'err');sel=null;renderSVG();renderInspector();markRows();return;}
+  const mode=$('#expLoads').value,{file,stats,label}=toEduBeam(mode);
+  download(`edubeam_${safeName(label)}.json`,JSON.stringify(file));
+  let msg=`EduBeam file written (${view.kind==='co'?'pre-multiplied combination '+label:view.kind==='lc'?'load case '+label:'all load cases'}).`,kind='';
+  if(mode==='none')msg+='\nGeometry only – no loads included.';
+  else if(stats.loads){msg+=`\n${stats.loads} load entr${stats.loads>1?'ies':'y'} written (nodal loads; uniform and point loads on beams in local axes – formats checked against EduBeam examples).`;
+    if(stats.trap){kind='warn';msg+=`\n${stats.trap} trapezoidal load(s) use an UNVERIFIED entry type. If EduBeam rejects the file, choose "trapezoidal → mean UDL" or "Geometry only".`;}
+    if(stats.mean)msg+=`\n${stats.mean} trapezoidal load(s) replaced by their mean value (same resultant, different distribution!).`;}
+  toast(msg,kind,kind?9000:0);
+}
+function exportNative(){download(`edubeamplus_${safeName(model.meta.description||'model')}.json`,modelJson());toast('EduBeam+ JSON saved (lossless – can be re-imported here).');}
+/* ================= drawing / BIM exports (SVG, DXF, IFC) ================= */
+let EXACT=false;   /* true while an export renders: no rounding of screen coordinates */
+function downloadBlob(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+const viewTag=()=>view.kind==='all'?'all_LCs':view.id;
+const resTag=()=>opts.res==='none'?'':'_'+opts.res;
+function cleanRender(fn){const s0=sel;sel=null;EXACT=true;renderSVG();try{return fn();}finally{EXACT=false;sel=s0;renderSVG();}}
+const SVG_PROPS=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','font-style','paint-order'];
+function exportSVG(){
+  cleanRender(()=>{const svg=$('#svg'),vp=$('#viewport'),W=vp.clientWidth,H=vp.clientHeight;
+    const cl=svg.cloneNode(true),src=[...svg.querySelectorAll('*')],dst=[...cl.querySelectorAll('*')];
+    src.forEach((el,i)=>{const d=dst[i],cs=getComputedStyle(el);
+      if(cs.display==='none'||cs.visibility==='hidden'||el.classList.contains('hit')){d.setAttribute('data-drop','1');return;}
+      d.removeAttribute('data-sel');d.removeAttribute('data-tip');d.removeAttribute('style');d.removeAttribute('class');
+      d.setAttribute('style',SVG_PROPS.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'));});
+    cl.querySelectorAll('[data-drop]').forEach(e=>e.remove());
+    cl.setAttribute('width',W);cl.setAttribute('height',H);cl.setAttribute('viewBox',`0 0 ${W} ${H}`);cl.removeAttribute('id');
+    const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width',W);bg.setAttribute('height',H);bg.setAttribute('fill','#ffffff');cl.insertBefore(bg,cl.firstChild);
+    const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent=`${model.meta.description||'EduBeam+ model'} – ${$('#viewSel').selectedOptions[0]?.textContent||''}${opts.res!=='none'?' – '+RES_LABEL[opts.res]:''}`;cl.insertBefore(ti,cl.firstChild);
+    downloadBlob(`${safeName(model.meta.description||'model')}_${safeName(viewTag())}${resTag()}.svg`,'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(cl),'image/svg+xml');});
+  toast('SVG saved – exactly what the drawing shows (current zoom, load case / combination and result).');
+}
+/* --- DXF (R12, ASCII): the drawing as shown, in metres (1 drawing unit = 1 m), one layer per object type --- */
+const ACI=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[7,0,0,0],[8,128,128,128],[9,192,192,192],[30,255,127,0],[40,255,191,0],[94,0,128,0],[134,0,63,127],[150,0,63,255],[170,0,0,127],[200,127,0,255],[230,255,0,127],[14,127,0,0],[160,0,0,165],[250,51,51,51]];
+function aci(css){const m=String(css).match(/rgba?\(([^)]+)\)/);if(!m)return 7;const v=m[1].split(',').map(Number);if(v.length>3&&v[3]===0)return null;let best=7,bd=1e9;for(const[c,r,g,b] of ACI){const d=(r-v[0])**2+(g-v[1])**2+(b-v[2])**2;if(d<bd){bd=d;best=c;}}return best;}
+function dxfText(s){return String(s).replace(/[^\x20-\x7e]/g,ch=>'\\U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));}
+function exportDXF(){
+  let out;
+  cleanRender(()=>{const svg=$('#svg'),ents=[],layers=new Map();
+    const toM=(x,y,ctm)=>{const p=new DOMPoint(x,y).matrixTransform(ctm);return[(p.x-vt.ox)/vt.s,(vt.oy-p.y)/vt.s];};
+    const lay=el=>{const g=el.closest('[data-sel]');let n='DRAWING';
+      if(g){const[t,k]=g.getAttribute('data-sel').split(':');
+        if(t==='beamLoad'||t==='nodalLoad'){const l=(t==='beamLoad'?model.beamLoads:model.nodalLoads)[+k];n='LOADS_'+(l?l.lc:'');}
+        else n={node:'NODES',beam:'BEAMS',support:'SUPPORTS'}[t]||t.toUpperCase();}
+      else if(el.closest('.res'))n='RESULTS_'+(opts.res==='def'?'DEFORMED':opts.res);
+      else if(el.closest('.dim'))n='DIMENSIONS';
+      else if(el.classList.contains('hinge'))n='HINGES';
+      else if(el.tagName==='text')n='LABELS';
+      return n.toUpperCase().replace(/[^A-Z0-9_-]/g,'_');};
+    const L=(ly,c,a,b)=>{if(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-12)return;ents.push(`0\nLINE\n8\n${ly}\n62\n${c}\n10\n${a[0]}\n20\n${a[1]}\n30\n0\n11\n${b[0]}\n21\n${b[1]}\n31\n0`);};
+    const poly=(ly,c,pts,closed)=>{for(let i=0;i<pts.length-1;i++)L(ly,c,pts[i],pts[i+1]);if(closed&&pts.length>2)L(ly,c,pts[pts.length-1],pts[0]);};
+    for(const el of svg.querySelectorAll('line,polyline,polygon,path,circle,rect,text')){
+      if(el.classList.contains('hit')||el.closest('.grid')||el.closest('.axis'))continue;
+      const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)continue;
+      const ctm=el.getCTM(),ly=lay(el);
+      const col=el.tagName==='text'?aci(cs.fill):(aci(cs.stroke)??aci(cs.fill));if(col==null)continue;
+      if(!layers.has(ly))layers.set(ly,col);
+      const at=k=>+el.getAttribute(k)||0;
+      if(el.tagName==='line')L(ly,col,toM(at('x1'),at('y1'),ctm),toM(at('x2'),at('y2'),ctm));
+      else if(el.tagName==='polyline'||el.tagName==='polygon'){const v=(el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number),pts=[];for(let i=0;i+1<v.length;i+=2)pts.push(toM(v[i],v[i+1],ctm));poly(ly,col,pts,el.tagName==='polygon');}
+      else if(el.tagName==='rect'){const x=at('x'),y=at('y'),w=at('width'),hh=at('height');poly(ly,col,[toM(x,y,ctm),toM(x+w,y,ctm),toM(x+w,y+hh,ctm),toM(x,y+hh,ctm)],true);}
+      else if(el.tagName==='circle'){const c=toM(at('cx'),at('cy'),ctm),r=at('r')*Math.hypot(ctm.a,ctm.b)/vt.s;ents.push(`0\nCIRCLE\n8\n${ly}\n62\n${col}\n10\n${c[0]}\n20\n${c[1]}\n30\n0\n40\n${r}`);}
+      else if(el.tagName==='path'){const d=el.getAttribute('d')||'';
+        for(const sp of d.split(/(?=M)/).filter(s=>s.trim())){
+          if(/^[MLHVZ\d\s.,eE+-]+$/.test(sp)){const pts=[];let cx=0,cy=0;const tk=sp.match(/[MLHVZ]|-?[\d.]+(?:e[-+]?\d+)?/gi);let cmd='M';
+            for(let i=0;i<tk.length;){const t=tk[i];if(/[MLHVZ]/.test(t)){cmd=t;i++;if(t==='Z'&&pts.length)pts.push(pts[0]);continue;}
+              if(cmd==='H'){cx=+tk[i++];}else if(cmd==='V'){cy=+tk[i++];}else{cx=+tk[i++];cy=+tk[i++];}pts.push(toM(cx,cy,ctm));}
+            poly(ly,col,pts,false);}
+          else{const tp=document.createElementNS('http://www.w3.org/2000/svg','path');tp.setAttribute('d',sp);el.parentNode.append(tp);
+            const len=tp.getTotalLength(),n=Math.max(8,Math.ceil(len/2)),pts=[];for(let i=0;i<=n;i++){const p=tp.getPointAtLength(len*i/n);pts.push(toM(p.x,p.y,ctm));}tp.remove();poly(ly,col,pts,false);}}}
+      else if(el.tagName==='text'){const t=el.textContent;if(!t.trim())continue;const p=toM(at('x'),at('y'),ctm),ht=parseFloat(cs.fontSize)*Math.hypot(ctm.a,ctm.b)/vt.s*0.72;
+        const rot=-Math.atan2(ctm.b,ctm.a)*180/Math.PI,an={start:0,middle:1,end:2}[cs.textAnchor]||0;
+        ents.push(`0\nTEXT\n8\n${ly}\n62\n${col}\n10\n${p[0]}\n20\n${p[1]}\n30\n0\n40\n${ht}\n1\n${dxfText(t)}\n50\n${rot}\n72\n${an}`+(an?`\n11\n${p[0]}\n21\n${p[1]}\n31\n0`:''));}}
+    const xs=model.nodes.map(n=>n.x),zs=model.nodes.map(n=>n.z);
+    const lt='0\nTABLE\n2\nLTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nENDTAB';
+    const lyt=`0\nTABLE\n2\nLAYER\n70\n${layers.size+1}\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n`+[...layers].map(([n,c])=>`0\nLAYER\n2\n${n}\n70\n0\n62\n${c}\n6\nCONTINUOUS`).join('\n')+'\n0\nENDTAB';
+    out=['0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n6\n9\n$EXTMIN\n10\n'+Math.min(...xs,0)+'\n20\n'+Math.min(...zs,0)+'\n30\n0\n9\n$EXTMAX\n10\n'+Math.max(...xs,1)+'\n20\n'+Math.max(...zs,1)+'\n30\n0\n0\nENDSEC',
+      '0\nSECTION\n2\nTABLES\n'+lt+'\n'+lyt+'\n0\nENDSEC','0\nSECTION\n2\nBLOCKS\n0\nENDSEC','0\nSECTION\n2\nENTITIES\n'+ents.join('\n')+'\n0\nENDSEC','0\nEOF\n'].join('\n');});
+  downloadBlob(`${safeName(model.meta.description||'model')}_${safeName(viewTag())}${resTag()}.dxf`,out,'application/dxf');
+  toast('DXF saved (R12, 1 unit = 1 m). Beams, nodes, supports, loads per load case, dimensions and the shown result are on separate layers. Arrow and diagram sizes follow the current zoom.');
+}
+/* --- IFC 4 (STEP): physical model – members as extruded rectangles (b × h), materials, section properties --- */
+function exportIFC(){
+  const errs=validate().filter(v=>v.lvl==='err');if(errs.length){toast(`IFC export blocked: ${errs.length} model error(s) – see the Model check.`,'err');return;}
+  const lines=[];let n=0;const E=s=>{lines.push(`#${++n}=${s};`);return '#'+n;};
+  const B64='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+  const gid=()=>{const r=new Uint8Array(22);crypto.getRandomValues(r);return "'"+B64[r[0]%4]+[...r.slice(1)].map(v=>B64[v%64]).join('')+"'";};
+  const S=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"''").replace(/[^\x20-\x7e]/g,ch=>'\\X2\\'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')+'\\X0\\')+"'";
+  const F=v=>{let s=String(+(+v).toPrecision(12));if(!/[.eE]/.test(s))s+='.';return s.replace('e','E');};
+  const P3=(x,y,z)=>E(`IFCCARTESIANPOINT((${F(x)},${F(y)},${F(z)}))`),D3=(x,y,z)=>E(`IFCDIRECTION((${F(x)},${F(y)},${F(z)}))`);
+  const o3=P3(0,0,0),wcs=E(`IFCAXIS2PLACEMENT3D(${o3},$,$)`);
+  const ctx=E(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${wcs},$)`);
+  const body=E(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctx},$,.MODEL_VIEW.,$)`),axc=E(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Axis','Model',*,*,*,*,${ctx},$,.GRAPH_VIEW.,$)`);
+  const u=[E("IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)"),E("IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)"),E("IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)"),E("IFCSIUNIT(*,.PRESSUREUNIT.,$,.PASCAL.)")];
+  const units=E(`IFCUNITASSIGNMENT((${u.join(',')}))`);
+  const title=model.meta.description||'EduBeam+ model';
+  const proj=E(`IFCPROJECT(${gid()},$,${S(title)},${S('Exported from EduBeam+ Bridge (2D frame in the X-Z plane, y = out of plane)')},$,$,$,(${ctx}),${units})`);
+  const pS=E(`IFCLOCALPLACEMENT($,${wcs})`),site=E(`IFCSITE(${gid()},$,'Site',$,$,${pS},$,$,.ELEMENT.,$,$,$,$,$)`);
+  const pB=E(`IFCLOCALPLACEMENT(${pS},${wcs})`),bld=E(`IFCBUILDING(${gid()},$,'Building',$,$,${pB},$,$,.ELEMENT.,$,$,$)`);
+  const pL=E(`IFCLOCALPLACEMENT(${pB},${wcs})`),sto=E(`IFCBUILDINGSTOREY(${gid()},$,'Structure',$,$,${pL},$,$,.ELEMENT.,0.)`);
+  E(`IFCRELAGGREGATES(${gid()},$,$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${gid()},$,$,$,${site},(${bld}))`);E(`IFCRELAGGREGATES(${gid()},$,$,$,${bld},(${sto}))`);
+  const nm=nodeMap(),csBy=Object.fromEntries(model.crossSections.map(c=>[c.id,c])),mtBy=Object.fromEntries(model.materials.map(m=>[m.id,m]));
+  const dirZ=D3(0,0,1),o2=E('IFCCARTESIANPOINT((0.,0.))'),p2=E(`IFCAXIS2PLACEMENT2D(${o2},$)`);
+  const prof={},notes=[];
+  const profile=c=>{if(prof[c.id])return prof[c.id];let b=+c.b,hh=+c.h;
+    if(!(b>0&&hh>0)){if(hh>0)b=c.A/hh;else{hh=Math.sqrt(12*c.Iy/c.A);b=c.A/hh;}notes.push(`${c.id}: no b×h given – equivalent rectangle ${fmt(b*1e3,1)} × ${fmt(hh*1e3,1)} mm from A and Iy.`);}
+    return prof[c.id]={b,h:hh,id:E(`IFCRECTANGLEPROFILEDEF(.AREA.,${S(c.id+' '+(c.name||''))},${p2},${F(b)},${F(hh)})`)};};
+  const els=[],byMat={},counts={beam:0,column:0,member:0};
+  for(const b of model.beams){const a=nm[b.n1],c=nm[b.n2],cs=csBy[b.cs],mt=mtBy[b.mat];if(!a||!c||!cs)continue;
+    const dx=c.x-a.x,dz=c.z-a.z,Lw=Math.hypot(dx,dz);if(Lw<1e-9)continue;const cx=dx/Lw,sz=dz/Lw,pr=profile(cs);
+    const pl=E(`IFCLOCALPLACEMENT(${pL},${E(`IFCAXIS2PLACEMENT3D(${P3(a.x,0,a.z)},${D3(cx,0,sz)},${D3(0,1,0)})`)})`);
+    const solid=E(`IFCEXTRUDEDAREASOLID(${pr.id},$,${dirZ},${F(Lw)})`);
+    const ax=E(`IFCPOLYLINE((${o3},${P3(0,0,Lw)}))`);
+    const shape=E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${axc},'Axis','Curve3D',(${ax}))`)},${E(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${solid}))`)}))`);
+    const kind=Math.abs(cx)<0.05?'column':Math.abs(sz)<0.26?'beam':'member';counts[kind]++;
+    const desc=`${b.n1} -> ${b.n2}, L = ${fmt(Lw)} m, ${cs.name||cs.id}`;
+    const el=kind==='column'?E(`IFCCOLUMN(${gid()},$,${S(b.id)},${S(desc)},$,${pl},${shape},${S(b.id)},.COLUMN.)`)
+      :kind==='beam'?E(`IFCBEAM(${gid()},$,${S(b.id)},${S(desc)},$,${pl},${shape},${S(b.id)},.BEAM.)`)
+      :E(`IFCMEMBER(${gid()},$,${S(b.id)},${S(desc)},$,${pl},${shape},${S(b.id)},.MEMBER.)`);
+    els.push(el);(byMat[b.mat]=byMat[b.mat]||[]).push(el);
+    const pv=(k,v)=>E(`IFCPROPERTYSINGLEVALUE(${S(k)},$,${v},$)`);
+    const props=[pv('Section',`IFCLABEL(${S(cs.id+' '+(cs.name||''))})`),pv('b',`IFCPOSITIVELENGTHMEASURE(${F(pr.b)})`),pv('h',`IFCPOSITIVELENGTHMEASURE(${F(pr.h)})`),
+      pv('A',`IFCAREAMEASURE(${F(cs.A)})`),pv('Iy',`IFCMOMENTOFINERTIAMEASURE(${F(cs.Iy)})`),pv('HingeAtStart',`IFCBOOLEAN(${b.hinges[0]?'.T.':'.F.'})`),pv('HingeAtEnd',`IFCBOOLEAN(${b.hinges[1]?'.T.':'.F.'})`)];
+    if(mt)props.push(pv('E',`IFCPRESSUREMEASURE(${F(mt.E*1e6)})`));
+    E(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${el}),${E(`IFCPROPERTYSET(${gid()},$,'EduBeamPlus_Member',$,(${props.join(',')}))`)})`);}
+  for(const[mid,list] of Object.entries(byMat)){const mt=mtBy[mid];E(`IFCRELASSOCIATESMATERIAL(${gid()},$,$,$,(${list.join(',')}),${E(`IFCMATERIAL(${S(mt?mt.name||mt.id:mid)},$,$)`)})`);}
+  if(els.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${gid()},$,$,$,(${els.join(',')}),${sto})`);
+  const fname=safeName(model.meta.description||'model')+'.ifc';
+  const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${S(fname)},'${new Date().toISOString().slice(0,19)}',(''),(''),'EduBeam+ Bridge','EduBeam+ Bridge','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${lines.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+  downloadBlob(fname,txt,'application/x-step');
+  toast(`IFC 4 saved: ${counts.beam} beam(s), ${counts.column} column(s), ${counts.member} inclined member(s) as b × h solids (frame plane = X-Z, width along Y).`+(notes.length?'\n'+notes.join('\n'):''),notes.length?'warn':'',notes.length?10000:0);
+}
+
+const EXPORTERS=[
+  {id:'edubeam',primary:true,label:()=>`⬇ EduBeam .json`,title:'Native EduBeam file (SI units, z down) of what the viewer currently shows: the selected load case, the pre-multiplied combination, or all load cases.',run:exportEduBeam},
+  {id:'native',label:()=>'⬇ EduBeam+ .json',title:'The internal schema, unchanged (kN, m, MPa).',run:exportNative},
+  {id:'svg',label:()=>'⬇ SVG',title:'Vector drawing of what the viewer shows (zoom, load case / combination, result diagram) – for reports, Inkscape, Word.',run:exportSVG},
+  {id:'dxf',label:()=>'⬇ DXF',title:'CAD drawing (DXF R12, 1 unit = 1 m) of what the viewer shows, one layer per object type – AutoCAD, LibreCAD, FreeCAD, ProgeCAD…',run:exportDXF},
+  {id:'ifc',label:()=>'⬇ IFC',title:'BIM model (IFC 4): every beam as a solid with its cross-section b × h, material and section properties – BIM viewers, FreeCAD, Revit, Archicad, Tekla…',run:exportIFC}
+];
+
+/* ================= import UI ================= */
+function parseModelText(text){
+  let raw;try{raw=extractJson(text);}catch(e){return{error:'The JSON could not be parsed: '+e.message};}
+  try{const res=(raw.edubeam||raw.domain)?fromEduBeam(raw):normalize(raw);
+    if(!res.model.nodes.length)return{error:'The JSON contains no "nodes" – is this really EduBeam+ JSON? (Use "Copy AI System Prompt" to get the right format from your LLM.)'};
+    return res;}catch(e){return{error:e.message};}
+}
+function openImport(){$('#importErr').textContent='';$('#importModal').hidden=false;setTimeout(()=>$('#importText').focus(),30);}
+function doImport(text){
+  const r=parseModelText(text);if(r.error){$('#importErr').textContent=r.error;if($('#importModal').hidden)toast(r.error,'err');return false;}
+  setModel(r.model,r.notes);$('#importModal').hidden=true;
+  const iss=validate();toast(`Model loaded: ${model.nodes.length} nodes, ${model.beams.length} beams, ${model.loadCases.length} load cases.`+(iss.length||r.notes.length?`\n${iss.length} check message(s), ${r.notes.length} import note(s) – see the Model panel.`:''),iss.some(v=>v.lvl==='err')?'warn':'');
+  return true;
+}
+function readFile(f){const rd=new FileReader();rd.onload=()=>{$('#importText').value=String(rd.result);doImport(String(rd.result));};rd.readAsText(f);}
+
+/* ================= events ================= */
+window.addEventListener('mousedown',()=>{mouseIsDown=true;},true);
+window.addEventListener('mouseup',()=>{mouseIsDown=false;if(renderQueued)setTimeout(flushRender,0);},true);
+window.addEventListener('blur',()=>{mouseIsDown=false;if(renderQueued)setTimeout(flushRender,0);});
+const PANEL_KEY='edubeamplus.panel';
+try{if(localStorage.getItem(PANEL_KEY)==='0')document.body.classList.add('nopanel');}catch(e){}
+$('#btnPanel').onclick=()=>{const off=document.body.classList.toggle('nopanel');try{localStorage.setItem(PANEL_KEY,off?'0':'1');}catch(e){}setTimeout(renderSVG,0);};
+$('#btnImport').onclick=openImport;
+$('#btnExample').onclick=()=>{setModel(normalize(JSON.parse(JSON.stringify(EXAMPLE))).model,[]);toast('Example loaded.');};
+$('#btnPrompt').onclick=$('#btnPrompt2').onclick=()=>copyText(AI_PROMPT,'AI system prompt copied – paste it into your LLM together with the sketch image.');
+$('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
+$('#btnCancel').onclick=()=>{$('#importModal').hidden=true;};
+$('#btnLoad').onclick=()=>doImport($('#importText').value);
+$('#btnInsertEx').onclick=()=>{$('#importText').value=JSON.stringify(EXAMPLE,null,1);$('#importErr').textContent='';};
+$('#btnFile').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value='';};
+$('#importModal').addEventListener('mousedown',e=>{if(e.target.id==='importModal')$('#importModal').hidden=true;});
+$('#promptPre').textContent=AI_PROMPT;
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f);});
+$('#viewSel').onchange=e=>{const v=e.target.value,i=v.indexOf(':');setView(v.slice(0,i),v.slice(i+1)||null);};
+document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{opts[c.dataset.opt]=c.checked;renderSVG();});
+$('#btnFit').onclick=()=>{vt.auto=true;renderSVG();};
+$('#resSel').onchange=e=>{opts.res=e.target.value;renderSVG();renderInspector();renderExports();};
+document.addEventListener('keydown',e=>{
+  const t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');
+  if(e.key==='Escape'){if(!$('#importModal').hidden){$('#importModal').hidden=true;return;}if(typing){t.blur();return;}if(sel){sel=null;renderSVG();renderInspector();markRows();}}
+  if(typing)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
+  else if(e.key==='Delete'||e.key==='Backspace'){if(sel){e.preventDefault();deleteSelected();}}
+});
+/* viewer: pan / zoom / click / tooltip */
+(function(){
+  const vp=$('#viewport'),svg=$('#svg'),tip=$('#tip');let drag=null,lastMoved=false,raf=0;
+  const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderSVG();});};
+  svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,ox:vt.ox,oy:vt.oy,moved:false};lastMoved=false;});
+  window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)>4){drag.moved=true;svg.classList.add('panning');tip.hidden=true;}
+    if(drag.moved){vt.ox=drag.ox+dx;vt.oy=drag.oy+dy;vt.auto=false;redraw();}});
+  const end=()=>{if(drag){lastMoved=drag.moved;drag=null;svg.classList.remove('panning');}};
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+  svg.addEventListener('click',e=>{if(lastMoved){lastMoved=false;return;}
+    const t=e.target.closest('[data-sel]');if(t)selectKey(t.getAttribute('data-sel'),true);else if(sel){sel=null;renderSVG();renderInspector();markRows();}});
+  vp.addEventListener('wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    const ns=Math.min(1e6,Math.max(1e-3,vt.s*Math.exp(-e.deltaY*0.0015))),k=ns/vt.s;vt.ox=mx-(mx-vt.ox)*k;vt.oy=my-(my-vt.oy)*k;vt.s=ns;vt.auto=false;redraw();},{passive:false});
+  vp.addEventListener('mousemove',e=>{if(drag&&drag.moved)return;const t=e.target.closest?e.target.closest('[data-tip]'):null;
+    if(!t){tip.hidden=true;return;}tip.textContent=t.getAttribute('data-tip');tip.hidden=false;
+    const r=vp.getBoundingClientRect();let x=e.clientX-r.left+14,y=e.clientY-r.top+14;
+    if(x+tip.offsetWidth>r.width-6)x=Math.max(6,e.clientX-r.left-tip.offsetWidth-10);if(y+tip.offsetHeight>r.height-6)y=Math.max(6,e.clientY-r.top-tip.offsetHeight-10);
+    tip.style.left=x+'px';tip.style.top=y+'px';});
+  vp.addEventListener('mouseleave',()=>{tip.hidden=true;});
+  if(window.ResizeObserver)new ResizeObserver(()=>redraw()).observe(vp);else window.addEventListener('resize',redraw);
+})();
+
+/* ================= save HTML with the model built in ================= */
+function saveHtml(){
+  const json=JSON.stringify(model,null,1).replace(/</g,'\\u003c');
+  const re=/(<script type="application\/json" id="embeddedModel">)[\s\S]*?(<\/script>)/;
+  if(!re.test(PRISTINE_HTML)){toast('Could not find the model slot in this page – use "EduBeam+ .json" instead.','err');return;}
+  const out=PRISTINE_HTML.replace(re,(_,a,b)=>a+json+b);
+  const url=URL.createObjectURL(new Blob([out],{type:'text/html'}));
+  const a=h('a',{href:url,download:safeName((model.meta&&model.meta.description)||'model')+'.html'});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('HTML saved with the current model built in.');
+}
+$('#btnSaveHtml').addEventListener('click',saveHtml);
+window.__ebSolve=()=>{const r=getResults();if(!r||!r.ok)return r;return{R:r.R,dmax:r.dmax.v,fin:r.fin?{dmaxI:r.fin.dmaxI.v,qp:r.fin.qp,creep:!!r.fin.creep}:null,warn:r.warn,beams:Object.fromEntries(r.els.map(e=>[e.b.id,{xs:e.res.xs,M:e.res.M,V:e.res.V,N:e.res.N,gx:e.res.gx,gz:e.res.gz,wr:e.res.wr,wrI:e.res.wrI||null}]))};};   /* for automated checks */
+
+/* ================= start ================= */
+(function init(){
+  let m=null;
+  try{const el=document.getElementById('embeddedModel');const t=el&&el.textContent.trim();if(t)m=normalize(JSON.parse(t)).model;}catch(e){m=null;}
+  if(!m)try{const s=localStorage.getItem(LS_KEY);if(s)m=normalize(JSON.parse(s)).model;}catch(e){m=null;}
+  if(!m||!m.nodes.length)m=normalize(JSON.parse(JSON.stringify(EXAMPLE))).model;
+  model=m;view=model.loadCases.length?{kind:'lc',id:model.loadCases[0].id}:{kind:'all',id:null};
+  fixState();renderAll();
+})();
+})();
+</script>
+</body>
+</html>
