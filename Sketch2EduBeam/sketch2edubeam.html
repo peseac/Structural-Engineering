@@ -150,6 +150,17 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
 #svg text.rv{fill:#7f1d1d;font-weight:600}
 #svg text.rr{fill:#6d28d9;font-weight:600;font-size:10.5px}
 #resSel{font-weight:600}
+.showbox{background:var(--acc-s);border-color:#c7d7fb}
+.showbox select{width:100%;font-weight:600;font-size:13px;padding:6px 8px;border:1px solid #b9cbf5;border-radius:6px;background:#fff}
+.showbox #formula{display:none}
+.showbox .what{font-size:12px;color:#334155;margin-top:5px}
+.step{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;margin:7px 0}
+.step .no{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.step .tx{font-size:12px;color:#334155}
+.step .tx b{color:var(--ink)}
+.step .btns{margin-top:4px}
+.more{margin-top:8px}.more summary{font-size:12px}
+#svg .ld .proj{stroke-dasharray:3 3;stroke-width:1;opacity:.55}
 @media (max-width:960px){body{overflow:auto}main,body.nopanel main{grid-template-columns:1fr;flex:none;grid-template-rows:auto auto}
 #side{border-right:none;border-bottom:1px solid var(--line);overflow:visible}#center{grid-template-rows:auto 60vh auto}#tables{max-height:60vh}}
 </style>
@@ -164,17 +175,23 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
 </header>
 <main>
   <aside id="side">
-    <div class="sbox">
-      <div class="sbt">Model</div>
-      <div class="btns">
-        <button class="btn primary" id="btnImport" title="Paste JSON from your LLM or open a file">Import JSON…</button>
-        <button class="btn" id="btnExample" title="Load the built-in portal frame example">Load example</button>
-        <button class="btn" id="btnPrompt" title="Copy the instructions that make any LLM produce the right JSON from a sketch">Copy AI System Prompt</button>
-        <button class="btn" id="btnSaveHtml" title="Download a copy of this page with the current model built in – open it later and the model is there">💾 Save HTML with filled values</button>
-      </div>
+    <div class="sbox showbox">
+      <div class="sbt">Show</div>
+      <select id="viewSel" title="Load case / combination shown in the drawing and written to the EduBeam file"></select>
+      <div class="what" id="viewWhat"></div>
+      <span id="formula"></span>
     </div>
     <div class="sbox">
-      <div class="sbt">Export <span id="expWhat" class="sbn"></span></div>
+      <div class="sbt">Start here</div>
+      <div class="step"><span class="no">1</span><div class="tx"><b>Copy the AI prompt</b> and paste it into any AI chat (Claude, ChatGPT, Gemini…) together with a photo of your sketch.
+        <div class="btns"><button class="btn" id="btnPrompt" title="Copy the instructions that make any AI produce the right JSON from a sketch">📋 Copy AI prompt</button></div></div></div>
+      <div class="step"><span class="no">2</span><div class="tx"><b>Import the AI answer</b> – paste the whole reply, the JSON is found automatically.
+        <div class="btns"><button class="btn primary" id="btnImport" title="Paste JSON from your AI chat or open a file">Import JSON…</button><button class="btn" id="btnExample" title="Load the built-in portal frame example">Load example</button></div></div></div>
+      <div class="step"><span class="no">3</span><div class="tx"><b>Compare the drawing with your sketch.</b> Click any node, beam, support or load to fix it. The <b>Model check</b> below lists problems.</div></div>
+      <div class="step"><span class="no">4</span><div class="tx"><b>Choose a load case or combination</b> in <i>Show</i> above and download the EduBeam file – or all combinations at once.</div></div>
+    </div>
+    <div class="sbox">
+      <div class="sbt">Export to EduBeam <span id="expWhat" class="sbn"></span></div>
       <div class="btns" id="exports"></div>
       <div class="exrow"><span class="sbn">EduBeam loads:</span>
       <select class="plain" id="expLoads" title="How loads are written into the EduBeam file. Nodal loads, uniform beam loads and point loads on beams use formats checked against EduBeam static examples; trapezoidal loads are still a guess – if EduBeam rejects them, choose trapezoidal → mean UDL.">
@@ -182,21 +199,21 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
         <option value="mean">trapezoidal → mean UDL</option>
         <option value="none">geometry only (no loads)</option>
       </select></div>
-      <span class="badge" title="Nodes, supports, hinges, materials, sections, nodal loads, uniform beam loads and point loads on beams follow formats checked against EduBeam 1.4.1 static examples. Global beam loads are converted to local axes on export. Trapezoidal entries are not verified yet.">EduBeam: trapezoidal loads experimental</span>
+      <details class="more"><summary>More exports and saving</summary><div class="btns" id="exportsMore" style="margin-top:6px"></div>
+        <div class="btns" style="margin-top:6px"><button class="btn" id="btnSaveHtml" title="Download a copy of this page with the current model built in – open it later and the model is there">💾 Save HTML with filled values</button></div></details>
+      <span class="badge" style="display:inline-block;margin-top:8px" title="Nodes, supports, hinges, materials, sections, nodal loads, uniform beam loads and point loads on beams follow formats checked against EduBeam 1.4.1 static examples. Global beam loads are converted to local axes on export. Trapezoidal entries are not verified yet.">EduBeam: trapezoidal loads experimental</span>
     </div>
     <div id="inspector"></div>
   </aside>
   <section id="center">
     <div id="viewbar">
-      <strong style="font-size:12px">Show</strong>
-      <select class="plain" id="viewSel" title="Load case / combination shown in the viewer and used for the EduBeam export"></select>
-      <span id="formula"></span>
+      <strong style="font-size:12px" id="viewTitle"></strong>
       <div class="spacer"></div>
       <label class="tg"><input type="checkbox" data-opt="labels" checked>Labels</label>
       <label class="tg"><input type="checkbox" data-opt="dims" checked>Dimensions</label>
       <label class="tg"><input type="checkbox" data-opt="values" checked>Load values</label>
       <label class="tg"><input type="checkbox" data-opt="grid" checked>Grid</label>
-      <select class="plain" id="resSel" title="Linear static analysis of the load case / combination shown"><option value="none">Results: off</option><option value="def">Deformed shape</option><option value="M">Bending moment M</option><option value="V">Shear force V</option><option value="N">Normal force N</option></select>
+      <select class="plain" id="resSel" title="Linear static analysis of the load case / combination shown"><option value="none">Results: off</option><option value="def" selected>Deformed shape</option><option value="M">Bending moment M</option><option value="V">Shear force V</option><option value="N">Normal force N</option></select>
       <button class="btn small" id="btnFit" title="Zoom to fit">Fit</button>
     </div>
     <div id="viewport">
@@ -242,7 +259,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
    "Číslování uzlů podle příkladu ZDM: 1 pata sloupu, 2 připojení vzpěry ke sloupu, 3 vrchol sloupu, 4 připojení vzpěry k nosníku, 5 uložení na stěně. Počátek v patě sloupu, stěna vlevo (x záporné).",
    "Klouby podle kroužků v náčrtu: nosník je ke sloupu připojen kloubově (uzel 3), vzpěra má klouby na obou koncích. Nosník je v uzlu 4 a sloup v uzlu 2 průběžný.",
    "ZS1 stálé 1,0 kN/m: svisle, na délku nosníku.",
-   "ZS2 sníh 0,8 kN/m: svisle na vodorovný průmět, přepočteno na délku nosníku 0,8·cos α = 0,796 kN/m. Zatěžuje jen šikmý nosník.",
+   "ZS2 sníh 0,8 kN/m: svisle na vodorovný průmět (dir \"projected\" – program sám přepočte na délku nosníku 0,8·cos α = 0,796 kN/m). Zatěžuje jen šikmý nosník.",
    "ZS3 vítr 0,96 kN/m: sání kolmo k nosníku, směrem od střechy (šipky v náčrtu míří nahoru) – lokální qz = +0,96.",
    "Kombinace podle příkladu ZDM: vítr se se sněhem nekombinuje (působí příznivě); s větrem je stálé zatížení příznivé (γG = 1,0).",
    "k_def = 0,8 (GL24h, třída provozu 2 – kryté venkovní prostředí) – předpoklad, ověřte."
@@ -413,17 +430,17 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
    "lc": "LC2",
    "beam": "B4",
    "type": "uniform",
-   "dir": "global",
+   "dir": "projected",
    "qx": 0.0,
-   "qz": -0.79603
+   "qz": -0.8
   },
   {
    "lc": "LC2",
    "beam": "B3",
    "type": "uniform",
-   "dir": "global",
+   "dir": "projected",
    "qx": 0.0,
-   "qz": -0.79603
+   "qz": -0.8
   },
   {
    "lc": "LC3",
@@ -549,6 +566,7 @@ COORDINATE SYSTEM AND SIGNS
 - fx > 0 acts to the right. fz > 0 acts UPWARD, so gravity / downward loads are NEGATIVE (fz < 0, qz < 0).
 - my > 0 is COUNTER-CLOCKWISE as drawn.
 - Beam loads, "dir": "global" (default): qx, qz (point loads: fx, fz) act along global x and z. Line loads are given per metre of beam length.
+- Beam loads, "dir": "projected" (distributed loads only): like "global", but the values are per metre of HORIZONTAL PROJECTION (plan length). Use it for snow on sloping roofs.
 - Beam loads, "dir": "local": qx (point loads: fx) acts along the beam axis (from n1 to n2), qz (point loads: fz) acts perpendicular to the beam.
   Local z is local x rotated 90 degrees counter-clockwise (for a beam drawn left -> right, local z points up).
 - Point loads on beams: "a" is the distance in m from n1 to the load, measured ALONG the beam axis (0 <= a <= beam length). my > 0 is counter-clockwise for both "dir" values.
@@ -576,6 +594,7 @@ MODELLING RULES
 2. Hinges: "hinges": [atN1, atN2] are moment releases at the beam ends. For a hinge drawn inside a member, split the member there and set the hinge on ONE of the two beam ends meeting at that node. If k beam ends meet in a fully hinged joint, release at most k-1 of them (never release all beam ends at a node that has no rotational support - the model would be singular).
 3. Supports: fixed/clamped = ux, uz, ry all true. Pinned = ux and uz true, ry false. Roller on a horizontal surface = only uz true. Roller on a vertical surface = only ux true. Do not add a hinge on a beam end just because its support is pinned.
 4. Trapezoidal / triangular loads: "type": "trapezoidal" with values at n1 (qx1, qz1) and at n2 (qx2, qz2). A triangular load has 0 at one end.
+4b. Snow (and any load given "per m of plan") on inclined members: "dir": "projected" with the value from the sketch, e.g. qz = -0.8 for 0.8 kN/m snow. Do not convert it yourself.
 5. Point loads: a concentrated force or moment acting AT a node goes into "nodalLoads". A concentrated force or moment acting between the two ends of a member goes into "beamLoads" with "type": "point": fx, fz in kN, my in kNm, "a" = distance in m from n1 measured along the beam. Do not split the member for it. Vertical / horizontal forces use "dir": "global"; a force drawn perpendicular to an inclined member uses "dir": "local".
 6. Load cases: every load belongs to exactly one load case. "type" is one of: permanent, imposed, snow, wind, temperature, accidental, other. If the sketch shows no load cases, put everything into LC1 "Permanent". Self-weight is NOT added automatically - include it only if the sketch asks for it.
 7. Combinations: copy the combinations shown in the sketch. If none are shown and there are at least two load cases, create Eurocode EN 1990 combinations: one ULS (6.10) per leading variable action (1.35 for permanent, 1.5 for the leading variable action, 1.5 x psi0 for accompanying ones; psi0 = 0.7 imposed, 0.5 snow, 0.6 wind) and one SLS characteristic combination. Put the formula into "name".
@@ -618,7 +637,7 @@ function uniq(vals){const s=[...vals].sort((a,b)=>a-b),out=[];for(const v of s)i
 /* ================= state ================= */
 let model=null,sel=null,view={kind:'lc',id:null},activeTab='nodes',importNotes=[];
 const undoStack=[],redoStack=[];
-const opts={labels:true,dims:true,values:true,grid:true,res:'none'};
+const opts={labels:true,dims:true,values:true,grid:true,res:'def'};
 const vt={s:60,ox:100,oy:300,auto:true};
 let renderQueued=false,mouseIsDown=false;
 
@@ -680,7 +699,7 @@ function normalize(r){
   m.beamLoads=arr('beamLoads').map(o=>{
     const point=/point|conc/i.test(str(o.type))||(!o.type&&!BL_Q_KEYS.some(k=>o[k]!==undefined)&&(o.fx!==undefined||o.fz!==undefined||o.my!==undefined));
     const trap=!point&&(/trap|lin|tri|var/i.test(str(o.type))||(!o.type&&(o.qz1!==undefined||o.qz2!==undefined||o.qx1!==undefined||o.qx2!==undefined)));
-    const b={...o,lc:str(o.lc),beam:str(o.beam),type:point?'point':trap?'trapezoidal':'uniform',dir:str(o.dir).toLowerCase()==='local'?'local':'global'};
+    const b={...o,lc:str(o.lc),beam:str(o.beam),type:point?'point':trap?'trapezoidal':'uniform',dir:/^loc/.test(str(o.dir).toLowerCase())?'local':/^proj|horiz/.test(str(o.dir).toLowerCase())&&!point?'projected':'global'};
     for(const k of BL_Q_KEYS)delete b[k];
     if(point){b.fx=num(o.fx);b.fz=num(o.fz);b.my=num(o.my);b.a=num(o.a,NaN);
       if(!Number.isFinite(b.a)){b.a=0;notes.push(`Point load on beam ${b.beam||'?'}: no valid position "a" given – placed at the start node (a = 0). Check it.`);}}
@@ -775,7 +794,8 @@ function solveFrame(fac,stiff){
     const e={b,L,c:dx/L,s:dz/L,EA,EI,dofs:[i1,i1+1,r1,i2,i2+1,r2],q:[0,0,0,0],pts:[]};els.push(e);elBy[b.id]=e;}
   /* beam loads → local axes (global loads are per metre of beam length) */
   for(const l of model.beamLoads){const f=fac[l.lc];if(!f)continue;const e=elBy[l.beam];if(!e)continue;
-    const loc=(qx,qz)=>l.dir==='local'?[qx,qz]:[e.c*qx+e.s*qz,-e.s*qx+e.c*qz];
+    const pf=l.dir==='projected'&&l.type!=='point'?Math.abs(e.c):1;   /* per metre of horizontal projection -> per metre of beam */
+    const loc=(qx,qz)=>l.dir==='local'?[qx,qz]:[(e.c*qx+e.s*qz)*pf,(-e.s*qx+e.c*qz)*pf];
     if(l.type==='point'){const p=loc((+l.fx||0)*f,(+l.fz||0)*f);e.pts.push({a:Math.min(e.L,Math.max(0,+l.a||0)),fx:p[0],fz:p[1],my:(+l.my||0)*f});}
     else{const q=blVals(l),p1=loc(q.qx1*f,q.qz1*f),p2=loc(q.qx2*f,q.qz2*f);e.q[0]+=p1[0];e.q[1]+=p1[1];e.q[2]+=p2[0];e.q[3]+=p2[1];}}
   const K=new Float64Array(nd*nd),F=new Float64Array(nd);
@@ -912,7 +932,7 @@ function setBlType(l,t){if(t===l.type)return false;
     toast('Point load spread over the beam length (q = F / L); a moment My is dropped. Check the values.');}
   else q=blVals(l);
   for(const k of [...BL_Q_KEYS,...BL_P_KEYS])delete l[k];l.type=t;
-  if(t==='point'){l.fx=sig((q.qx1+q.qx2)/2*Lk);l.fz=sig((q.qz1+q.qz2)/2*Lk);l.my=0;l.a=sig(L>1e-9?L/2:0);   /* distributed -> point: resultant at mid-span */
+  if(t==='point'){if(l.dir==='projected')l.dir='global';l.fx=sig((q.qx1+q.qx2)/2*Lk);l.fz=sig((q.qz1+q.qz2)/2*Lk);l.my=0;l.a=sig(L>1e-9?L/2:0);   /* distributed -> point: resultant at mid-span */
     toast('Converted to the resultant force (mean q × L) at mid-span. Check the values and the position a.');}
   else if(t==='trapezoidal'){l.qx1=q.qx1;l.qz1=q.qz1;l.qx2=q.qx2;l.qz2=q.qz2;}else{l.qx=(q.qx1+q.qx2)/2;l.qz=(q.qz1+q.qz2)/2;}}
 function addNode(){const xs=model.nodes.map(n=>n.x),zs=model.nodes.map(n=>n.z);const n={id:nextId(model.nodes,'N'),x:xs.length?Math.max(...xs)+1:0,z:zs.length?Math.min(...zs):0};model.nodes.push(n);sel={type:'node',key:n.id};}
@@ -960,20 +980,30 @@ function renderViewBar(){
   s.value=view.kind+':'+(view.id==null?'':view.id);
   const fac=factorMap();
   $('#formula').textContent=view.kind==='co'?Object.entries(fac).map(([k,v])=>`${fmt(v)}·${k}`).join(' + ')||'(all factors are 0)':'';
+  const lcN=id=>{const l=model.loadCases.find(l=>l.id===id);return l?l.name||l.id:id;};
+  let what,ttl;
+  if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);ttl=c?`${c.id} – ${c.name}`:view.id;
+    what=`Combination: every load is already multiplied by its factor (${Object.entries(fac).map(([k,v])=>`${fmt(v)} × ${lcN(k)}`).join(', ')||'no factors'}). The EduBeam file contains exactly these loads.`;}
+  else if(view.kind==='lc'){ttl=`${view.id} – ${lcN(view.id)}`;what='One load case, characteristic values (factor 1). Pick a combination to get design loads.';}
+  else{ttl='All load cases';what='All load cases drawn together, unfactored – an overview only. The EduBeam file gets one load case per load case.';}
+  $('#viewWhat').textContent=what;$('#viewTitle').textContent=ttl;
   const lg=$('#legend');lg.innerHTML='';
   model.loadCases.forEach(l=>{const on=fac[l.id]!==undefined;
     lg.append(h('div',{class:'it'+(on?'':' off'),title:'Show only '+l.id,onclick:()=>setView('lc',l.id)},h('span',{class:'dot',style:'background:'+lcColor(l.id)}),h('span',{},`${l.id} ${l.name}`),view.kind==='co'&&on?h('span',{class:'f'},'× '+fmt(fac[l.id])):null));});
 }
 function renderExports(){
-  const box=$('#exports');box.innerHTML='';
-  $('#expWhat').textContent='– '+(view.kind==='all'?'all load cases':view.id)+(opts.res!=='none'?' · '+opts.res:'');for(const ex of EXPORTERS)box.append(h('button',{class:'btn'+(ex.primary?' primary':''),title:ex.title,onclick:ex.run},ex.label()));
+  const box=$('#exports'),more=$('#exportsMore');box.innerHTML='';more.innerHTML='';
+  $('#expWhat').textContent='';
+  for(const ex of EXPORTERS)(ex.main?box:more).append(h('button',{class:'btn'+(ex.primary?' primary':''),title:ex.title,onclick:ex.run},ex.label()));
+  if(model.combinations.length)box.append(h('button',{class:'btn',title:'One EduBeam file per combination, downloaded one after another (your browser may ask to allow several downloads)',onclick:exportAllCombos},`⬇ All ${model.combinations.length} combinations`));
 }
 
 /* ================= SVG viewer ================= */
 function fitView(W,H){
   const ns=model.nodes;if(!ns.length){vt.s=60;vt.ox=W/2;vt.oy=H/2;return;}
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const n of ns){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);z0=Math.min(z0,n.z);z1=Math.max(z1,n.z);}
-  const pl=Math.min(110,W*.2),pr=Math.min(85,W*.15),pt=Math.min(85,H*.2),pb=Math.min(105,H*.25);
+  const nPj=new Set(model.beamLoads.filter(l=>l.dir==='projected'&&l.type!=='point').map(l=>l.lc)).size;   /* room for snow bands above the structure */
+  const pl=Math.min(110,W*.2),pr=Math.min(nPj?150:85,W*.2),pt=Math.min(85+nPj*62,H*.4),pb=Math.min(105,H*.25);
   const w=x1-x0,hh=z1-z0,aw=W-pl-pr,ah=H-pt-pb;
   let s=Math.min(w>1e-9?aw/w:Infinity,hh>1e-9?ah/hh:Infinity);if(!Number.isFinite(s)||s<=0)s=60;
   vt.s=s;vt.ox=pl+(aw-w*s)/2-x0*s;vt.oy=pt+(ah-hh*s)/2+z1*s;
@@ -1025,17 +1055,18 @@ function renderSVG(){
 
   /* beam loads (distributed; point loads on beams are drawn further below, after the beams) */
   const vlabel=(x,y,u,t)=>{const lx=x-u.x*6,ly=y-u.y*6,an=u.x>.5?'end':u.x<-.5?'start':'middle',dy=Math.abs(u.x)>.5?4:(u.y>0?-2:11);return text(lx,ly+dy,t,null,an);};
-  const BL=[];let qmax=0;
+  const BL=[],PJ=[];let qmax=0;
   model.beamLoads.forEach((bl,i)=>{if(bl.type==='point')return;const f=fac[bl.lc];if(!f)return;const b=bm[bl.beam];if(!b)return;const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return;
     const p1={x:X(a.x),y:Y(a.z)},p2={x:X(c.x),y:Y(c.z)},Lp=Math.hypot(p2.x-p1.x,p2.y-p1.y),Lw=Math.hypot(c.x-a.x,c.z-a.z);if(Lp<1||Lw<1e-9)return;
     const t={x:(c.x-a.x)/Lw,z:(c.z-a.z)/Lw},q=blVals(bl);
     const cv=(qx,qz)=>bl.dir==='local'?{x:(qx*t.x-qz*t.z)*f,y:-(qx*t.z+qz*t.x)*f}:{x:qx*f,y:-qz*f};
     const s1=cv(q.qx1,q.qz1),s2=cv(q.qx2,q.qz2),m1=Math.hypot(s1.x,s1.y),m2=Math.hypot(s2.x,s2.y),m=Math.max(m1,m2);if(m<1e-12)return;
+    if(bl.dir==='projected'&&Math.abs(q.qz1)+Math.abs(q.qz2)>1e-12){qmax=Math.max(qmax,Math.abs(q.qz1*f),Math.abs(q.qz2*f));PJ.push({bl,i,f,q,a,c});return;}
     qmax=Math.max(qmax,m);BL.push({bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts:{x:(p2.x-p1.x)/Lp,y:(p2.y-p1.y)/Lp}});});
-  const stack={};
+  const stack={};let blTop=Infinity;
   for(const d of BL){const{bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts}=d,k=Math.max(36/qmax,13/m);
     const dom=m1>=m2?s1:s2,u={x:dom.x/m,y:dom.y/m},cr=ts.x*u.y-ts.y*u.x,trap=bl.type==='trapezoidal';
-    const tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local':'global'} axes\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
+    const tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local axes':bl.dir==='projected'?'global axes, per metre of horizontal projection':'global axes'}\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
     o.push(`<g class="ld${sk==='beamLoad:'+i?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="beamLoad:${i}" data-tip="${tipAttr(tip)}">`);
     const uniform=Math.abs(m1-m2)<1e-9*m;
     if(Math.abs(cr)<0.2){ /* (nearly) axial load: arrows along the member */
@@ -1050,6 +1081,7 @@ function renderSVG(){
       const key=bl.beam+(cr>0?'|+':'|-'),off=stack[key]||0;stack[key]=off+m*k+4;
       const b1={x:p1.x-u.x*off,y:p1.y-u.y*off},b2={x:p2.x-u.x*off,y:p2.y-u.y*off};
       const t1={x:b1.x-s1.x*k,y:b1.y-s1.y*k},t2={x:b2.x-s2.x*k,y:b2.y-s2.y*k};
+      blTop=Math.min(blTop,b1.y,b2.y,t1.y,t2.y);
       o.push(`<polygon class="area" points="${R(b1.x)},${R(b1.y)} ${R(b2.x)},${R(b2.y)} ${R(t2.x)},${R(t2.y)} ${R(t1.x)},${R(t1.y)}"/>`+line(t1.x,t1.y,t2.x,t2.y));
       const n=Math.max(2,Math.min(40,Math.round(Lp/24)));
       for(let j=0;j<=n;j++){const r=j/n,bx=b1.x+(b2.x-b1.x)*r,by=b1.y+(b2.y-b1.y)*r,tx=t1.x+(t2.x-t1.x)*r,ty=t1.y+(t2.y-t1.y)*r,l=Math.hypot(bx-tx,by-ty);if(l<6)continue;
@@ -1058,6 +1090,26 @@ function renderSVG(){
         else{o.push(vlabel(t1.x,t1.y,u,fmt(m1,2)));o.push(vlabel(t2.x,t2.y,u,fmt(m2,2)+' kN/m'));}}
     }
     o.push('</g>');}
+
+  /* loads per horizontal projection (snow): a band above the whole structure, as drawn by hand */
+  if(PJ.length){let ztop=-Infinity;for(const n of model.nodes)ztop=Math.max(ztop,n.z);const lcs=[...new Set(PJ.map(d=>d.bl.lc))],kq=36/qmax;
+    const lvl={};let acc=Math.min(Y(ztop)-14,blTop-10);
+    for(const lc of lcs){let hmax=0;for(const d of PJ)if(d.bl.lc===lc)hmax=Math.max(hmax,Math.abs(d.q.qz1*d.f)*kq,Math.abs(d.q.qz2*d.f)*kq,10);lvl[lc]={base:acc-12,h:hmax};acc-=hmax+22;}
+    const ext={};
+    for(const d of PJ){const{bl,i,f,q,a,c}=d,L=lvl[bl.lc],xa=X(a.x),xc=X(c.x),x1=Math.min(xa,xc),x2=Math.max(xa,xc);if(x2-x1<1)continue;
+      const qa=q.qz1*f,qc=q.qz2*f,h1=Math.abs(xa<=xc?qa:qc)*kq,h2=Math.abs(xa<=xc?qc:qa)*kq,down=(qa+qc)<=0;
+      const e=ext[bl.lc]=ext[bl.lc]||{x2:-1e9,lab:null};if(x2>e.x2){e.x2=x2;e.y=L.base-Math.max(h1,h2);}
+      const tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, global axes, per metre of horizontal projection\n`+(bl.type==='trapezoidal'?`qz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
+      o.push(`<g class="ld${sk==='beamLoad:'+i?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="beamLoad:${i}" data-tip="${tipAttr(tip)}">`);
+      const b0=L.base,t1=b0-h1,t2=b0-h2;
+      o.push(`<polygon class="area" points="${R(x1)},${R(b0)} ${R(x2)},${R(b0)} ${R(x2)},${R(t2)} ${R(x1)},${R(t1)}"/>`+line(x1,t1,x2,t2)+line(x1,b0,x2,b0,'hit'));
+      o.push(line(xa,b0,xa,Y(a.z),'proj')+line(xc,b0,xc,Y(c.z),'proj'));
+      const n=Math.max(2,Math.min(40,Math.round((x2-x1)/22)));
+      for(let j=0;j<=n;j++){const r=j/n,x=x1+(x2-x1)*r,tp=t1+(t2-t1)*r;if(b0-tp<6)continue;
+        if(down)o.push(line(x,tp,x,b0-5)+head(x,b0,0,1,6));else o.push(line(x,b0,x,tp+5)+head(x,tp,0,-1,6));}
+      o.push('</g>');}
+    if(opts.values)for(const[lc,e] of Object.entries(ext)){const ds=PJ.filter(d=>d.bl.lc===lc),v=ds[0].q,f=ds[0].f,uni=ds.every(d=>Math.abs(d.q.qz1-v.qz1)<1e-9&&Math.abs(d.q.qz2-v.qz1)<1e-9);
+      o.push(`<g class="ld" style="--c:${esc(lcColor(lc))}">`+text(e.x2+8,lvl[lc].base-lvl[lc].h/2+4,(uni?fmt(Math.abs(v.qz1*f),2)+' kN/m':'see table')+' (plan)',null,'start')+'</g>');}}
 
   /* supports */
   const supBy=Object.create(null);for(const s of model.supports)supBy[s.node]=s;
@@ -1144,7 +1196,7 @@ function renderSVG(){
         for(const e of RS.els){const a=nm[e.b.n1],r=e.res,pts=r.xs.map((x,j)=>`${R(X(a.x+e.c*x+r.gx[j]*sc))},${R(Y(a.z+e.s*x+r.gz[j]*sc))}`);o.push(`<polyline class="def" points="${pts.join(' ')}"/>`);}
         const e=RS.els.find(e=>e.b.id===RS.dmax.beam),a=e&&nm[e.b.n1];
         if(e&&opts.values){const r=e.res,j=RS.dmax.j,px=X(a.x+e.c*r.xs[j]+r.gx[j]*sc),py=Y(a.z+e.s*r.xs[j]+r.gz[j]*sc);
-          o.push(`<circle class="defpt" cx="${R(px)}" cy="${R(py)}" r="3.2"/>`+text(px+8,py+16,(RS.fin?'max u_fin ':'max ')+fmt(dm*1e3,2)+' mm','rv','start'));}}
+          o.push(`<circle class="defpt" cx="${R(px)}" cy="${R(py)}" r="3.2"/>`+text(px+8,py+16,(RS.fin?'max u_fin ':'max ')+fmt(dm*1e3,2)+' mm','rv','start')+text(px+8,py+29,'(drawn ×'+fmt(sc,0)+' larger)','rr','start'));}}
     }else{
       const key=opts.res;let vm=0;for(const e of RS.els)for(const v of e.res[key])vm=Math.max(vm,Math.abs(v));
       if(vm>1e-9){const sc=48/vm;
@@ -1242,7 +1294,7 @@ function buildTab(tab){
   case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','qx | qx₁ [kN/m] · Fx [kN]','qz | qz₁ [kN/m] · Fz [kN]','qx₂ [kN/m] · My [kNm]','qz₂ [kN/m] · a [m]',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point';
     const v=(k,title)=>inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title});return{key:'beamLoad:'+i,cells:[
     selc(`t:bl:${i}:lc`,l.lc,lcOpts(),x=>{l.lc=x;},lcStyle(l.lc)),selc(`t:bl:${i}:beam`,l.beam,beamOpts(),x=>{l.beam=x;}),
-    selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',[['global','global'],['local','local']],x=>{l.dir=x;}),
+    selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',pt?[['global','global'],['local','local']]:[['global','global'],['local','local'],['projected','horiz. projection']],x=>{l.dir=x;}),
     ...(pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm], counter-clockwise positive'),v('a','a [m] – distance from the start node n1 along the beam')]
         :[tr?v('qx1'):v('qx'),tr?v('qz1'):v('qz'),tr?v('qx2'):ro('='),tr?v('qz2'):ro('=')]),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
     tbl.append(h('button',{class:'btn small add',style:'margin-left:6px',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Add point load'));
@@ -1286,11 +1338,11 @@ function beamLoadCard(i){const l=model.beamLoads[i],f=`i:bl${i}:`,tr=l.type==='t
   const pb=pt?model.beams.find(x=>x.id===l.beam):null,pL=pt?beamLen(l.beam):null;
   return h('div',{class:'card',style:'--c:'+lcColor(l.lc)},
     h('div',{class:'cardhead'},selc(f+'lc',l.lc,lcOpts(),x=>{l.lc=x;}),selc(f+'beam',l.beam,beamOpts(),x=>{l.beam=x;},'max-width:84px'),delBtn(()=>delLoad('beamLoads',i))),
-    h('div',{class:'cardhead'},selc(f+'type',l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(f+'dir',l.dir||'global',[['global','global axes'],['local','local axes']],x=>{l.dir=x;})),
+    h('div',{class:'cardhead'},selc(f+'type',l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(f+'dir',l.dir||'global',pt?[['global','global axes'],['local','local axes']]:[['global','global axes'],['local','local axes'],['projected','global, per horizontal projection (snow)']],x=>{l.dir=x;})),
     h('div',{class:'vals'},pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm] ↺'),v('a','a [m] from '+(pb?pb.n1:'n1'))]
       :tr?[v('qx1','qx₁ @n1'),v('qz1','qz₁ @n1'),v('qx2','qx₂ @n2'),v('qz2','qz₂ @n2')]:[v('qx','qx [kN/m]'),v('qz','qz [kN/m]')]),
     pt?h('div',{class:'note'},pb&&pL!=null?`Position a is measured along the beam from ${pb.n1}: 0 ≤ a ≤ L = ${fmt(pL)} m.`:'Position a is measured along the beam from its start node n1.'):null);}
-const SIGNS='Signs: Fx/qx > 0 → right, Fz/qz > 0 ↑ up (gravity is negative), My > 0 ↺ counter-clockwise. Local axes: x along n1→n2, z = x rotated 90° ↺.';
+const SIGNS='Signs: Fx/qx > 0 → right, Fz/qz > 0 ↑ up (gravity is negative), My > 0 ↺ counter-clockwise. Local axes: x along n1→n2, z = x rotated 90° ↺. “Horizontal projection”: global axes, value per metre of plan length (snow on a sloping roof).';
 function nodeInspector(box,id,supFirst){
   const n=model.nodes.find(x=>x.id===id),s=model.supports.find(x=>x.node===id)||{ux:false,uz:false,ry:false};
   box.append(ihead((supFirst?'Support at node ':'Node ')+id,()=>deleteNode(id)));
@@ -1333,9 +1385,6 @@ function summaryInspector(box){
   box.append(sec('Description',ta,h('div',{class:'chips',style:'margin-top:8px'},[['nodes','nodes'],['beams','beams'],['supports','supports'],['loadCases','load cases'],['combinations','combinations']].map(([k,l])=>h('span',{class:'chip'},`${model[k].length} ${l}`)),h('span',{class:'chip'},`${model.nodalLoads.length+model.beamLoads.length} loads`))));
   const iss=validate();
   box.append(sec('Model check',iss.length?iss.map(v=>h('div',{class:`issue ${v.lvl}${v.key?' link':''}`,onclick:v.key?()=>selectKey(v.key,true):null},(v.lvl==='err'?'✖ ':'⚠ ')+v.msg)):h('div',{class:'issue ok'},'✔ No problems found.')));
-  const ai=Array.isArray(model.meta.notes)?model.meta.notes:[];
-  if(ai.length||importNotes.length)box.append(sec('Import notes',ai.map(t=>h('div',{class:'issue warn'},'AI note: '+t)),importNotes.map(t=>h('div',{class:'issue info'},t)),
-    importNotes.length?h('button',{class:'btn small',onclick:()=>{importNotes=[];renderInspector();}},'Dismiss'):null));
   if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);
     if(c)box.append(sec('Combination '+c.id,row('Name',inp('i:con',c.name,v=>{c.name=v;})),row('Type',selc('i:cot',c.type,CO_TYPES,v=>setCoType(c,v))),
       model.loadCases.map((l,j)=>row(h('span',{},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),` ${l.id} ${l.name}`),c.type==='SLS-fin'?h('div',{class:'dual'},inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}),h('span',{class:'psl'},'ψ₂'),inp('i:cop'+j,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true})):inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}))),
@@ -1359,8 +1408,12 @@ function summaryInspector(box){
         h('div',{class:'note',style:'margin-top:6px'},RS.fin?`Max. displacement u_inst ${fmt(RS.fin.dmaxI.v*1e3,3)} mm, u_fin ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`:`Max. displacement ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`),
         RS.warn.map(w=>h('div',{class:'issue warn'},'⚠ '+w)),
         h('div',{class:'note'},'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.')));}}
-  box.append(sec('How to use',h('div',{class:'note'},'1 · "Copy AI System Prompt" → paste it into any LLM together with a photo of your sketch.'),h('div',{class:'note'},'2 · "Import JSON…" → paste the answer. Check the drawing against your sketch.'),
-    h('div',{class:'note'},'3 · Click a node, beam, support or load (or use the tables) to fix misread values.'),h('div',{class:'note'},'4 · Pick a load case or combination and export. Esc = deselect · Del = delete · Ctrl+Z = undo.')));
+  box.append(sec('Symbols',h('div',{class:'note'},'▲ triangle = pinned support · ▬ thick line with hatching = fixed support · ○ small circle on a beam end = hinge (no moment) · coloured arrows = loads, one colour per load case · dashed purple line = deformed shape (magnified).'),
+    h('div',{class:'note'},'Mouse: drag = pan, wheel = zoom, click = edit. Keys: Esc = deselect · Del = delete · Ctrl+Z = undo.')));
+  const ai=Array.isArray(model.meta.notes)?model.meta.notes:[];
+  if(ai.length||importNotes.length)box.append(sec('Import notes (what the AI was unsure about)',ai.map(t=>h('div',{class:'issue warn'},'AI note: '+t)),importNotes.map(t=>h('div',{class:'issue info'},t)),
+    importNotes.length?h('button',{class:'btn small',onclick:()=>{importNotes=[];renderInspector();}},'Dismiss'):null));
+
 }
 function renderInspector(){
   const box=$('#inspector');box.innerHTML='';
@@ -1394,6 +1447,7 @@ function eduLoadCase(label,fac,mode,stats){
       continue;}
     const q=blVals(l),lcs=true;   /* always written in local axes – the format verified on EduBeam examples */
     let s=[q.qx1,q.qz1,q.qx2,q.qz2].map(v=>v*f*1e3);
+    if(l.dir==='projected'){const b=bm[l.beam],a=b&&nm[b.n1],c2=b&&nm[b.n2];const pf=a&&c2?Math.abs(c2.x-a.x)/(Math.hypot(c2.x-a.x,c2.z-a.z)||1):1;s=s.map(v=>v*pf);}   /* per horizontal projection -> per metre of beam */
     if(l.dir!=='local'){const p=toLocal(l.beam,s[0],s[1]),r=toLocal(l.beam,s[2],s[3]);s=[p[0],p[1],r[0],r[1]];}   /* global load per metre of beam -> local qx (along n1->n2), qz */
     if(!s.some(v=>Math.abs(v)>1e-9))continue;stats.loads++;
     const uni=Math.abs(s[0]-s[2])<1e-9&&Math.abs(s[1]-s[3])<1e-9;
@@ -1420,13 +1474,23 @@ function exportEduBeam(){
   const errs=validate().filter(v=>v.lvl==='err');
   if(errs.length){toast(`Export blocked: ${errs.length} model error(s). They are listed in the Model panel on the right.`,'err');sel=null;renderSVG();renderInspector();markRows();return;}
   const mode=$('#expLoads').value,{file,stats,label}=toEduBeam(mode);
-  download(`edubeam_${safeName(label)}.json`,JSON.stringify(file));
+  const cn=view.kind==='co'?(model.combinations.find(c=>c.id===view.id)||{}).name:view.kind==='lc'?(model.loadCases.find(l=>l.id===view.id)||{}).name:'';
+  download(`edubeam_${safeName(label)}${cn?'_'+safeName(cn).slice(0,40):''}.json`,JSON.stringify(file));
   let msg=`EduBeam file written (${view.kind==='co'?'pre-multiplied combination '+label:view.kind==='lc'?'load case '+label:'all load cases'}).`,kind='';
   if(mode==='none')msg+='\nGeometry only – no loads included.';
   else if(stats.loads){msg+=`\n${stats.loads} load entr${stats.loads>1?'ies':'y'} written (nodal loads; uniform and point loads on beams in local axes – formats checked against EduBeam examples).`;
     if(stats.trap){kind='warn';msg+=`\n${stats.trap} trapezoidal load(s) use an UNVERIFIED entry type. If EduBeam rejects the file, choose "trapezoidal → mean UDL" or "Geometry only".`;}
     if(stats.mean)msg+=`\n${stats.mean} trapezoidal load(s) replaced by their mean value (same resultant, different distribution!).`;}
   toast(msg,kind,kind?9000:0);
+}
+function exportAllCombos(){
+  const errs=validate().filter(v=>v.lvl==='err');
+  if(errs.length){toast(`Export blocked: ${errs.length} model error(s). They are listed in the Model check.`,'err');sel=null;renderSVG();renderInspector();markRows();return;}
+  const mode=$('#expLoads').value,v0=view,files=[];
+  try{for(const c of model.combinations){view={kind:'co',id:c.id};const{file}=toEduBeam(mode);files.push([`edubeam_${safeName(c.id)}_${safeName(c.name||'').slice(0,40)}.json`.replace(/_\.json$/,'.json'),JSON.stringify(file)]);}}
+  finally{view=v0;}
+  files.forEach(([n,t],k)=>setTimeout(()=>download(n,t),k*450));
+  toast(`${files.length} EduBeam files are being downloaded – one per combination (${model.combinations.map(c=>c.id).join(', ')}). If only one arrives, allow multiple downloads for this page in your browser.`,'',9000);
 }
 function exportNative(){download(`edubeamplus_${safeName(model.meta.description||'model')}.json`,modelJson());toast('EduBeam+ JSON saved (lossless – can be re-imported here).');}
 /* ================= drawing / BIM exports (SVG, DXF, IFC) ================= */
@@ -1552,7 +1616,7 @@ function exportIFC(){
 }
 
 const EXPORTERS=[
-  {id:'edubeam',primary:true,label:()=>`⬇ EduBeam .json`,title:'Native EduBeam file (SI units, z down) of what the viewer currently shows: the selected load case, the pre-multiplied combination, or all load cases.',run:exportEduBeam},
+  {id:'edubeam',main:true,primary:true,label:()=>`⬇ EduBeam file: ${view.kind==='all'?'all load cases':view.id}`,title:'Native EduBeam file (SI units, z down) of what the viewer currently shows: the selected load case, the pre-multiplied combination, or all load cases.',run:exportEduBeam},
   {id:'native',label:()=>'⬇ EduBeam+ .json',title:'The internal schema, unchanged (kN, m, MPa).',run:exportNative},
   {id:'svg',label:()=>'⬇ SVG',title:'Vector drawing of what the viewer shows (zoom, load case / combination, result diagram) – for reports, Inkscape, Word.',run:exportSVG},
   {id:'dxf',label:()=>'⬇ DXF',title:'CAD drawing (DXF R12, 1 unit = 1 m) of what the viewer shows, one layer per object type – AutoCAD, LibreCAD, FreeCAD, ProgeCAD…',run:exportDXF},

@@ -15,6 +15,10 @@ EduBeam from a hand-drawn sketch of a plane beam or frame.
 4. Choose a load case or a **combination** and click **⬇ EduBeam .json**. Repeat for every
    combination – each one becomes its own ready-to-open EduBeam file with the factored loads,
    so nobody has to type combinations into EduBeam by hand.
+   **⬇ All combinations** downloads one file for every combination in one click.
+
+Snow can be entered per metre of horizontal projection (`"dir": "projected"`), as it is
+given in the standards; it is drawn as a band above the roof and converted automatically.
 
 Extras: a quick linear static check (deformed shape, M, V, N, reactions, SLS final deflection
 with k_def), and exports to SVG, DXF and IFC. **💾 Save HTML with filled values** stores the
