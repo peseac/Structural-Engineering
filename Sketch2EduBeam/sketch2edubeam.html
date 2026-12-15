@@ -171,6 +171,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
 #svg text.rv{fill:#7f1d1d;font-weight:600}
 #svg text.rr{fill:#6d28d9;font-weight:600;font-size:10.5px}
 #resSel{font-weight:600}
+.lang{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-right:6px}.lang button{font:inherit;font-size:12px;font-weight:600;border:none;background:#fff;color:var(--mut);padding:5px 9px;cursor:pointer}.lang button.on{background:var(--acc);color:#fff}
 .showbox{background:var(--acc-s);border-color:#c7d7fb}
 .showbox select{width:100%;font-weight:600;font-size:13px;padding:6px 8px;border:1px solid #b9cbf5;border-radius:6px;background:#fff}
 .showbox #formula{display:none}
@@ -191,6 +192,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
   <button class="btn" id="btnPanel" title="Show / hide the panel with inputs and buttons">☰ Panel</button>
   <div class="brand">Sketch<span>2</span>EduBeam<small>sketch → AI → check → EduBeam file per combination</small></div>
   <div class="spacer"></div>
+  <div id="langBtns" class="lang" title="Language / Jazyk"><button data-l="en">EN</button><button data-l="cs">CZ</button></div>
   <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
   <button class="btn" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
 </header>
@@ -204,12 +206,12 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
     </div>
     <div class="sbox">
       <div class="sbt">Start here</div>
-      <div class="step"><span class="no">1</span><div class="tx"><b>Copy the AI prompt</b> and paste it into any AI chat (Claude, ChatGPT, Gemini…) together with a photo of your sketch.
+      <div class="step"><span class="no">1</span><div class="tx"><span data-cs="&lt;b&gt;Zkopírujte AI prompt&lt;/b&gt; a vložte ho do libovolného AI chatu (Claude, ChatGPT, Gemini…) spolu s fotkou svého náčrtu."><b>Copy the AI prompt</b> and paste it into any AI chat (Claude, ChatGPT, Gemini…) together with a photo of your sketch.</span>
         <div class="btns"><button class="btn" id="btnPrompt" title="Copy the instructions that make any AI produce the right JSON from a sketch">📋 Copy AI prompt</button></div></div></div>
-      <div class="step"><span class="no">2</span><div class="tx"><b>Import the AI answer</b> – paste the whole reply, the JSON is found automatically.
+      <div class="step"><span class="no">2</span><div class="tx"><span data-cs="&lt;b&gt;Načtěte odpověď AI&lt;/b&gt; – vložte ji celou, JSON se najde automaticky."><b>Import the AI answer</b> – paste the whole reply, the JSON is found automatically.</span>
         <div class="btns"><button class="btn primary" id="btnImport" title="Paste JSON from your AI chat or open a file">Import JSON…</button><button class="btn" id="btnExample" title="Load the built-in portal frame example">Load example</button></div></div></div>
-      <div class="step"><span class="no">3</span><div class="tx"><b>Compare the drawing with your sketch.</b> Click any node, beam, support or load to fix it. The <b>Model check</b> below lists problems.</div></div>
-      <div class="step"><span class="no">4</span><div class="tx"><b>Choose a load case or combination</b> in <i>Show</i> above and download the EduBeam file – or all combinations at once.</div></div>
+      <div class="step"><span class="no">3</span><div class="tx"><span data-cs="&lt;b&gt;Porovnejte výkres se svým náčrtem.&lt;/b&gt; Kliknutím na uzel, prut, podporu nebo zatížení ho opravíte. &lt;b&gt;Kontrola modelu&lt;/b&gt; níže vypíše problémy."><b>Compare the drawing with your sketch.</b> Click any node, beam, support or load to fix it. The <b>Model check</b> below lists problems.</span></div></div>
+      <div class="step"><span class="no">4</span><div class="tx"><span data-cs="&lt;b&gt;Vyberte zatěžovací stav nebo kombinaci&lt;/b&gt; v poli &lt;i&gt;Zobrazit&lt;/i&gt; nahoře a stáhněte soubor EduBeam – nebo všechny kombinace najednou."><b>Choose a load case or combination</b> in <i>Show</i> above and download the EduBeam file – or all combinations at once.</span></div></div>
     </div>
     <div class="sbox">
       <div class="sbt">Export to EduBeam <span id="expWhat" class="sbn"></span></div>
@@ -552,10 +554,15 @@ const sb={g:'C24',b:80,h:200};   /* last choice of the section picker */
 function ensureMat(g){let m=model.materials.find(x=>x.name===g);if(!m){const G=GRADES[g];m={id:nextId(model.materials,'M'),name:g,E:G.E,nu:0.3,rho:G.rho,sc:2,kdef:KDEF_SC[2]};model.materials.push(m);}return m.id;}
 function ensureCs(g,b,hh){const name=`${g} ${b}×${hh}`;let c=model.crossSections.find(x=>x.name===name);
   if(!c){const B=b/1000,H=hh/1000;c={id:nextId(model.crossSections,'CS'),name,b:B,h:H,A:+(B*H).toPrecision(6),Iy:+(B*H**3/12).toPrecision(6)};model.crossSections.push(c);}return c.id;}
+/* area loads: value per m² times the spacing of frames e (meta.spacing) */
+const UNIT_OPTS=[['kN/m','kN/m'],['kN/m2','kN/m² × e'],['kg/m2','kg/m² × g × e']];
+const UNIT_LBL={'kN/m':'kN/m','kN/m2':'kN/m²','kg/m2':'kg/m²'};
+function spacing(){const e=+model.meta.spacing;return Number.isFinite(e)&&e>0?e:1;}
+function unitFactor(l){return l.unit==='kN/m2'?spacing():l.unit==='kg/m2'?spacing()*gAcc()/1000:1;}
 function gAcc(){const g=+model.meta.g;return Number.isFinite(g)&&g>0?g:9.81;}
 function swq(b){const m=model.materials.find(x=>x.id===b.mat),c=model.crossSections.find(x=>x.id===b.cs);return m&&c?(+m.rho||0)*gAcc()*(+c.A||0)/1000:0;}   /* self-weight kN/m */
 /* all beam loads incl. generated self-weight (global, vertical, per metre of beam) of load cases with selfWeight */
-function allBeamLoads(){const out=model.beamLoads.map((l,i)=>({...l,_i:i}));
+function allBeamLoads(){const out=model.beamLoads.map((l,i)=>{const o={...l,_i:i};if(l.type!=='point'&&l.unit&&l.unit!=='kN/m'){const k=unitFactor(l);o._k=k;for(const q of BL_Q_KEYS)if(o[q]!==undefined)o[q]=sig((+o[q]||0)*k);}return o;});
   for(const lc of model.loadCases)if(lc.selfWeight)for(const b of model.beams){const q=swq(b);if(q>0)out.push({lc:lc.id,beam:b.id,type:'uniform',dir:'global',qx:0,qz:-q,_sw:true});}
   return out;}
 /* picker: grade + b × h (mm) */
@@ -646,7 +653,8 @@ MODELLING RULES
 7. Combinations: copy the combinations shown in the sketch. If none are shown and there are at least two load cases, create Eurocode EN 1990 combinations: one ULS (6.10) per leading variable action (1.35 for permanent, 1.5 for the leading variable action, 1.5 x psi0 for accompanying ones; psi0 = 0.7 imposed, 0.5 snow, 0.6 wind) and one SLS characteristic combination. Put the formula into "name".
 8. Material / cross-section: use what the sketch states. If nothing is given, use S235 (E 210000, nu 0.3, rho 7850) and IPE 200 (A 0.00285, Iy 1.943e-5) and say so in meta.notes. For rectangular sections b x h: A = b*h, Iy = b*h^3/12 (in m), and also give "b" and "h" (m). Optional material key "kdef" = creep factor k_def for timber (EN 1995-1-1).
 8a. Timber: grade C24 -> { "name": "C24", "E": 11000, "nu": 0.3, "rho": 420 }, grade GL24h -> { "name": "GL24h", "E": 11500, "nu": 0.3, "rho": 420 }. Name rectangular timber sections like "C24 80×200" and give b, h, A, Iy. If the cross-section is still to be designed, assume C24 80×200 and say so in meta.notes.
-8b. Self-weight: if the beams' own weight must be included (e.g. the task says the given dead load does NOT include it), set "selfWeight": true on the permanent load case. The program then adds rho * g * A of every beam itself - do NOT add it as a beam load. Optional "meta": { "g": 9.81 }.
+8b. Area loads: if the task gives loads per m² (kN/m² or kg/m²) and the spacing of frames / rafters e, put "spacing": e (m) into "meta" and give each such beam load "unit": "kN/m2" or "unit": "kg/m2" with the value per m² from the task (e.g. roofing 45 kg/m² -> qz: -45, "unit": "kg/m2"). The program multiplies by e (and by g for kg). Do not convert these yourself.
+8c. Self-weight: if the beams' own weight must be included (e.g. the task says the given dead load does NOT include it), set "selfWeight": true on the permanent load case. The program then adds rho * g * A of every beam itself - do NOT add it as a beam load. Optional "meta": { "g": 9.81 }.
 9. Ids: N1, N2, ... ; B1, B2, ... ; M1 ; CS1 ; LC1 ; CO1. Ids must be unique. If the sketch labels nodes (A, B, C ...), use those labels as node ids.
 10. Everything you could not read with certainty (dimensions, load values, support types) goes into meta.notes as short sentences. Never invent silent values.
 11. Before answering, check: every beam references existing nodes, material and cross-section; every load references an existing load case and node/beam; every point load on a beam has 0 <= a <= length of that beam; signs follow the conventions above; the JSON parses.`;
@@ -730,6 +738,7 @@ function normalize(r){
   m.meta={description:'',...(r.meta&&typeof r.meta==='object'&&!Array.isArray(r.meta)?r.meta:{})};
   m.meta.description=str(m.meta.description);
   if(m.meta.g!==undefined)m.meta.g=num(m.meta.g,9.81);
+  if(m.meta.spacing!==undefined)m.meta.spacing=num(m.meta.spacing,1);
   m.meta.units={length:'m',force:'kN',stress:'MPa',...(m.meta.units&&typeof m.meta.units==='object'?m.meta.units:{})};
   m.materials=arr('materials').map((o,i)=>({...o,id:str(o.id)||'M'+(i+1),name:str(o.name),E:num(o.E,210000),nu:num(o.nu,0.3),rho:num(o.rho,7850)}));
   if(!m.materials.length){m.materials.push({id:'M1',name:'S235',E:210000,nu:0.3,rho:7850});notes.push('No material given – default S235 added.');}
@@ -750,6 +759,8 @@ function normalize(r){
     const trap=!point&&(/trap|lin|tri|var/i.test(str(o.type))||(!o.type&&(o.qz1!==undefined||o.qz2!==undefined||o.qx1!==undefined||o.qx2!==undefined)));
     const b={...o,lc:str(o.lc),beam:str(o.beam),type:point?'point':trap?'trapezoidal':'uniform',dir:/^loc/.test(str(o.dir).toLowerCase())?'local':/^proj|horiz/.test(str(o.dir).toLowerCase())&&!point?'projected':'global'};
     for(const k of BL_Q_KEYS)delete b[k];
+    const un=str(o.unit).replace(/\s|\^|²/g,m=>m==='²'?'2':'').toLowerCase();
+    if(!point&&/^kn\/m2$/.test(un))b.unit='kN/m2';else if(!point&&/^kg\/m2$/.test(un))b.unit='kg/m2';else delete b.unit;
     if(point){b.fx=num(o.fx);b.fz=num(o.fz);b.my=num(o.my);b.a=num(o.a,NaN);
       if(!Number.isFinite(b.a)){b.a=0;notes.push(`Point load on beam ${b.beam||'?'}: no valid position "a" given – placed at the start node (a = 0). Check it.`);}}
     else if(trap){b.qx1=num(o.qx1,num(o.qx));b.qz1=num(o.qz1,num(o.qz));b.qx2=num(o.qx2,num(o.qx));b.qz2=num(o.qz2,num(o.qz));}
@@ -819,6 +830,7 @@ function validate(){
       else if(a&&c){const L=Math.hypot(c.x-a.x,c.z-a.z);
         if(l.a<-1e-6||l.a>L+1e-6)E(`Beam load #${i+1}: point load position a = ${fmt(l.a,6)} m lies outside beam ${l.beam} (allowed: 0 … L = ${fmt(L,6)} m, measured from ${b.n1}).`,'beamLoad:'+i);}}});
   for(const c of model.combinations)for(const k of Object.keys(c.factors))if(!lIds.has(k))Wn(`Combination ${c.id} references unknown load case "${k}" (ignored).`);
+  if(model.beamLoads.some(l=>l.unit&&l.unit!=='kN/m')&&!(+model.meta.spacing>0))Wn('Some beam loads are given per m², but the spacing of frames e is not set (Beam loads tab) – e = 1 m is used.');
   for(const l of model.loadCases)if(l.selfWeight)for(const b of model.beams){const m=model.materials.find(x=>x.id===b.mat);if(m&&!(+m.rho>0))Wn(`${l.id} adds self-weight, but material ${m.id} has density ρ = 0.`);}
   if(model.nodes.length&&dof<3)Wn(`Only ${dof} support degree(s) of freedom are restrained – the structure is a mechanism.`);
   for(const n of model.nodes){
@@ -982,7 +994,7 @@ function setBlType(l,t){if(t===l.type)return false;
     toast('Point load spread over the beam length (q = F / L); a moment My is dropped. Check the values.');}
   else q=blVals(l);
   for(const k of [...BL_Q_KEYS,...BL_P_KEYS])delete l[k];l.type=t;
-  if(t==='point'){if(l.dir==='projected')l.dir='global';l.fx=sig((q.qx1+q.qx2)/2*Lk);l.fz=sig((q.qz1+q.qz2)/2*Lk);l.my=0;l.a=sig(L>1e-9?L/2:0);   /* distributed -> point: resultant at mid-span */
+  if(t==='point'){if(l.dir==='projected')l.dir='global';delete l.unit;l.fx=sig((q.qx1+q.qx2)/2*Lk);l.fz=sig((q.qz1+q.qz2)/2*Lk);l.my=0;l.a=sig(L>1e-9?L/2:0);   /* distributed -> point: resultant at mid-span */
     toast('Converted to the resultant force (mean q × L) at mid-span. Check the values and the position a.');}
   else if(t==='trapezoidal'){l.qx1=q.qx1;l.qz1=q.qz1;l.qx2=q.qx2;l.qz2=q.qz2;}else{l.qx=(q.qx1+q.qx2)/2;l.qz=(q.qz1+q.qz2)/2;}}
 function addNode(){const xs=model.nodes.map(n=>n.x),zs=model.nodes.map(n=>n.z);const n={id:nextId(model.nodes,'N'),x:xs.length?Math.max(...xs)+1:0,z:zs.length?Math.min(...zs):0};model.nodes.push(n);sel={type:'node',key:n.id};}
@@ -1117,6 +1129,7 @@ function renderSVG(){
   for(const d of BL){const{bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts}=d,k=Math.max(36/qmax,13/m);
     const dom=m1>=m2?s1:s2,u={x:dom.x/m,y:dom.y/m},cr=ts.x*u.y-ts.y*u.x,trap=bl.type==='trapezoidal';
     let tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local axes':bl.dir==='projected'?'global axes, per metre of horizontal projection':'global axes'}\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
+    if(bl._k){const ol=model.beamLoads[bl._i],oq=blVals(ol);tip+=`\n= ${fmt(trap?oq.qz1:oq.qz1)}${trap?' → '+fmt(oq.qz2):''} ${UNIT_LBL[ol.unit]}${ol.unit==='kg/m2'?' × g '+fmt(gAcc()):''} × e ${fmt(spacing())} m`;}
     if(bl._sw){const b=bm[bl.beam],mt=model.materials.find(x=>x.id===b.mat),cs=model.crossSections.find(x=>x.id===b.cs);
       tip=`Self-weight of ${bl.beam} — ${lcName(bl.lc)}\ng0 = ρ·g·A = ${fmt(+mt.rho)} kg/m³ · ${fmt(gAcc())} m/s² · ${fmt(+cs.A,6)} m² = ${fmt(-bl.qz,4)} kN/m\n(vertical, per metre of beam; switch it in the Load cases tab)`+facNote(f);}
     const dk=bl._sw?'lc:'+bl.lc:'beamLoad:'+i;
@@ -1315,7 +1328,7 @@ const TABNOTE={
   supports:'Which movements are prevented at a node: ux horizontal, uz vertical, ry rotation. Pinned = ux + uz, fixed = all three.',
   loadCases:'Groups of loads that act together (permanent, snow, wind…). Each has its own colour in the drawing.',
   nodalLoads:'Forces and moments acting directly at a node. Downward force = negative Fz.',
-  beamLoads:'Loads acting on a beam. Each row shows its values with their names and units. Downward = negative qz / Fz.',
+  beamLoads:'Loads acting on a beam. Each row shows its values with their names and units. Downward = negative qz / Fz. Unit “kN/m² × e”: enter the load per square metre, as given in the task.',
   combinations:'Factor for each load case. The drawing and the EduBeam file use the loads multiplied by these factors.',
   materials:'E = E0,mean in MPa (C24: 11 000, GL24h: 11 500), ρ = mean density for self-weight (420 kg/m³). The service class sets k_def for the final (creep) deflection.',
   crossSections:'Pick a timber grade and b × h below – A and Iy are calculated. Assign sections to beams in the Beams tab or by clicking a beam. “Other”: enter A [m²] and Iy [m⁴] yourself.'};
@@ -1360,16 +1373,19 @@ function buildTab(tab){
   case 'nodalLoads':return table(['Load case','Node','Fx → [kN]','Fz ↑ [kN]','My ↺ [kNm]',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
     selc(`t:nl:${i}:lc`,l.lc,lcOpts(),v=>{l.lc=v;},lcStyle(l.lc)),selc(`t:nl:${i}:node`,l.node,nodeOpts(),v=>{l.node=v;}),
     inp(`t:nl:${i}:fx`,l.fx,v=>{l.fx=v;},{num:true}),inp(`t:nl:${i}:fz`,l.fz,v=>{l.fz=v;},{num:true}),inp(`t:nl:${i}:my`,l.my,v=>{l.my=v;},{num:true}),delBtn(()=>delLoad('nodalLoads',i))]})),()=>addNodalLoad(),'Add nodal load');
-  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','Values',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point';
+  case 'beamLoads':{const tbl=table(['Load case','Beam','Type','Axes','Unit','Values',''],model.beamLoads.map((l,i)=>{const tr=l.type==='trapezoidal',pt=l.type==='point',U=UNIT_LBL[l.unit]||'kN/m';
     const f=(k,name,sub,unit,title)=>h('label',{class:'lf',title},h('span',{class:'k'},name,sub?h('sub',{},sub):null),inp(`t:bl:${i}:${k}`,l[k]||0,x=>{l[k]=x;},{num:true,title}),h('span',{class:'uu'},unit));
     const vals=pt?[f('fx','F','x','kN','Force along x (global: → right; local: along the beam)'),f('fz','F','z','kN','Force along z (global: ↑ up, gravity negative)'),f('my','M','y','kNm','Moment, counter-clockwise positive'),f('a','a','','m','Distance from the start node n1, measured along the beam')]
-      :tr?[f('qx1','q','x1','kN/m','qx at the start node n1'),f('qz1','q','z1','kN/m','qz at the start node n1'),f('qx2','q','x2','kN/m','qx at the end node n2'),f('qz2','q','z2','kN/m','qz at the end node n2')]
-      :[f('qx','q','x','kN/m','Line load along x'),f('qz','q','z','kN/m','Line load along z (↑ up, gravity negative)')];
+      :tr?[f('qx1','q','x1',U,'qx at the start node n1'),f('qz1','q','z1',U,'qz at the start node n1'),f('qx2','q','x2',U,'qx at the end node n2'),f('qz2','q','z2',U,'qz at the end node n2')]
+      :[f('qx','q','x',U,'Line load along x'),f('qz','q','z',U,'Line load along z (↑ up, gravity negative)')];
+    if(!pt&&l.unit&&l.unit!=='kN/m'){const ql=allBeamLoads()[i],qv=blVals(ql);vals.push(h('span',{class:'uu',style:'align-self:center'},`→ q${'z'} = ${fmt(qv.qz1,3)}${tr?' → '+fmt(qv.qz2,3):''} kN/m`));}
     return{key:'beamLoad:'+i,cells:[
     selc(`t:bl:${i}:lc`,l.lc,lcOpts(),x=>{l.lc=x;},lcStyle(l.lc)),selc(`t:bl:${i}:beam`,l.beam,beamOpts(),x=>{l.beam=x;}),
     selc(`t:bl:${i}:type`,l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(`t:bl:${i}:dir`,l.dir||'global',pt?[['global','global'],['local','local']]:[['global','global'],['local','local'],['projected','horiz. projection']],x=>{l.dir=x;}),
+    pt?ro('kN'):selc(`t:bl:${i}:unit`,l.unit||'kN/m',UNIT_OPTS,x=>{if(x==='kN/m')delete l.unit;else l.unit=x;}),
     h('td',{},h('div',{class:'lv'},vals)),delBtn(()=>delLoad('beamLoads',i))]};}),()=>addBeamLoad(),'Add beam load');
     tbl.append(h('button',{class:'btn small add',style:'margin-left:6px',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Add point load'));
+    tbl.prepend(h('div',{class:'tabnote',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap'},'Spacing of frames (rafters) e =',inp('t:e',spacing(),v=>{model.meta.spacing=v;},{num:true,title:'Distance between neighbouring frames / rafters – multiplies loads given per m²'}),'m. Loads in kN/m² or kg/m² are multiplied by e (and kg by g) to get kN/m on the beam.'));
     return tbl;}
   case 'combinations':return table(['ID','Name','Type',...model.loadCases.map(l=>h('span',{title:l.name},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),' '+l.id,h('span',{class:'lcn'},l.name))),''],model.combinations.map((c,i)=>({key:'co:'+c.id,cells:[
     inp(`t:c:${i}:id`,c.id,v=>renameId('co',c.id,v)),inp(`t:c:${i}:name`,c.name,v=>{c.name=v;}),selc(`t:c:${i}:type`,c.type,CO_TYPES,v=>setCoType(c,v)),
@@ -1414,9 +1430,10 @@ function beamLoadCard(i){const l=model.beamLoads[i],f=`i:bl${i}:`,tr=l.type==='t
   const pb=pt?model.beams.find(x=>x.id===l.beam):null,pL=pt?beamLen(l.beam):null;
   return h('div',{class:'card',style:'--c:'+lcColor(l.lc)},
     h('div',{class:'cardhead'},selc(f+'lc',l.lc,lcOpts(),x=>{l.lc=x;}),selc(f+'beam',l.beam,beamOpts(),x=>{l.beam=x;},'max-width:84px'),delBtn(()=>delLoad('beamLoads',i))),
+    pt?null:h('div',{class:'cardhead'},h('span',{class:'psl'},'Unit'),selc(f+'unit',l.unit||'kN/m',UNIT_OPTS,x=>{if(x==='kN/m')delete l.unit;else l.unit=x;}),l.unit&&l.unit!=='kN/m'?h('span',{class:'psl'},`e = ${fmt(spacing())} m`):null),
     h('div',{class:'cardhead'},selc(f+'type',l.type,BL_TYPE_OPTS,x=>setBlType(l,x)),selc(f+'dir',l.dir||'global',pt?[['global','global axes'],['local','local axes']]:[['global','global axes'],['local','local axes'],['projected','global, per horizontal projection (snow)']],x=>{l.dir=x;})),
     h('div',{class:'vals'},pt?[v('fx','Fx [kN]'),v('fz','Fz [kN]'),v('my','My [kNm] ↺'),v('a','a [m] from '+(pb?pb.n1:'n1'))]
-      :tr?[v('qx1','qx₁ @n1'),v('qz1','qz₁ @n1'),v('qx2','qx₂ @n2'),v('qz2','qz₂ @n2')]:[v('qx','qx [kN/m]'),v('qz','qz [kN/m]')]),
+      :tr?[v('qx1','qx₁ @n1'),v('qz1','qz₁ @n1'),v('qx2','qx₂ @n2'),v('qz2','qz₂ @n2')]:[v('qx',`qx [${UNIT_LBL[l.unit]||'kN/m'}]`),v('qz',`qz [${UNIT_LBL[l.unit]||'kN/m'}]`)]),
     pt?h('div',{class:'note'},pb&&pL!=null?`Position a is measured along the beam from ${pb.n1}: 0 ≤ a ≤ L = ${fmt(pL)} m.`:'Position a is measured along the beam from its start node n1.'):null);}
 const SIGNS='Signs: Fx/qx > 0 → right, Fz/qz > 0 ↑ up (gravity is negative), My > 0 ↺ counter-clockwise. Local axes: x along n1→n2, z = x rotated 90° ↺. “Horizontal projection”: global axes, value per metre of plan length (snow on a sloping roof).';
 function nodeInspector(box,id,supFirst){
@@ -1731,7 +1748,7 @@ try{if(localStorage.getItem(PANEL_KEY)==='0')document.body.classList.add('nopane
 $('#btnPanel').onclick=()=>{const off=document.body.classList.toggle('nopanel');try{localStorage.setItem(PANEL_KEY,off?'0':'1');}catch(e){}setTimeout(renderSVG,0);};
 $('#btnImport').onclick=openImport;
 $('#btnExample').onclick=()=>{setModel(normalize(JSON.parse(JSON.stringify(EXAMPLE))).model,[]);toast('Example loaded.');};
-$('#btnPrompt').onclick=$('#btnPrompt2').onclick=()=>copyText(AI_PROMPT,'AI system prompt copied – paste it into your LLM together with the sketch image.');
+$('#btnPrompt').onclick=$('#btnPrompt2').onclick=()=>copyText(AI_PROMPT+(lang==='cs'?'\n\nLANGUAGE\n- Write "description", every "name" and all "meta.notes" in Czech.':''),'AI system prompt copied – paste it into your LLM together with the sketch image.');
 $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
 $('#btnCancel').onclick=()=>{$('#importModal').hidden=true;};
 $('#btnLoad').onclick=()=>doImport($('#importText').value);
@@ -1791,6 +1808,143 @@ function saveHtml(){
 $('#btnSaveHtml').addEventListener('click',saveHtml);
 window.__ebSolve=()=>{const r=getResults();if(!r||!r.ok)return r;return{R:r.R,dmax:r.dmax.v,fin:r.fin?{dmaxI:r.fin.dmaxI.v,qp:r.fin.qp,creep:!!r.fin.creep}:null,warn:r.warn,beams:Object.fromEntries(r.els.map(e=>[e.b.id,{xs:e.res.xs,M:e.res.M,V:e.res.V,N:e.res.N,gx:e.res.gx,gz:e.res.gz,wr:e.res.wr,wrI:e.res.wrI||null}]))};};   /* for automated checks */
 
+/* ================= language: English / Czech (translation layer on the rendered page) ================= */
+const I18N={
+'☰ Panel':'☰ Panel','sketch → AI → check → EduBeam file per combination':'náčrt → AI → kontrola → soubor EduBeam pro každou kombinaci',
+'Show / hide the panel with inputs and buttons':'Zobrazit / skrýt panel se vstupy a tlačítky','Undo (Ctrl+Z)':'Zpět (Ctrl+Z)','Redo (Ctrl+Y)':'Znovu (Ctrl+Y)',
+'Show':'Zobrazit','Load case / combination shown in the drawing and written to the EduBeam file':'Zatěžovací stav / kombinace zobrazená ve výkresu a zapsaná do souboru EduBeam',
+'All load cases (unfactored overview)':'Všechny zatěžovací stavy (přehled bez součinitelů)','Load cases':'Zatěžovací stavy','Combinations':'Kombinace','All load cases':'Všechny zatěžovací stavy',
+'One load case, characteristic values (factor 1). Pick a combination to get design loads.':'Jeden zatěžovací stav, charakteristické hodnoty (součinitel 1). Pro návrhové hodnoty vyberte kombinaci.',
+'All load cases drawn together, unfactored – an overview only. EduBeam works with one load case at a time, so the export writes one file per load case.':'Všechny zatěžovací stavy najednou, bez součinitelů – jen přehled. EduBeam pracuje vždy s jedním zatěžovacím stavem, export proto vytvoří soubor pro každý stav zvlášť.',
+'Start here':'Začněte zde','📋 Copy AI prompt':'📋 Kopírovat AI prompt','Import JSON…':'Načíst JSON…','Load example':'Načíst příklad',
+'Copy the instructions that make any AI produce the right JSON from a sketch':'Zkopíruje pokyny, podle kterých AI vytvoří z náčrtu správný JSON','Paste JSON from your AI chat or open a file':'Vložte JSON z AI chatu nebo otevřete soubor','Load the built-in portal frame example':'Načte vestavěný příklad rámu',
+'Export to EduBeam':'Export do EduBeam','EduBeam loads:':'Zatížení v EduBeam:','all':'vše','trapezoidal → uniform (mean value)':'lichoběžníková → rovnoměrná (průměr)','geometry only (no loads)':'jen geometrie (bez zatížení)',
+'More exports and saving':'Další exporty a uložení','💾 Save HTML with filled values':'💾 Uložit HTML s vyplněnými hodnotami',
+'Download a copy of this page with the current model built in – open it later and the model is there':'Stáhne kopii této stránky s vloženým modelem – po otevření je model zpět',
+'Labels':'Popisky','Dimensions':'Kóty','Load values':'Hodnoty zatížení','Grid':'Mřížka','Results: off':'Výsledky: vypnuto','Deformed shape':'Deformace','Bending moment M':'Ohybový moment M','Shear force V':'Posouvající síla V','Normal force N':'Normálová síla N',
+'Fit':'Celý model','Zoom to fit':'Přizpůsobit zobrazení','drag = pan · wheel = zoom · click = edit · units: m, kN, kNm':'tažení = posun · kolečko = zoom · klik = úprava · jednotky: m, kN, kNm',
+'Nodes':'Uzly','Beams':'Pruty','Supports':'Podpory','Nodal loads':'Uzlová zatížení','Beam loads':'Zatížení prutů','Materials':'Materiály','Sections':'Průřezy',
+'Points of the structure. x to the right, z upward, in metres. Click a row to find the node in the drawing.':'Body konstrukce. x doprava, z nahoru, v metrech. Kliknutím na řádek uzel najdete ve výkresu.',
+'Each beam joins two nodes. Tick a hinge where the beam end cannot carry a bending moment (small circle in the drawing). g₀ = ρ·g·A is added only where a load case has “Self-weight” ticked.':'Každý prut spojuje dva uzly. Kloub zaškrtněte tam, kde konec prutu nepřenáší ohybový moment (kroužek ve výkresu). g₀ = ρ·g·A se přidá jen u zatěžovacího stavu se zaškrtnutou „Vlastní tíhou“.',
+'Which movements are prevented at a node: ux horizontal, uz vertical, ry rotation. Pinned = ux + uz, fixed = all three.':'Které pohyby jsou v uzlu zabráněny: ux vodorovný, uz svislý, ry pootočení. Kloub = ux + uz, vetknutí = všechny tři.',
+'Groups of loads that act together (permanent, snow, wind…). Each has its own colour in the drawing.':'Skupiny zatížení, která působí společně (stálé, sníh, vítr…). Každá má ve výkresu svou barvu.',
+'Forces and moments acting directly at a node. Downward force = negative Fz.':'Síly a momenty působící přímo v uzlu. Síla dolů = záporné Fz.',
+'Loads acting on a beam. Each row shows its values with their names and units. Downward = negative qz / Fz. Unit “kN/m² × e”: enter the load per square metre, as given in the task.':'Zatížení působící na prut. Každý řádek ukazuje hodnoty s názvy a jednotkami. Dolů = záporné qz / Fz. Jednotka „kN/m² × e“: zadejte zatížení na metr čtvereční, jak je v zadání.',
+'Factor for each load case. The drawing and the EduBeam file use the loads multiplied by these factors.':'Součinitel pro každý zatěžovací stav. Výkres i soubor EduBeam používají zatížení vynásobená těmito součiniteli.',
+'E = E0,mean in MPa (C24: 11 000, GL24h: 11 500), ρ = mean density for self-weight (420 kg/m³). The service class sets k_def for the final (creep) deflection.':'E = E0,mean v MPa (C24: 11 000, GL24h: 11 500), ρ = průměrná hustota pro vlastní tíhu (420 kg/m³). Třída provozu určuje k_def pro konečný průhyb (dotvarování).',
+'Pick a timber grade and b × h below – A and Iy are calculated. Assign sections to beams in the Beams tab or by clicking a beam. “Other”: enter A [m²] and Iy [m⁴] yourself.':'Vyberte třídu dřeva a b × h – A a Iy se dopočítají. Průřez přiřadíte prutu v záložce Pruty nebo kliknutím na prut. „Jiný“: A [m²] a Iy [m⁴] zadejte sami.',
+'Name':'Název','Support':'Podpora','Start n1':'Začátek n1','End n2':'Konec n2','Material':'Materiál','Section':'Průřez','Hinge @n1':'Kloub @n1','Hinge @n2':'Kloub @n2','Self-weight g₀':'Vlastní tíha g₀',
+'ux fixed':'ux pevně','uz fixed':'uz pevně','ry fixed':'ry pevně','Type':'Typ','Loads':'Zatížení','Self-weight':'Vlastní tíha','Load case':'Zatěžovací stav','Node':'Uzel','Beam':'Prut','Axes':'Osy','Unit':'Jednotka','Values':'Hodnoty','Service class':'Třída provozu',
+'pinned (ux, uz)':'kloubová (ux, uz)','fixed (ux, uz, ry)':'vetknutí (ux, uz, ry)','roller, x free (uz)':'posuvná, x volné (uz)','roller, z free (ux)':'posuvná, z volné (ux)','guided, x free (uz, ry)':'posuvné vetknutí, x volné (uz, ry)','guided, z free (ux, ry)':'posuvné vetknutí, z volné (ux, ry)','rotation fixed (ry)':'zabráněno pootočení (ry)','free (no restraint)':'volný (bez vazby)','added':'přidána',
+'uniform':'rovnoměrné','trapezoidal':'lichoběžníkové','point':'osamělé','global':'globální','local':'lokální','horiz. projection':'vodor. průmět','global axes':'globální osy','local axes':'lokální osy','global, per horizontal projection (snow)':'globální, na vodorovný průmět (sníh)',
+'permanent':'stálé','imposed':'užitné','snow':'sníh','wind':'vítr','temperature':'teplota','accidental':'mimořádné','seismic':'seizmické','other':'jiné',
+'ULS':'MSÚ','SLS (instantaneous)':'MSP (okamžitý)','SLS final (creep, k_def)':'MSP konečný (dotvarování, k_def)','ACC':'mimořádná',
+'1 – heated indoors':'1 – vytápěný interiér','2 – covered outdoors':'2 – krytý exteriér','3 – exposed outdoors':'3 – nekrytý exteriér',
+'other (enter A, Iy)':'jiný (zadejte A, Iy)','+ Add section':'+ Přidat průřez','Add timber grade:':'Přidat třídu dřeva:','Typical timber sections; A and Iy are calculated from b × h':'Typické dřevěné průřezy; A a Iy se spočítají z b × h',
+'+ Add node':'+ Přidat uzel','+ Add beam':'+ Přidat prut','+ Add support':'+ Přidat podporu','+ Add load case':'+ Přidat zatěžovací stav','+ Add nodal load':'+ Přidat uzlové zatížení','+ Add beam load':'+ Přidat zatížení prutu','+ Add point load':'+ Přidat osamělé břemeno','+ Add combination':'+ Přidat kombinaci','+ Add other material':'+ Přidat jiný materiál','+ Add other section':'+ Přidat jiný průřez','No entries yet.':'Zatím žádné položky.',
+'Self-weight of a beam = ρ · g · A, with ρ from Materials and A from Sections. g =':'Vlastní tíha prutu = ρ · g · A, ρ je z Materiálů a A z Průřezů. g =','m/s². Tick “Self-weight” in the permanent load case.':'m/s². Zaškrtněte „Vlastní tíha“ u stálého zatěžovacího stavu.',
+'Spacing of frames (rafters) e =':'Vzdálenost vazeb (krokví) e =','m. Loads in kN/m² or kg/m² are multiplied by e (and kg by g) to get kN/m on the beam.':'m. Zatížení v kN/m² nebo kg/m² se vynásobí e (a kg ještě g) – vznikne kN/m na prutu.',
+'Add the self-weight ρ·g·A of every beam to this load case':'Přidá do tohoto zatěžovacího stavu vlastní tíhu ρ·g·A všech prutů',
+'Apply JSON edits':'Použít úpravy JSON','Copy':'Kopírovat','Live view of the EduBeam+ JSON – it follows every edit made in the viewer and tables.':'Živý náhled EduBeam+ JSON – sleduje každou úpravu ve výkresu i tabulkách.',
+'Model':'Model','Description':'Popis','Model check':'Kontrola modelu','No problems found.':'Žádné problémy.',
+'Add self-weight of all beams (ρ·g·A)':'Přidat vlastní tíhu všech prutů (ρ·g·A)','+ Nodal load':'+ Uzlové zatížení','+ Beam load':'+ Zatížení prutu','+ Point load on beam':'+ Osamělé břemeno na prutu',
+'u_fin = u_inst + u_creep. u_inst uses the factors on the left (characteristic combination), u_creep the quasi-permanent factors ψ₂ (permanent = 1) with E/k_def of each material (k_def in the Materials tab). For one k_def this is u_creep = k_def · u_qp, as in EN 1995-1-1 (2004: eq. 2.2–2.5). Internal forces shown = characteristic combination.':'u_fin = u_inst + u_creep. u_inst používá součinitele vlevo (charakteristická kombinace), u_creep kvazistálé součinitele ψ₂ (stálé = 1) s E/k_def každého materiálu (k_def v záložce Materiály). Pro jedno k_def je u_creep = k_def · u_qp jako v EN 1995-1-1 (2004: rov. 2.2–2.5). Zobrazené vnitřní síly = charakteristická kombinace.',
+'Analysis (linear static)':'Výpočet (lineární statika)','Reactions':'Reakce','Internal forces':'Vnitřní síly','Deflections':'Průhyby','Deflections – SLS final':'Průhyby – MSP konečný','Analysis failed.':'Výpočet selhal.',
+'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.':'Vyberte výsledek v nabídce nad výkresem (deformace, M, V nebo N) – spustí se lineární statický výpočet zobrazeného zatěžovacího stavu nebo kombinace.',
+'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.':'Pruty s osovou deformací, bez smykové deformace. M > 0 = tah na straně lokální −z (dole u prutu kresleného zleva doprava), N > 0 = tah. Výuková pomůcka – důležité výsledky ověřte v EduBeam nebo jiném programu MKP.',
+'u = total displacement. w = deflection relative to the line joining the beam ends (local z, + = along local z), for span checks of beams between supports. For cantilevers use the displacement of the free end.':'u = celkový posun. w = průhyb vůči spojnici konců prutu (lokální z, + = ve směru lokální z), pro posouzení pole mezi podporami. U konzol použijte posun volného konce.',
+'Symbols':'Značky','▲ triangle = pinned support · ▬ thick line with hatching = fixed support · ○ small circle on a beam end = hinge (no moment) · coloured arrows = loads, one colour per load case · dashed purple line = deformed shape (magnified).':'▲ trojúhelník = kloubová podpora · ▬ silná čára se šrafami = vetknutí · ○ kroužek na konci prutu = kloub (bez momentu) · barevné šipky = zatížení, jedna barva na zatěžovací stav · fialová čárkovaná čára = deformace (zvětšená).',
+'Mouse: drag = pan, wheel = zoom, click = edit. Keys: Esc = deselect · Del = delete · Ctrl+Z = undo.':'Myš: tažení = posun, kolečko = zoom, klik = úprava. Klávesy: Esc = zrušit výběr · Del = smazat · Ctrl+Z = zpět.',
+'Import notes (what the AI was unsure about)':'Poznámky k importu (v čem si AI nebyla jistá)','Dismiss':'Skrýt',
+'Geometry':'Geometrie','z [m] (up)':'z [m] (nahoru)','Free':'Volný','Pinned':'Kloub','Roller ↔':'Posuvná ↔','Roller ↕':'Posuvná ↕','Fixed':'Vetknutí',
+'Nodal loads (all load cases)':'Uzlová zatížení (všechny ZS)','No loads at this node.':'V uzlu není žádné zatížení.','Connected beams':'Připojené pruty','Delete':'Smazat','Close':'Zavřít','Delete (Del)':'Smazat (Del)','Close (Esc)':'Zavřít (Esc)',
+'Hinges (moment releases)':'Klouby (uvolnění momentu)','Timber section for this beam':'Dřevěný průřez tohoto prutu','Other beams with the same section: change it in the Beams tab.':'Ostatní pruty se stejným průřezem změníte v záložce Pruty.',
+'Material & cross-section':'Materiál a průřez','Beam loads (all load cases)':'Zatížení prutu (všechny ZS)','No loads on this beam.':'Na prutu není žádné zatížení.',
+'Nodal load':'Uzlové zatížení','Point load on beam':'Osamělé břemeno na prutu','Beam load':'Zatížení prutu',
+'A point load acts at distance a from the start node n1, measured along the beam axis (0 ≤ a ≤ L).':'Osamělé břemeno působí ve vzdálenosti a od počátečního uzlu n1, měřeno podél osy prutu (0 ≤ a ≤ L).',
+'Beam loads always act on the full beam length (per metre of beam).':'Spojité zatížení působí vždy po celé délce prutu (na metr prutu).',
+'Signs: Fx/qx > 0 → right, Fz/qz > 0 ↑ up (gravity is negative), My > 0 ↺ counter-clockwise. Local axes: x along n1→n2, z = x rotated 90° ↺. “Horizontal projection”: global axes, value per metre of plan length (snow on a sloping roof).':'Znaménka: Fx/qx > 0 → doprava, Fz/qz > 0 ↑ nahoru (tíha je záporná), My > 0 ↺ proti směru hodinových ručiček. Lokální osy: x od n1 k n2, z = x pootočené o 90° ↺. „Vodorovný průmět“: globální osy, hodnota na metr půdorysné délky (sníh na šikmé střeše).',
+'Import model':'Načíst model','Open file…':'Otevřít soubor…','Insert example':'Vložit příklad','Copy AI System Prompt':'Kopírovat AI prompt','Cancel':'Zrušit','Load model':'Načíst model',
+'Paste the JSON your LLM produced from the sketch (EduBeam+ JSON), or a native EduBeam file. Markdown code fences and surrounding chat text are stripped automatically.':'Vložte JSON, který AI vytvořila z náčrtu (EduBeam+ JSON), nebo soubor EduBeam. Bloky kódu a okolní text chatu se odstraní automaticky.',
+'Show the AI system prompt (paste it into ChatGPT / Claude / Gemini together with a photo of your sketch)':'Zobrazit AI prompt (vložte ho do ChatGPT / Claude / Gemini spolu s fotkou náčrtu)',
+'Example loaded.':'Příklad načten.','HTML saved with the current model built in.':'HTML uloženo i s aktuálním modelem.','JSON applied.':'JSON použit.','Model JSON copied.':'JSON modelu zkopírován.',
+'AI system prompt copied – paste it into your LLM together with the sketch image.':'AI prompt zkopírován – vložte ho do AI chatu spolu s obrázkem náčrtu.',
+'Geometry only – no loads included.':'Jen geometrie – bez zatížení.','Add at least two nodes first.':'Nejdříve přidejte aspoň dva uzly.','Enter b and h first.':'Nejdříve zadejte b a h.','At least one load case is required.':'Je potřeba aspoň jeden zatěžovací stav.',
+'Some beam loads are given per m², but the spacing of frames e is not set (Beam loads tab) – e = 1 m is used.':'Některá zatížení jsou zadána na m², ale vzdálenost vazeb e není zadána (záložka Zatížení prutů) – použije se e = 1 m.',
+'For “other”, edit A and Iy below or in the Sections tab.':'U „jiného“ upravte A a Iy níže nebo v záložce Průřezy.',
+'(vertical, per metre of beam; switch it in the Load cases tab)':'(svisle, na metr prutu; zapíná se v záložce Zatěžovací stavy)',
+'Delete load case and its loads':'Smazat zatěžovací stav i jeho zatížení',
+'Line load along x':'Spojité zatížení ve směru x',
+'Line load along z (↑ up, gravity negative)':'Spojité zatížení ve směru z (↑ nahoru, tíha záporně)',
+'Linear static analysis of the load case / combination shown':'Lineární statický výpočet zobrazeného zatěžovacího stavu / kombinace',
+'Set A = b·h and Iy = b·h³/12 from b and h':'Nastaví A = b·h a Iy = b·h³/12 z b a h',
+'Sets the grade (material) and the b × h section of this beam':'Nastaví třídu (materiál) a průřez b × h tohoto prutu',
+'ψ₂ – quasi-permanent factor for the creep part (permanent = 1)':'ψ₂ – kvazistálý součinitel pro dotvarování (stálé = 1)',
+'Factor for u_inst (characteristic combination)':'Součinitel pro u_inst (charakteristická kombinace)',
+'qx at the start node n1':'qx v počátečním uzlu n1',
+'qz at the start node n1':'qz v počátečním uzlu n1',
+'qx at the end node n2':'qx v koncovém uzlu n2',
+'qz at the end node n2':'qz v koncovém uzlu n2',
+'Force along x (global: → right; local: along the beam)':'Síla ve směru x (globálně → doprava; lokálně podél prutu)',
+'Force along z (global: ↑ up, gravity negative)':'Síla ve směru z (globálně ↑ nahoru, tíha záporně)',
+'Moment, counter-clockwise positive':'Moment, kladný proti směru hodinových ručiček',
+'Distance from the start node n1, measured along the beam':'Vzdálenost od počátečního uzlu n1 měřená podél prutu',
+'Distance between neighbouring frames / rafters – multiplies loads given per m²':'Vzdálenost sousedních vazeb / krokví – násobí zatížení zadaná na m²',
+'Gravitational acceleration':'Tíhové zrychlení',
+'One EduBeam file per combination, downloaded one after another (your browser may ask to allow several downloads)':'Soubor EduBeam pro každou kombinaci, stahují se postupně (prohlížeč se může zeptat na povolení více stahování)'};
+const I18P=[
+[/^Section: (.*)$/,'Průřez: $1'],[/^Material: (.*)$/,'Materiál: $1'],[/^Support: (.*)$/,(m,a)=>'Podpora: '+(trLine(a)||a)],[/^Hinges: start \((\S+)\)$/,'Klouby: začátek ($1)'],[/^Hinges: end \((\S+)\)$/,'Klouby: konec ($1)'],
+[/^(uniform|trapezoidal|point), (.*)$/,(m,a,b)=>(trLine(a)||a)+', '+(trLine(b)||b)],[/^global axes, per metre of horizontal projection$/,'globální osy, na metr vodorovného průmětu'],
+[/^Combination: every load is already multiplied by its factor \((.*)\)\. The EduBeam file contains exactly these loads\.$/,'Kombinace: každé zatížení je už vynásobené svým součinitelem ($1). Soubor EduBeam obsahuje přesně tato zatížení.'],
+[/^⬇ EduBeam file: (.+)$/,'⬇ Soubor EduBeam: $1'],[/^⬇ All (\d+) combinations$/,'⬇ Všechny kombinace ($1)'],[/^⬇ One EduBeam file per load case \((\d+)\)$/,'⬇ Soubor EduBeam pro každý ZS ($1)'],
+[/^(.*) \+ self-weight$/,'$1 + vlastní tíha'],[/^\(drawn ×(\S+) larger\)$/,'(zvětšeno ×$1)'],[/^(.*) \(plan\)$/,'$1 (půdorys)'],[/^see table$/,'viz tabulka'],
+[/^(\d+) nodes$/,'$1 uzlů'],[/^(\d+) beams$/,'$1 prutů'],[/^(\d+) supports$/,'$1 podpor'],[/^(\d+) load cases$/,'$1 zatěžovacích stavů'],[/^(\d+) combinations$/,'$1 kombinací'],[/^(\d+) loads$/,'$1 zatížení'],
+[/^Node (\S+) is not connected to any beam\.$/,'Uzel $1 není připojen k žádnému prutu.'],
+[/^Node (\S+): all connected beam ends are hinged – the nodal rotation is unrestrained \(singular in most solvers\)\. Remove one hinge\.$/,'Uzel $1: všechny připojené konce prutů mají kloub – pootočení uzlu není nijak zachyceno. Jeden kloub odstraňte.'],
+[/^Only (\d+) support degree\(s\) of freedom are restrained – the structure is a mechanism\.$/,'Podepřeny jsou jen $1 stupně volnosti – konstrukce je mechanismus.'],
+[/^(\S+) adds self-weight, but material (\S+) has density ρ = 0\.$/,'$1 přidává vlastní tíhu, ale materiál $2 má hustotu ρ = 0.'],
+[/^Beam (\S+) has zero length\.$/,'Prut $1 má nulovou délku.'],
+[/^Combination (\S+)$/,'Kombinace $1'],[/^Load case (\S+)$/,'Zatěžovací stav $1'],
+[/^Analysis \(linear static\) – combination (\S+)$/,'Výpočet (lineární statika) – kombinace $1'],[/^Analysis \(linear static\) – load case (\S+)$/,'Výpočet (lineární statika) – zatěžovací stav $1'],
+[/^Analysis \(linear static\) – all load cases summed \(factor 1 each\)$/,'Výpočet (lineární statika) – součet všech ZS (součinitel 1)'],
+[/^Max\. displacement u_inst (\S+) mm, u_fin (\S+) mm \(beam (\S+)\)\.$/,'Max. posun u_inst $1 mm, u_fin $2 mm (prut $3).'],[/^Max\. displacement (\S+) mm \(beam (\S+)\)\.$/,'Max. posun $1 mm (prut $2).'],
+[/^AI note: ([\s\S]*)$/,'Poznámka AI: $1'],
+[/^Node (\S+)$/,'Uzel $1'],[/^Support at node (\S+)$/,'Podpora v uzlu $1'],[/^Beam (\S+)$/,'Prut $1'],[/^\+ Add load in (\S+)$/,'+ Přidat zatížení do $1'],[/^\+ Add point load in (\S+)$/,'+ Přidat osamělé břemeno do $1'],
+[/^L = (\S+) m · angle = (.*)$/,'L = $1 m · úhel = $2'],[/^at (\S+) \(start\)$/,'v $1 (začátek)'],[/^at (\S+) \(end\)$/,'v $1 (konec)'],[/^Use for (\S+)$/,'Použít pro $1'],
+[/^Section (\S+) is shared by (\d+) beams – edits apply to all of them\.$/,'Průřez $1 používá $2 prutů – úpravy platí pro všechny.'],
+[/^a \[m\] from (\S+)$/,'a [m] od $1'],[/^Position a is measured along the beam from (\S+): 0 ≤ a ≤ L = (\S+) m\.$/,'Poloha a se měří podél prutu od $1: 0 ≤ a ≤ L = $2 m.'],
+[/^Beam load on (\S+) — (.*)$/,'Zatížení prutu $1 — $2'],[/^Self-weight of (\S+) — (.*)$/,'Vlastní tíha prutu $1 — $2'],[/^Point load on (\S+) — (.*)$/,'Osamělé břemeno na $1 — $2'],[/^Nodal load at (\S+) — (.*)$/,'Uzlové zatížení v $1 — $2'],
+[/^Support at (\S+)$/,'Podpora v $1'],[/^Beam (\S+): (\S+) → (\S+)$/,'Prut $1: $2 → $3'],[/^Hinges: none$/,'Klouby: žádné'],[/^Hinges: both ends$/,'Klouby: oba konce'],
+[/^Factor × (\S+) in (\S+) \(drawn values are factored\)$/,'Součinitel × $1 v $2 (kreslené hodnoty jsou vynásobené)'],
+[/^EduBeam file written \(pre-multiplied combination (\S+)\)\.$/,'Soubor EduBeam uložen (kombinace $1, zatížení vynásobená součiniteli).'],[/^EduBeam file written \(load case (\S+)\)\.$/,'Soubor EduBeam uložen (zatěžovací stav $1).'],
+[/^(\d+) load entr(?:y|ies) written \(.*\)\.$/,'Zapsáno zatížení: $1.'],
+[/^(\d+) EduBeam files are being downloaded – one per combination \((.*)\)\. If only one arrives, allow multiple downloads for this page in your browser\.$/,'Stahuje se $1 souborů EduBeam – jeden pro každou kombinaci ($2). Pokud přijde jen jeden, povolte v prohlížeči více stahování pro tuto stránku.'],
+[/^(\d+) EduBeam files are being downloaded – one per load case \((.*)\)\. If only one arrives, allow multiple downloads for this page in your browser\.$/,'Stahuje se $1 souborů EduBeam – jeden pro každý zatěžovací stav ($2). Pokud přijde jen jeden, povolte v prohlížeči více stahování pro tuto stránku.'],
+[/^Model loaded: (\d+) nodes, (\d+) beams, (\d+) load cases\.$/,'Model načten: $1 uzlů, $2 prutů, $3 zatěžovacích stavů.'],
+[/^(\d+) check message\(s\), (\d+) import note\(s\) – see the Model panel\.$/,'$1 hlášení kontroly, $2 poznámek k importu – viz panel Model.'],
+[/^Export blocked: (\d+) model error\(s\)\..*$/,'Export zablokován: $1 chyb modelu – viz Kontrola modelu.'],
+[/^(\S+) is already in the list\.$/,'$1 už v seznamu je.']];
+let lang=(()=>{try{const v=localStorage.getItem('edubeamplus.lang');if(v==='cs'||v==='en')return v;}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('cs')||n.startsWith('sk')?'cs':'en';})();
+function trLine(c){if(Object.prototype.hasOwnProperty.call(I18N,c))return I18N[c];for(const[re,rep] of I18P)if(re.test(c))return c.replace(re,rep);return null;}
+function tr(str){if(lang!=='cs'||!str||!/[A-Za-z]/.test(str))return str;
+  return str.split('\n').map(line=>{const core=line.trim();if(!core)return line;let pre='',c=core;const m=c.match(/^([✖⚠✔] )([\s\S]*)$/);if(m){pre=m[1];c=m[2];}
+    const v=trLine(c);return v==null?line:line.replace(core,pre+v);}).join('\n');}
+const ORIG=new WeakMap(),TR_SKIP='script,style,textarea,#promptPre,#jsonTa,.notr';
+function trText(n){let o=ORIG.get(n);if(o===undefined){o=n.data;ORIG.set(n,o);}const v=tr(o);if(n.data!==v)n.data=v;}
+function trEl(el){let o=ORIG.get(el);if(!o){o={};for(const a of ['title','placeholder','label'])if(el.hasAttribute(a))o[a]=el.getAttribute(a);if(el.hasAttribute('data-cs'))o.html=el.innerHTML;ORIG.set(el,o);}
+  for(const a of ['title','placeholder','label'])if(o[a]!==undefined){const v=tr(o[a]);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}
+  if(o.html!==undefined){const v=lang==='cs'?el.getAttribute('data-cs'):o.html;if(el.innerHTML!==v)el.innerHTML=v;return true;}return false;}
+function trNode(root){
+  if(root.nodeType===3){const p=root.parentElement;if(p&&!p.closest(TR_SKIP))trText(root);return;}
+  if(root.nodeType!==1||root.closest(TR_SKIP))return;
+  const els=[root,...root.querySelectorAll('*')];
+  for(const el of els){if(el.closest(TR_SKIP))continue;const own=trEl(el);
+    for(const c of el.childNodes)if(c.nodeType===3&&!own)trText(c);}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)trNode(n);}).observe(document.body,{childList:true,subtree:true});
+function setLang(l){lang=l;try{localStorage.setItem('edubeamplus.lang',l);}catch(e){}document.documentElement.lang=l==='cs'?'cs':'en';
+  document.querySelectorAll('#langBtns button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));trNode(document.body);renderAll();}
+
+document.querySelectorAll('#langBtns button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 /* ================= start ================= */
 (function init(){
   let m=null;
@@ -1798,7 +1952,7 @@ window.__ebSolve=()=>{const r=getResults();if(!r||!r.ok)return r;return{R:r.R,dm
   if(!m)try{const s=localStorage.getItem(LS_KEY);if(s)m=normalize(JSON.parse(s)).model;}catch(e){m=null;}
   if(!m||!m.nodes.length)m=normalize(JSON.parse(JSON.stringify(EXAMPLE))).model;
   model=m;view=model.loadCases.length?{kind:'lc',id:model.loadCases[0].id}:{kind:'all',id:null};
-  fixState();renderAll();
+  fixState();renderAll();setLang(lang);
 })();
 })();
 </script>
