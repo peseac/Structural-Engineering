@@ -17,6 +17,11 @@ EduBeam from a hand-drawn sketch of a plane beam or frame.
    so nobody has to type combinations into EduBeam by hand.
    **⬇ All combinations** downloads one file for every combination in one click.
 
+Made for timber engineering: add **C24** or **GL24h** with one click (E0,mean, ρmean),
+pick typical **b × h** sections (A and Iy are calculated), set the **service class** (k_def),
+and tick **Self-weight** in a load case to add ρ·g·A of every beam (g is editable).
+"Other" materials and sections stay available for anything else.
+
 Snow can be entered per metre of horizontal projection (`"dir": "projected"`), as it is
 given in the standards; it is drawn as a band above the roof and converted automatically.
 
