@@ -108,6 +108,9 @@ table.grid{border-collapse:separate;border-spacing:0;width:auto;font-size:12px;m
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle}
 .add{margin:8px 0 2px}
 .empty{color:var(--mut);padding:8px 4px}
+.picker{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0 2px}.picker select{padding:3px 4px}
+#inspector .picker select{width:auto;min-width:0}
+.tabnote input.num{width:60px;font-family:var(--mono);text-align:right;border:1px solid #dde2ea;border-radius:5px;padding:2px 5px}
 .tabnote{font-size:11.5px;color:var(--mut);margin:8px 2px 0}
 .lv{display:flex;gap:10px;flex-wrap:wrap}
 .lf{display:flex;align-items:center;gap:4px}
@@ -289,7 +292,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
    "E": 11500,
    "nu": 0.3,
    "rho": 420,
-   "kdef": 0.8
+   "kdef": 0.8,
+   "sc": 2
   }
  ],
  "crossSections": [
@@ -539,6 +543,31 @@ const LC_TYPES=['permanent','imposed','snow','wind','temperature','accidental','
 const CO_TYPES=[['ULS','ULS'],['SLS','SLS (instantaneous)'],['SLS-fin','SLS final (creep, k_def)'],['ACC','ACC'],['other','other']];
 const PSI2_DEF={permanent:1,imposed:0.3,snow:0,wind:0,temperature:0,accidental:0,seismic:0,other:0};
 function setCoType(c,v){c.type=v;if(v==='SLS-fin'){c.psi2=c.psi2||{};for(const l of model.loadCases)if(c.psi2[l.id]===undefined)c.psi2[l.id]=PSI2_DEF[l.type]??0;}}
+/* timber grades (EN 338 / EN 14080): E0,mean [MPa], rho_mean [kg/m3] – used for stiffness and self-weight */
+const GRADES={C24:{E:11000,rho:420,kind:'solid timber (EN 338)'},GL24h:{E:11500,rho:420,kind:'glulam (EN 14080)'}};
+const KDEF_SC={1:0.6,2:0.8,3:2.0};   /* EN 1995-1-1 Table 3.2, solid timber and glulam */
+const SIZES={C24:{b:[40,50,60,80,100,120,140,160,180,200],h:[80,100,120,140,160,180,200,220,240,260,280,300]},
+  GL24h:{b:[80,100,120,140,160,180,200,220,240],h:[160,200,240,280,320,360,400,440,480,520,560,600,640,720,800]}};
+const sb={g:'C24',b:80,h:200};   /* last choice of the section picker */
+function ensureMat(g){let m=model.materials.find(x=>x.name===g);if(!m){const G=GRADES[g];m={id:nextId(model.materials,'M'),name:g,E:G.E,nu:0.3,rho:G.rho,sc:2,kdef:KDEF_SC[2]};model.materials.push(m);}return m.id;}
+function ensureCs(g,b,hh){const name=`${g} ${b}×${hh}`;let c=model.crossSections.find(x=>x.name===name);
+  if(!c){const B=b/1000,H=hh/1000;c={id:nextId(model.crossSections,'CS'),name,b:B,h:H,A:+(B*H).toPrecision(6),Iy:+(B*H**3/12).toPrecision(6)};model.crossSections.push(c);}return c.id;}
+function gAcc(){const g=+model.meta.g;return Number.isFinite(g)&&g>0?g:9.81;}
+function swq(b){const m=model.materials.find(x=>x.id===b.mat),c=model.crossSections.find(x=>x.id===b.cs);return m&&c?(+m.rho||0)*gAcc()*(+c.A||0)/1000:0;}   /* self-weight kN/m */
+/* all beam loads incl. generated self-weight (global, vertical, per metre of beam) of load cases with selfWeight */
+function allBeamLoads(){const out=model.beamLoads.map((l,i)=>({...l,_i:i}));
+  for(const lc of model.loadCases)if(lc.selfWeight)for(const b of model.beams){const q=swq(b);if(q>0)out.push({lc:lc.id,beam:b.id,type:'uniform',dir:'global',qx:0,qz:-q,_sw:true});}
+  return out;}
+/* picker: grade + b × h (mm) */
+function sectionPicker(btnLabel,onPick,title){
+  const gs=h('select',{class:'plain'},Object.keys(GRADES).map(g=>h('option',{value:g},g)),h('option',{value:'other'},'other (enter A, Iy)'));gs.value=sb.g;
+  const bs=h('select',{class:'plain'}),hs=h('select',{class:'plain'});
+  const fill=()=>{const S=SIZES[gs.value];bs.disabled=hs.disabled=!S;bs.innerHTML='';hs.innerHTML='';if(!S)return;
+    for(const v of S.b)bs.append(h('option',{value:v},v));for(const v of S.h)hs.append(h('option',{value:v},v));
+    bs.value=S.b.includes(sb.b)?sb.b:S.b[Math.floor(S.b.length/2)];hs.value=S.h.includes(sb.h)?sb.h:S.h[Math.floor(S.h.length/2)];};
+  gs.onchange=()=>{sb.g=gs.value;fill();};bs.onchange=()=>{sb.b=+bs.value;};hs.onchange=()=>{sb.h=+hs.value;};fill();
+  return h('div',{class:'picker',title},gs,h('span',{class:'psl'},'b'),bs,h('span',{class:'psl'},'×  h'),hs,h('span',{class:'psl'},'mm'),
+    h('button',{class:'btn small primary',onclick:()=>{sb.g=gs.value;sb.b=+bs.value;sb.h=+hs.value;commit(()=>onPick(gs.value,+bs.value,+hs.value));}},btnLabel));}
 const BL_Q_KEYS=['qx','qz','qx1','qz1','qx2','qz2'],BL_P_KEYS=['fx','fz','my','a'];
 const BL_TYPE_OPTS=[['uniform','uniform'],['trapezoidal','trapezoidal'],['point','point']];
 const EXAMPLE={
@@ -596,7 +625,7 @@ SCHEMA
   "nodes": [ { "id": "N1", "x": 0.0, "z": 0.0 } ],
   "beams": [ { "id": "B1", "n1": "N1", "n2": "N2", "mat": "M1", "cs": "CS1", "hinges": [false, false] } ],
   "supports": [ { "node": "N1", "ux": true, "uz": true, "ry": true } ],
-  "loadCases": [ { "id": "LC1", "name": "Permanent", "type": "permanent" } ],
+  "loadCases": [ { "id": "LC1", "name": "Permanent", "type": "permanent", "selfWeight": true } ],
   "nodalLoads": [ { "lc": "LC1", "node": "N2", "fx": 10.0, "fz": 0.0, "my": 0.0 } ],
   "beamLoads": [
     { "lc": "LC1", "beam": "B2", "type": "uniform", "dir": "global", "qx": 0.0, "qz": -8.5 },
@@ -616,6 +645,8 @@ MODELLING RULES
 6. Load cases: every load belongs to exactly one load case. "type" is one of: permanent, imposed, snow, wind, temperature, accidental, other. If the sketch shows no load cases, put everything into LC1 "Permanent". Self-weight is NOT added automatically - include it only if the sketch asks for it.
 7. Combinations: copy the combinations shown in the sketch. If none are shown and there are at least two load cases, create Eurocode EN 1990 combinations: one ULS (6.10) per leading variable action (1.35 for permanent, 1.5 for the leading variable action, 1.5 x psi0 for accompanying ones; psi0 = 0.7 imposed, 0.5 snow, 0.6 wind) and one SLS characteristic combination. Put the formula into "name".
 8. Material / cross-section: use what the sketch states. If nothing is given, use S235 (E 210000, nu 0.3, rho 7850) and IPE 200 (A 0.00285, Iy 1.943e-5) and say so in meta.notes. For rectangular sections b x h: A = b*h, Iy = b*h^3/12 (in m), and also give "b" and "h" (m). Optional material key "kdef" = creep factor k_def for timber (EN 1995-1-1).
+8a. Timber: grade C24 -> { "name": "C24", "E": 11000, "nu": 0.3, "rho": 420 }, grade GL24h -> { "name": "GL24h", "E": 11500, "nu": 0.3, "rho": 420 }. Name rectangular timber sections like "C24 80×200" and give b, h, A, Iy. If the cross-section is still to be designed, assume C24 80×200 and say so in meta.notes.
+8b. Self-weight: if the beams' own weight must be included (e.g. the task says the given dead load does NOT include it), set "selfWeight": true on the permanent load case. The program then adds rho * g * A of every beam itself - do NOT add it as a beam load. Optional "meta": { "g": 9.81 }.
 9. Ids: N1, N2, ... ; B1, B2, ... ; M1 ; CS1 ; LC1 ; CO1. Ids must be unique. If the sketch labels nodes (A, B, C ...), use those labels as node ids.
 10. Everything you could not read with certainty (dimensions, load values, support types) goes into meta.notes as short sentences. Never invent silent values.
 11. Before answering, check: every beam references existing nodes, material and cross-section; every load references an existing load case and node/beam; every point load on a beam has 0 <= a <= length of that beam; signs follow the conventions above; the JSON parses.`;
@@ -698,6 +729,7 @@ function normalize(r){
   const m={};
   m.meta={description:'',...(r.meta&&typeof r.meta==='object'&&!Array.isArray(r.meta)?r.meta:{})};
   m.meta.description=str(m.meta.description);
+  if(m.meta.g!==undefined)m.meta.g=num(m.meta.g,9.81);
   m.meta.units={length:'m',force:'kN',stress:'MPa',...(m.meta.units&&typeof m.meta.units==='object'?m.meta.units:{})};
   m.materials=arr('materials').map((o,i)=>({...o,id:str(o.id)||'M'+(i+1),name:str(o.name),E:num(o.E,210000),nu:num(o.nu,0.3),rho:num(o.rho,7850)}));
   if(!m.materials.length){m.materials.push({id:'M1',name:'S235',E:210000,nu:0.3,rho:7850});notes.push('No material given – default S235 added.');}
@@ -711,7 +743,7 @@ function normalize(r){
   for(const o of arr('supports')){const node=str(o.node);if(!node)continue;const s={...o,node,ux:bool(o.ux),uz:bool(o.uz),ry:bool(o.ry)};if(!s.ux&&!s.uz&&!s.ry)continue;
     if(seen.has(node)){const p=seen.get(node);p.ux=p.ux||s.ux;p.uz=p.uz||s.uz;p.ry=p.ry||s.ry;notes.push(`Duplicate support entries at node ${node} were merged.`);}else seen.set(node,s);}
   m.supports=[...seen.values()];
-  m.loadCases=arr('loadCases').map((o,i)=>({...o,id:str(o.id)||'LC'+(i+1),name:str(o.name),type:str(o.type)||'other'}));
+  m.loadCases=arr('loadCases').map((o,i)=>{const l={...o,id:str(o.id)||'LC'+(i+1),name:str(o.name),type:str(o.type)||'other'};if(o.selfWeight!==undefined)l.selfWeight=bool(o.selfWeight);return l;});
   m.nodalLoads=arr('nodalLoads').map(o=>({...o,lc:str(o.lc),node:str(o.node),fx:num(o.fx),fz:num(o.fz),my:num(o.my)}));
   m.beamLoads=arr('beamLoads').map(o=>{
     const point=/point|conc/i.test(str(o.type))||(!o.type&&!BL_Q_KEYS.some(k=>o[k]!==undefined)&&(o.fx!==undefined||o.fz!==undefined||o.my!==undefined));
@@ -787,6 +819,7 @@ function validate(){
       else if(a&&c){const L=Math.hypot(c.x-a.x,c.z-a.z);
         if(l.a<-1e-6||l.a>L+1e-6)E(`Beam load #${i+1}: point load position a = ${fmt(l.a,6)} m lies outside beam ${l.beam} (allowed: 0 … L = ${fmt(L,6)} m, measured from ${b.n1}).`,'beamLoad:'+i);}}});
   for(const c of model.combinations)for(const k of Object.keys(c.factors))if(!lIds.has(k))Wn(`Combination ${c.id} references unknown load case "${k}" (ignored).`);
+  for(const l of model.loadCases)if(l.selfWeight)for(const b of model.beams){const m=model.materials.find(x=>x.id===b.mat);if(m&&!(+m.rho>0))Wn(`${l.id} adds self-weight, but material ${m.id} has density ρ = 0.`);}
   if(model.nodes.length&&dof<3)Wn(`Only ${dof} support degree(s) of freedom are restrained – the structure is a mechanism.`);
   for(const n of model.nodes){
     if(!deg[n.id])Wn(`Node ${n.id} is not connected to any beam.`,'node:'+n.id);
@@ -810,7 +843,7 @@ function solveFrame(fac,stiff){
     const i1=3*nIdx[b.n1],i2=3*nIdx[b.n2],r1=b.hinges[0]?nd++:i1+2,r2=b.hinges[1]?nd++:i2+2;
     const e={b,L,c:dx/L,s:dz/L,EA,EI,dofs:[i1,i1+1,r1,i2,i2+1,r2],q:[0,0,0,0],pts:[]};els.push(e);elBy[b.id]=e;}
   /* beam loads → local axes (global loads are per metre of beam length) */
-  for(const l of model.beamLoads){const f=fac[l.lc];if(!f)continue;const e=elBy[l.beam];if(!e)continue;
+  for(const l of allBeamLoads()){const f=fac[l.lc];if(!f)continue;const e=elBy[l.beam];if(!e)continue;
     const pf=l.dir==='projected'&&l.type!=='point'?Math.abs(e.c):1;   /* per metre of horizontal projection -> per metre of beam */
     const loc=(qx,qz)=>l.dir==='local'?[qx,qz]:[(e.c*qx+e.s*qz)*pf,(-e.s*qx+e.c*qz)*pf];
     if(l.type==='point'){const p=loc((+l.fx||0)*f,(+l.fz||0)*f);e.pts.push({a:Math.min(e.L,Math.max(0,+l.a||0)),fx:p[0],fz:p[1],my:(+l.my||0)*f});}
@@ -1006,7 +1039,7 @@ function renderViewBar(){
   $('#viewWhat').textContent=what;$('#viewTitle').textContent=ttl;
   const lg=$('#legend');lg.innerHTML='';
   model.loadCases.forEach(l=>{const on=fac[l.id]!==undefined;
-    lg.append(h('div',{class:'it'+(on?'':' off'),title:'Show only '+l.id,onclick:()=>setView('lc',l.id)},h('span',{class:'dot',style:'background:'+lcColor(l.id)}),h('span',{},`${l.id} ${l.name}`),view.kind==='co'&&on?h('span',{class:'f'},'× '+fmt(fac[l.id])):null));});
+    lg.append(h('div',{class:'it'+(on?'':' off'),title:'Show only '+l.id,onclick:()=>setView('lc',l.id)},h('span',{class:'dot',style:'background:'+lcColor(l.id)}),h('span',{},`${l.id} ${l.name}`+(l.selfWeight?' + self-weight':'')),view.kind==='co'&&on?h('span',{class:'f'},'× '+fmt(fac[l.id])):null));});
 }
 function renderExports(){
   const box=$('#exports'),more=$('#exportsMore');box.innerHTML='';more.innerHTML='';
@@ -1073,18 +1106,21 @@ function renderSVG(){
   /* beam loads (distributed; point loads on beams are drawn further below, after the beams) */
   const vlabel=(x,y,u,t)=>{const lx=x-u.x*6,ly=y-u.y*6,an=u.x>.5?'end':u.x<-.5?'start':'middle',dy=Math.abs(u.x)>.5?4:(u.y>0?-2:11);return text(lx,ly+dy,t,null,an);};
   const BL=[],PJ=[];let qmax=0;
-  model.beamLoads.forEach((bl,i)=>{if(bl.type==='point')return;const f=fac[bl.lc];if(!f)return;const b=bm[bl.beam];if(!b)return;const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return;
+  allBeamLoads().forEach(bl=>{const i=bl._sw?'sw':bl._i;if(bl.type==='point')return;const f=fac[bl.lc];if(!f)return;const b=bm[bl.beam];if(!b)return;const a=nm[b.n1],c=nm[b.n2];if(!a||!c)return;
     const p1={x:X(a.x),y:Y(a.z)},p2={x:X(c.x),y:Y(c.z)},Lp=Math.hypot(p2.x-p1.x,p2.y-p1.y),Lw=Math.hypot(c.x-a.x,c.z-a.z);if(Lp<1||Lw<1e-9)return;
     const t={x:(c.x-a.x)/Lw,z:(c.z-a.z)/Lw},q=blVals(bl);
     const cv=(qx,qz)=>bl.dir==='local'?{x:(qx*t.x-qz*t.z)*f,y:-(qx*t.z+qz*t.x)*f}:{x:qx*f,y:-qz*f};
     const s1=cv(q.qx1,q.qz1),s2=cv(q.qx2,q.qz2),m1=Math.hypot(s1.x,s1.y),m2=Math.hypot(s2.x,s2.y),m=Math.max(m1,m2);if(m<1e-12)return;
     if(bl.dir==='projected'&&Math.abs(q.qz1)+Math.abs(q.qz2)>1e-12){qmax=Math.max(qmax,Math.abs(q.qz1*f),Math.abs(q.qz2*f));PJ.push({bl,i,f,q,a,c});return;}
     qmax=Math.max(qmax,m);BL.push({bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts:{x:(p2.x-p1.x)/Lp,y:(p2.y-p1.y)/Lp}});});
-  const stack={};let blTop=Infinity;
+  const stack={};let blTop=Infinity;BL.sort((u,v)=>(v.bl._sw?1:0)-(u.bl._sw?1:0));
   for(const d of BL){const{bl,i,f,q,p1,p2,Lp,s1,s2,m1,m2,m,ts}=d,k=Math.max(36/qmax,13/m);
     const dom=m1>=m2?s1:s2,u={x:dom.x/m,y:dom.y/m},cr=ts.x*u.y-ts.y*u.x,trap=bl.type==='trapezoidal';
-    const tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local axes':bl.dir==='projected'?'global axes, per metre of horizontal projection':'global axes'}\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
-    o.push(`<g class="ld${sk==='beamLoad:'+i?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="beamLoad:${i}" data-tip="${tipAttr(tip)}">`);
+    let tip=`Beam load on ${bl.beam} — ${lcName(bl.lc)}\n${bl.type}, ${bl.dir==='local'?'local axes':bl.dir==='projected'?'global axes, per metre of horizontal projection':'global axes'}\n`+(trap?`qx: ${fmt(q.qx1)} → ${fmt(q.qx2)} kN/m\nqz: ${fmt(q.qz1)} → ${fmt(q.qz2)} kN/m`:`qx = ${fmt(q.qx1)} kN/m, qz = ${fmt(q.qz1)} kN/m`)+facNote(f);
+    if(bl._sw){const b=bm[bl.beam],mt=model.materials.find(x=>x.id===b.mat),cs=model.crossSections.find(x=>x.id===b.cs);
+      tip=`Self-weight of ${bl.beam} — ${lcName(bl.lc)}\ng0 = ρ·g·A = ${fmt(+mt.rho)} kg/m³ · ${fmt(gAcc())} m/s² · ${fmt(+cs.A,6)} m² = ${fmt(-bl.qz,4)} kN/m\n(vertical, per metre of beam; switch it in the Load cases tab)`+facNote(f);}
+    const dk=bl._sw?'lc:'+bl.lc:'beamLoad:'+i;
+    o.push(`<g class="ld${sk===dk?' sel':''}" style="--c:${esc(lcColor(bl.lc))}" data-sel="${esc(dk)}" data-tip="${tipAttr(tip)}">`);
     const uniform=Math.abs(m1-m2)<1e-9*m;
     if(Math.abs(cr)<0.2){ /* (nearly) axial load: arrows along the member */
       let nn={x:-ts.y,y:ts.x};if(nn.y>1e-6||(Math.abs(nn.y)<=1e-6&&nn.x>0))nn={x:-nn.x,y:-nn.y};
@@ -1093,7 +1129,7 @@ function renderSVG(){
       o.push(line(a1.x,a1.y,a2.x,a2.y,'hit')+line(a1.x,a1.y,a2.x,a2.y));
       const n=Math.max(2,Math.min(24,Math.round(Lp/38)));
       for(let j=0;j<n;j++){const r=(j+.5)/n,cx=a1.x+(a2.x-a1.x)*r,cy=a1.y+(a2.y-a1.y)*r;o.push(head(cx+ts.x*sg*5,cy+ts.y*sg*5,ts.x*sg,ts.y*sg,9));}
-      if(opts.values)o.push(text((a1.x+a2.x)/2+nn.x*9,(a1.y+a2.y)/2+nn.y*9+4,uniform?fmt(m1,2)+' kN/m':`${fmt(m1,2)} → ${fmt(m2,2)} kN/m`,null,nn.x<-.5?'end':'middle'));
+      if(opts.values&&!bl._sw)o.push(text((a1.x+a2.x)/2+nn.x*9,(a1.y+a2.y)/2+nn.y*9+4,uniform?fmt(m1,2)+' kN/m':`${fmt(m1,2)} → ${fmt(m2,2)} kN/m`,null,nn.x<-.5?'end':'middle'));
     }else{
       const key=bl.beam+(cr>0?'|+':'|-'),off=stack[key]||0;stack[key]=off+m*k+4;
       const b1={x:p1.x-u.x*off,y:p1.y-u.y*off},b2={x:p2.x-u.x*off,y:p2.y-u.y*off};
@@ -1103,7 +1139,7 @@ function renderSVG(){
       const n=Math.max(2,Math.min(40,Math.round(Lp/24)));
       for(let j=0;j<=n;j++){const r=j/n,bx=b1.x+(b2.x-b1.x)*r,by=b1.y+(b2.y-b1.y)*r,tx=t1.x+(t2.x-t1.x)*r,ty=t1.y+(t2.y-t1.y)*r,l=Math.hypot(bx-tx,by-ty);if(l<6)continue;
         const dx=(bx-tx)/l,dy=(by-ty)/l;o.push(line(tx,ty,bx-dx*5,by-dy*5)+head(bx,by,dx,dy,6));}
-      if(opts.values){if(uniform)o.push(vlabel((t1.x+t2.x)/2,(t1.y+t2.y)/2,u,fmt(m1,2)+' kN/m'));
+      if(opts.values&&!bl._sw){if(uniform)o.push(vlabel((t1.x+t2.x)/2,(t1.y+t2.y)/2,u,fmt(m1,2)+' kN/m'));
         else{o.push(vlabel(t1.x,t1.y,u,fmt(m1,2)));o.push(vlabel(t2.x,t2.y,u,fmt(m2,2)+' kN/m'));}}
     }
     o.push('</g>');}
@@ -1275,14 +1311,14 @@ const lcStyle=id=>`border-left:4px solid ${lcColor(id)}`;
 const TABS=[['nodes','Nodes'],['beams','Beams'],['supports','Supports'],['loadCases','Load cases'],['nodalLoads','Nodal loads'],['beamLoads','Beam loads'],['combinations','Combinations'],['materials','Materials'],['crossSections','Sections'],['json','JSON']];
 const TABNOTE={
   nodes:'Points of the structure. x to the right, z upward, in metres. Click a row to find the node in the drawing.',
-  beams:'Each beam joins two nodes. Tick a hinge where the beam end cannot carry a bending moment (small circle in the drawing).',
+  beams:'Each beam joins two nodes. Tick a hinge where the beam end cannot carry a bending moment (small circle in the drawing). g₀ = ρ·g·A is added only where a load case has “Self-weight” ticked.',
   supports:'Which movements are prevented at a node: ux horizontal, uz vertical, ry rotation. Pinned = ux + uz, fixed = all three.',
   loadCases:'Groups of loads that act together (permanent, snow, wind…). Each has its own colour in the drawing.',
   nodalLoads:'Forces and moments acting directly at a node. Downward force = negative Fz.',
   beamLoads:'Loads acting on a beam. Each row shows its values with their names and units. Downward = negative qz / Fz.',
   combinations:'Factor for each load case. The drawing and the EduBeam file use the loads multiplied by these factors.',
-  materials:'E in MPa (GL24h: 11 500, S235: 210 000). k_def is only needed for the final (creep) deflection of timber.',
-  crossSections:'A in m², Iy in m⁴. For a rectangle enter b and h and press “A, Iy ← b×h”.'};
+  materials:'E = E0,mean in MPa (C24: 11 000, GL24h: 11 500), ρ = mean density for self-weight (420 kg/m³). The service class sets k_def for the final (creep) deflection.',
+  crossSections:'Pick a timber grade and b × h below – A and Iy are calculated. Assign sections to beams in the Beams tab or by clicking a beam. “Other”: enter A [m²] and Iy [m⁴] yourself.'};
 function table(heads,rows,onAdd,addLabel){
   const tb=h('tbody');const k=selKey();
   rows.forEach(r=>{const tr=h('tr',{'data-row':r.key||null,class:r.key&&r.key===k?'sel':''},r.cells.map(c=>c&&c.nodeType&&c.tagName==='TD'?c:h('td',{class:c&&c.type==='checkbox'?'c':''},c)));
@@ -1304,18 +1340,23 @@ function buildTab(tab){
   switch(tab){
   case 'nodes':return table(['ID','x [m]','z [m]','Support',''],model.nodes.map((n,i)=>{const s=model.supports.find(s=>s.node===n.id),kd=s&&supKind(s);return{key:'node:'+n.id,cells:[
     inp(`t:n:${i}:id`,n.id,v=>renameId('node',n.id,v)),inp(`t:n:${i}:x`,n.x,v=>{n.x=v;},{num:true}),inp(`t:n:${i}:z`,n.z,v=>{n.z=v;},{num:true}),ro(kd?kd.name:'–'),delBtn(()=>deleteNode(n.id))]};}),addNode,'Add node');
-  case 'beams':return table(['ID','Start n1','End n2','Material','Section','Hinge @n1','Hinge @n2','L [m]',''],model.beams.map((b,i)=>{const a=nm[b.n1],c=nm[b.n2];return{key:'beam:'+b.id,cells:[
+  case 'beams':return table(['ID','Start n1','End n2','Material','Section','Hinge @n1','Hinge @n2','L [m]','Self-weight g₀ [kN/m]',''],model.beams.map((b,i)=>{const a=nm[b.n1],c=nm[b.n2];return{key:'beam:'+b.id,cells:[
     inp(`t:b:${i}:id`,b.id,v=>renameId('beam',b.id,v)),selc(`t:b:${i}:n1`,b.n1,nodeOpts(),v=>{b.n1=v;}),selc(`t:b:${i}:n2`,b.n2,nodeOpts(),v=>{b.n2=v;}),
     selc(`t:b:${i}:mat`,b.mat,matOpts(),v=>{b.mat=v;}),selc(`t:b:${i}:cs`,b.cs,csOpts(),v=>{b.cs=v;}),
-    chk(`t:b:${i}:h0`,b.hinges[0],v=>{b.hinges[0]=v;}),chk(`t:b:${i}:h1`,b.hinges[1],v=>{b.hinges[1]=v;}),ro(a&&c?fmt(Math.hypot(c.x-a.x,c.z-a.z)):'–'),delBtn(()=>deleteBeam(b.id))]};}),addBeam,'Add beam');
+    chk(`t:b:${i}:h0`,b.hinges[0],v=>{b.hinges[0]=v;}),chk(`t:b:${i}:h1`,b.hinges[1],v=>{b.hinges[1]=v;}),ro(a&&c?fmt(Math.hypot(c.x-a.x,c.z-a.z)):'–'),ro(fmt(swq(b),4)),delBtn(()=>deleteBeam(b.id))]};}),addBeam,'Add beam');
   case 'supports':return table(['Node','ux fixed','uz fixed','ry fixed','Type',''],model.supports.map((s,i)=>{const kd=supKind(s);return{key:'support:'+s.node,cells:[
     selc(`t:s:${i}:node`,s.node,nodeOpts(),v=>{if(model.supports.some(o=>o!==s&&o.node===v)){toast(`Node ${v} already has a support.`,'err');return false;}if(sel&&sel.type==='support'&&sel.key===s.node)sel.key=v;s.node=v;}),
     chk(`t:s:${i}:ux`,s.ux,v=>{s.ux=v;}),chk(`t:s:${i}:uz`,s.uz,v=>{s.uz=v;}),chk(`t:s:${i}:ry`,s.ry,v=>{s.ry=v;}),ro(kd?kd.name:'free (no restraint)'),
     delBtn(()=>{model.supports.splice(i,1);})]};}),addSupport,'Add support');
-  case 'loadCases':return table(['','ID','Name','Type','Loads',''],model.loadCases.map((l,i)=>({key:'lc:'+l.id,cells:[
+  case 'loadCases':{const gi=inp('t:g',gAcc(),v=>{model.meta.g=v;},{num:true,title:'Gravitational acceleration'});
+    const tb=table(['','ID','Name','Type','Self-weight','Loads',''],model.loadCases.map((l,i)=>({key:'lc:'+l.id,cells:[
     h('span',{class:'sw',style:'background:'+lcColor(l.id)}),inp(`t:l:${i}:id`,l.id,v=>renameId('lc',l.id,v)),inp(`t:l:${i}:name`,l.name,v=>{l.name=v;}),
-    selc(`t:l:${i}:type`,l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;}),ro(model.nodalLoads.filter(x=>x.lc===l.id).length+model.beamLoads.filter(x=>x.lc===l.id).length),
+    selc(`t:l:${i}:type`,l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;}),
+    h('label',{style:'display:flex;gap:5px;align-items:center;cursor:pointer',title:'Add the self-weight ρ·g·A of every beam to this load case'},chk(`t:l:${i}:sw`,l.selfWeight,v=>{if(v)l.selfWeight=true;else delete l.selfWeight;}),l.selfWeight?'added':'–'),
+    ro(model.nodalLoads.filter(x=>x.lc===l.id).length+model.beamLoads.filter(x=>x.lc===l.id).length),
     delBtn(()=>{if(model.loadCases.length<2){toast('At least one load case is required.','err');return false;}deleteLc(l.id);},'Delete load case and its loads')]})),addLc,'Add load case');
+    tb.prepend(h('div',{class:'tabnote',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap'},'Self-weight of a beam = ρ · g · A, with ρ from Materials and A from Sections. g =',gi,'m/s². Tick “Self-weight” in the permanent load case.'));
+    return tb;}
   case 'nodalLoads':return table(['Load case','Node','Fx → [kN]','Fz ↑ [kN]','My ↺ [kNm]',''],model.nodalLoads.map((l,i)=>({key:'nodalLoad:'+i,cells:[
     selc(`t:nl:${i}:lc`,l.lc,lcOpts(),v=>{l.lc=v;},lcStyle(l.lc)),selc(`t:nl:${i}:node`,l.node,nodeOpts(),v=>{l.node=v;}),
     inp(`t:nl:${i}:fx`,l.fx,v=>{l.fx=v;},{num:true}),inp(`t:nl:${i}:fz`,l.fz,v=>{l.fz=v;},{num:true}),inp(`t:nl:${i}:my`,l.my,v=>{l.my=v;},{num:true}),delBtn(()=>delLoad('nodalLoads',i))]})),()=>addNodalLoad(),'Add nodal load');
@@ -1335,13 +1376,17 @@ function buildTab(tab){
     ...model.loadCases.map((l,j)=>c.type==='SLS-fin'?h('div',{class:'dual'},inp(`t:c:${i}:f${j}`,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true,title:'Factor for u_inst (characteristic combination)'}),
         h('span',{class:'psl'},'ψ₂'),inp(`t:c:${i}:p${j}`,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true,title:'ψ₂ – quasi-permanent factor for the creep part (permanent = 1)'}))
       :inp(`t:c:${i}:f${j}`,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true})),delBtn(()=>{model.combinations.splice(i,1);})]})),addCombo,'Add combination');
-  case 'materials':return table(['ID','Name','E [MPa]','ν [–]','ρ [kg/m³]','k_def [–]',''],model.materials.map((m,i)=>({cells:[
-    inp(`t:m:${i}:id`,m.id,v=>renameId('mat',m.id,v)),inp(`t:m:${i}:name`,m.name,v=>{m.name=v;}),inp(`t:m:${i}:E`,m.E,v=>{m.E=v;},{num:true}),inp(`t:m:${i}:nu`,m.nu,v=>{m.nu=v;},{num:true}),inp(`t:m:${i}:rho`,m.rho,v=>{m.rho=v;},{num:true}),inp(`t:m:${i}:kd`,m.kdef??0,v=>{m.kdef=v;},{num:true,title:'Creep factor k_def for SLS final combinations (EN 1995-1-1, e.g. solid timber / glulam: SC1 0.6, SC2 0.8, SC3 2.0; steel 0)'}),delBtn(()=>deleteUsed('mat',m.id))]})),
-    ()=>{model.materials.push({id:nextId(model.materials,'M'),name:'S235',E:210000,nu:0.3,rho:7850});},'Add material');
-  case 'crossSections':return table(['ID','Name','A [m²]','Iy [m⁴]','b [m]','h [m]','',''],model.crossSections.map((c,i)=>({cells:[
+  case 'materials':{const tb=table(['ID','Name','E [MPa]','ν [–]','ρ [kg/m³]','Service class','k_def [–]',''],model.materials.map((m,i)=>({cells:[
+    inp(`t:m:${i}:id`,m.id,v=>renameId('mat',m.id,v)),inp(`t:m:${i}:name`,m.name,v=>{m.name=v;}),inp(`t:m:${i}:E`,m.E,v=>{m.E=v;},{num:true}),inp(`t:m:${i}:nu`,m.nu,v=>{m.nu=v;},{num:true}),inp(`t:m:${i}:rho`,m.rho,v=>{m.rho=v;},{num:true}),
+    selc(`t:m:${i}:sc`,String(m.sc||''),[['','–'],['1','1 – heated indoors'],['2','2 – covered outdoors'],['3','3 – exposed outdoors']],v=>{if(v){m.sc=+v;m.kdef=KDEF_SC[v];}else delete m.sc;}),inp(`t:m:${i}:kd`,m.kdef??0,v=>{m.kdef=v;},{num:true,title:'Creep factor k_def for SLS final combinations (EN 1995-1-1, e.g. solid timber / glulam: SC1 0.6, SC2 0.8, SC3 2.0; steel 0)'}),delBtn(()=>deleteUsed('mat',m.id))]})),
+    ()=>{model.materials.push({id:nextId(model.materials,'M'),name:'Other',E:210000,nu:0.3,rho:7850});},'Add other material');
+    const add=h('div',{class:'picker'},h('span',{class:'psl'},'Add timber grade:'),...Object.keys(GRADES).map(g=>h('button',{class:'btn small primary',title:`${GRADES[g].kind}: E0,mean = ${GRADES[g].E} MPa, ρmean = ${GRADES[g].rho} kg/m³`,onclick:()=>commit(()=>{if(model.materials.some(x=>x.name===g)){toast(g+' is already in the list.');return false;}ensureMat(g);})},'+ '+g)));
+    tb.insertBefore(add,tb.querySelector('table'));return tb;}
+  case 'crossSections':{const tb=table(['ID','Name','A [m²]','Iy [m⁴]','b [m]','h [m]','',''],model.crossSections.map((c,i)=>({cells:[
     inp(`t:x:${i}:id`,c.id,v=>renameId('cs',c.id,v)),inp(`t:x:${i}:name`,c.name,v=>{c.name=v;}),inp(`t:x:${i}:A`,c.A,v=>{c.A=v;},{num:true}),inp(`t:x:${i}:Iy`,c.Iy,v=>{c.Iy=v;},{num:true}),inp(`t:x:${i}:b`,c.b??'',v=>{c.b=v;},{num:true,opt:true,title:'Width b of a rectangular section (used by the IFC export; optional)'}),inp(`t:x:${i}:h`,c.h??'',v=>{c.h=v;},{num:true,opt:true,title:'Depth h in the drawing plane (IFC export, EduBeam export; optional)'}),
     h('button',{class:'btn small',title:'Set A = b·h and Iy = b·h³/12 from b and h',onclick:()=>{if(!(+c.b>0&&+c.h>0)){toast('Enter b and h first.','err');return;}commit(()=>{c.A=+(c.b*c.h).toPrecision(6);c.Iy=+(c.b*c.h**3/12).toPrecision(6);});}},'A, Iy ← b×h'),delBtn(()=>deleteUsed('cs',c.id))]})),
-    ()=>{model.crossSections.push({id:nextId(model.crossSections,'CS'),name:'IPE 200',A:0.00285,Iy:1.943e-5});},'Add section');
+    ()=>{model.crossSections.push({id:nextId(model.crossSections,'CS'),name:'Other',A:0.00285,Iy:1.943e-5});},'Add other section');
+    tb.insertBefore(sectionPicker('+ Add section',(g,b,hh)=>{if(g==='other'){model.crossSections.push({id:nextId(model.crossSections,'CS'),name:'Other',A:0.00285,Iy:1.943e-5});return;}ensureMat(g);ensureCs(g,b,hh);},'Typical timber sections; A and Iy are calculated from b × h'),tb.querySelector('table'));return tb;}
   case 'json':{const ta=h('textarea',{id:'jsonTa',spellcheck:'false'});ta.value=modelJson();
     return h('div',{style:'height:100%'},ta,h('div',{style:'display:flex;gap:8px;margin-top:6px;align-items:center'},
       h('button',{class:'btn small',onclick:()=>{const r=parseModelText(ta.value);if(r.error)toast(r.error,'err');else{setModel(r.model,r.notes,true);toast('JSON applied.');}}},'Apply JSON edits'),
@@ -1395,6 +1440,8 @@ function beamInspector(box,id){
     a&&c?h('div',{class:'note'},`L = ${fmt(Math.hypot(c.x-a.x,c.z-a.z))} m · angle = ${fmt(Math.atan2(c.z-a.z,c.x-a.x)*180/Math.PI,1)}°`):null));
   box.append(sec('Hinges (moment releases)',h('div',{class:'checks'},h('label',{},chk('i:h0',b.hinges[0],v=>{b.hinges[0]=v;}),`at ${b.n1} (start)`),h('label',{},chk('i:h1',b.hinges[1],v=>{b.hinges[1]=v;}),`at ${b.n2} (end)`))));
   const used=cs?model.beams.filter(x=>x.cs===cs.id).length:0;
+  box.append(sec('Timber section for this beam',sectionPicker('Use for '+id,(g,bb,hh)=>{if(g==='other'){toast('For “other”, edit A and Iy below or in the Sections tab.');return false;}b.mat=ensureMat(g);b.cs=ensureCs(g,bb,hh);},'Sets the grade (material) and the b × h section of this beam'),
+    h('div',{class:'note'},'Other beams with the same section: change it in the Beams tab.')));
   box.append(sec('Material & cross-section',row('Material',selc('i:mat',b.mat,matOpts(),v=>{b.mat=v;})),row('Section',selc('i:cs',b.cs,csOpts(),v=>{b.cs=v;})),
     cs?[row('Name',inp('i:csn',cs.name,v=>{cs.name=v;})),row('A [m²]',inp('i:csA',cs.A,v=>{cs.A=v;},{num:true})),row('Iy [m⁴]',inp('i:csI',cs.Iy,v=>{cs.Iy=v;},{num:true})),
       used>1?h('div',{class:'note'},`Section ${cs.id} is shared by ${used} beams – edits apply to all of them.`):null]:null));
@@ -1422,6 +1469,7 @@ function summaryInspector(box){
       c.type==='SLS-fin'?h('div',{class:'note'},'u_fin = u_inst + u_creep. u_inst uses the factors on the left (characteristic combination), u_creep the quasi-permanent factors ψ₂ (permanent = 1) with E/k_def of each material (k_def in the Materials tab). For one k_def this is u_creep = k_def · u_qp, as in EN 1995-1-1 (2004: eq. 2.2–2.5). Internal forces shown = characteristic combination.'):null));}
   else if(view.kind==='lc'){const l=model.loadCases.find(l=>l.id===view.id);
     if(l)box.append(sec('Load case '+l.id,row('Name',inp('i:lcn',l.name,v=>{l.name=v;})),row('Type',selc('i:lct',l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;})),
+      h('label',{style:'display:flex;gap:6px;align-items:center;margin:6px 0;cursor:pointer'},chk('i:lcsw',l.selfWeight,v=>{if(v)l.selfWeight=true;else delete l.selfWeight;}),'Add self-weight of all beams (ρ·g·A)'),
       h('div',{style:'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:()=>commit(()=>addNodalLoad())},'+ Nodal load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad())},'+ Beam load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Point load on beam'))));}
   /* analysis summary */
   if(opts.res==='none')box.append(sec('Analysis (linear static)',h('div',{class:'note'},'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.')));
@@ -1467,7 +1515,7 @@ function eduLoadCase(label,fac,mode,stats){
     lc.nodalLoads.push({target:node,values:{0:sig(a[0]*1e3),2:sig(-a[1]*1e3),4:sig(a[2]*1e3)}});stats.loads++;}   /* DofID: 0 = Dx, 2 = Dz, 4 = Ry */
   const nm=nodeMap(),bm=beamMap();
   const toLocal=(id,qx,qz)=>{const b=bm[id],a=b&&nm[b.n1],c2=b&&nm[b.n2];if(!a||!c2)return[qx,qz];const dx=c2.x-a.x,dz=c2.z-a.z,L=Math.hypot(dx,dz)||1,c=dx/L,s=dz/L;return[c*qx+s*qz,-s*qx+c*qz];};
-  for(const l of model.beamLoads){const f=fac[l.lc];if(!f)continue;
+  for(const l of allBeamLoads()){const f=fac[l.lc];if(!f)continue;
     if(l.type==='point'){   /* EduBeam concentrated element load: values [Fx, Fz, My, d] in local axes – N, N, Nm, d in m from the first node */
       let p=[(+l.fx||0)*f*1e3,(+l.fz||0)*f*1e3];const my=(+l.my||0)*f*1e3;
       if(l.dir!=='local')p=toLocal(l.beam,p[0],p[1]);   /* global force -> local Fx (along n1->n2), Fz */
