@@ -24,4 +24,4 @@ Extras: a quick linear static check (deformed shape, M, V, N, reactions, SLS fin
 with k_def), and exports to SVG, DXF and IFC. **💾 Save HTML with filled values** stores the
 model inside a copy of the page.
 
-Status: experimental, work in progress. Trapezoidal loads in the EduBeam export are not verified yet.
+Status: experimental, work in progress. EduBeam works with one load case per project, so several load cases or combinations are always exported as separate files.

@@ -212,14 +212,13 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
       <div class="sbt">Export to EduBeam <span id="expWhat" class="sbn"></span></div>
       <div class="btns" id="exports"></div>
       <div class="exrow"><span class="sbn">EduBeam loads:</span>
-      <select class="plain" id="expLoads" title="How loads are written into the EduBeam file. Nodal loads, uniform beam loads and point loads on beams use formats checked against EduBeam static examples; trapezoidal loads are still a guess – if EduBeam rejects them, choose trapezoidal → mean UDL.">
+      <select class="plain" id="expLoads" title="What goes into the EduBeam file. “all” = every load exactly as here (formats checked against the EduBeam source code).">
         <option value="full">all</option>
-        <option value="mean">trapezoidal → mean UDL</option>
+        <option value="mean">trapezoidal → uniform (mean value)</option>
         <option value="none">geometry only (no loads)</option>
       </select></div>
       <details class="more"><summary>More exports and saving</summary><div class="btns" id="exportsMore" style="margin-top:6px"></div>
         <div class="btns" style="margin-top:6px"><button class="btn" id="btnSaveHtml" title="Download a copy of this page with the current model built in – open it later and the model is there">💾 Save HTML with filled values</button></div></details>
-      <span class="badge" style="display:inline-block;margin-top:8px" title="Nodes, supports, hinges, materials, sections, nodal loads, uniform beam loads and point loads on beams follow formats checked against EduBeam 1.4.1 static examples. Global beam loads are converted to local axes on export. Trapezoidal entries are not verified yet.">EduBeam: trapezoidal loads experimental</span>
     </div>
     <div id="inspector"></div>
   </aside>
@@ -1003,7 +1002,7 @@ function renderViewBar(){
   if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);ttl=c?`${c.id} – ${c.name}`:view.id;
     what=`Combination: every load is already multiplied by its factor (${Object.entries(fac).map(([k,v])=>`${fmt(v)} × ${lcN(k)}`).join(', ')||'no factors'}). The EduBeam file contains exactly these loads.`;}
   else if(view.kind==='lc'){ttl=`${view.id} – ${lcN(view.id)}`;what='One load case, characteristic values (factor 1). Pick a combination to get design loads.';}
-  else{ttl='All load cases';what='All load cases drawn together, unfactored – an overview only. The EduBeam file gets one load case per load case.';}
+  else{ttl='All load cases';what='All load cases drawn together, unfactored – an overview only. EduBeam works with one load case at a time, so the export writes one file per load case.';}
   $('#viewWhat').textContent=what;$('#viewTitle').textContent=ttl;
   const lg=$('#legend');lg.innerHTML='';
   model.loadCases.forEach(l=>{const on=fac[l.id]!==undefined;
@@ -1503,6 +1502,7 @@ function toEduBeam(mode){
   return{file,stats,label};
 }
 function exportEduBeam(){
+  if(view.kind==='all')return exportEach('lc');
   const errs=validate().filter(v=>v.lvl==='err');
   if(errs.length){toast(`Export blocked: ${errs.length} model error(s). They are listed in the Model panel on the right.`,'err');sel=null;renderSVG();renderInspector();markRows();return;}
   const mode=$('#expLoads').value,{file,stats,label}=toEduBeam(mode);
@@ -1510,19 +1510,22 @@ function exportEduBeam(){
   download(`edubeam_${safeName(label)}${cn?'_'+safeName(cn).slice(0,40):''}.json`,JSON.stringify(file));
   let msg=`EduBeam file written (${view.kind==='co'?'pre-multiplied combination '+label:view.kind==='lc'?'load case '+label:'all load cases'}).`,kind='';
   if(mode==='none')msg+='\nGeometry only – no loads included.';
-  else if(stats.loads){msg+=`\n${stats.loads} load entr${stats.loads>1?'ies':'y'} written (nodal loads; uniform and point loads on beams in local axes – formats checked against EduBeam examples).`;
-    if(stats.trap){kind='warn';msg+=`\n${stats.trap} trapezoidal load(s) use an UNVERIFIED entry type. If EduBeam rejects the file, choose "trapezoidal → mean UDL" or "Geometry only".`;}
+  else if(stats.loads){msg+=`\n${stats.loads} load entr${stats.loads>1?'ies':'y'} written (nodal loads; uniform, trapezoidal and point loads on beams in local axes).`;
     if(stats.mean)msg+=`\n${stats.mean} trapezoidal load(s) replaced by their mean value (same resultant, different distribution!).`;}
   toast(msg,kind,kind?9000:0);
 }
-function exportAllCombos(){
+function exportAllCombos(){return exportEach('co');}
+/* EduBeam keeps ONE load case per project (on import, all load cases of a file are merged into it),
+   so several load cases / combinations are written as separate files */
+function exportEach(kind){
+  const list=kind==='co'?model.combinations:model.loadCases;
   const errs=validate().filter(v=>v.lvl==='err');
   if(errs.length){toast(`Export blocked: ${errs.length} model error(s). They are listed in the Model check.`,'err');sel=null;renderSVG();renderInspector();markRows();return;}
   const mode=$('#expLoads').value,v0=view,files=[];
-  try{for(const c of model.combinations){view={kind:'co',id:c.id};const{file}=toEduBeam(mode);files.push([`edubeam_${safeName(c.id)}_${safeName(c.name||'').slice(0,40)}.json`.replace(/_\.json$/,'.json'),JSON.stringify(file)]);}}
+  try{for(const c of list){view={kind,id:c.id};const{file}=toEduBeam(mode);files.push([`edubeam_${safeName(c.id)}_${safeName(c.name||'').slice(0,40)}.json`.replace(/_\.json$/,'.json'),JSON.stringify(file)]);}}
   finally{view=v0;}
   files.forEach(([n,t],k)=>setTimeout(()=>download(n,t),k*450));
-  toast(`${files.length} EduBeam files are being downloaded – one per combination (${model.combinations.map(c=>c.id).join(', ')}). If only one arrives, allow multiple downloads for this page in your browser.`,'',9000);
+  toast(`${files.length} EduBeam files are being downloaded – one per ${kind==='co'?'combination':'load case'} (${list.map(c=>c.id).join(', ')}). If only one arrives, allow multiple downloads for this page in your browser.`,'',9000);
 }
 function exportNative(){download(`edubeamplus_${safeName(model.meta.description||'model')}.json`,modelJson());toast('EduBeam+ JSON saved (lossless – can be re-imported here).');}
 /* ================= drawing / BIM exports (SVG, DXF, IFC) ================= */
@@ -1648,7 +1651,7 @@ function exportIFC(){
 }
 
 const EXPORTERS=[
-  {id:'edubeam',main:true,primary:true,label:()=>`⬇ EduBeam file: ${view.kind==='all'?'all load cases':view.id}`,title:'Native EduBeam file (SI units, z down) of what the viewer currently shows: the selected load case, the pre-multiplied combination, or all load cases.',run:exportEduBeam},
+  {id:'edubeam',main:true,primary:true,label:()=>view.kind==='all'?`⬇ One EduBeam file per load case (${model.loadCases.length})`:`⬇ EduBeam file: ${view.id}`,title:'Native EduBeam file (SI units, z down) of what the viewer currently shows: the selected load case, the pre-multiplied combination, or all load cases.',run:exportEduBeam},
   {id:'native',label:()=>'⬇ EduBeam+ .json',title:'The internal schema, unchanged (kN, m, MPa).',run:exportNative},
   {id:'svg',label:()=>'⬇ SVG',title:'Vector drawing of what the viewer shows (zoom, load case / combination, result diagram) – for reports, Inkscape, Word.',run:exportSVG},
   {id:'dxf',label:()=>'⬇ DXF',title:'CAD drawing (DXF R12, 1 unit = 1 m) of what the viewer shows, one layer per object type – AutoCAD, LibreCAD, FreeCAD, ProgeCAD…',run:exportDXF},
