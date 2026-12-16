@@ -37,8 +37,11 @@ roof truss from a hand sketch – the clean sketch, an example of a good prompt,
 and all EN 1990 load cases and combinations (snow on both slopes and drifted, wind from both sides and
 along the ridge, CO0 = the arrangement drawn in the sketch).
 
-**Example JSON file** (`examples/prestresek-se-vzperou.json`): a lean-to with a strut (GL24h, snow, wind,
-KZ1–KZ3) as an AI might return it. Download it and load it with **Import JSON… → Open file…** to try the
-import without an AI chat.
+**Example files** – two different formats, do not mix them up:
+
+| File | Format | Open it in |
+|---|---|---|
+| `examples/prestresek-se-vzperou.sketch2edubeam.json` | Sketch2EduBeam input – what the AI writes (lean-to with a strut, GL24h, snow, wind, KZ1–KZ3) | **Sketch2EduBeam → Import JSON… → Open file…** (EduBeam refuses it) |
+| `examples/roof-truss_CO0.edubeam.json` | Native EduBeam file, as exported by **⬇ EduBeam file** (roof truss, combination CO0) | **EduBeam** (run.edubeam.app → open file) |
 
 Status: experimental, work in progress. EduBeam works with one load case per project, so several load cases or combinations are always exported as separate files.
