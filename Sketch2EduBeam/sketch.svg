@@ -1,46 +1,64 @@
-<!-- Sketch2EduBeam – card sketch for index.html: hand sketch -> AI -> one EduBeam file per combination -->
-<svg viewBox="0 0 516 416" role="img" aria-label="Hand sketch of a frame, turned by AI into EduBeam files, one per load combination" xmlns="http://www.w3.org/2000/svg">
+<!-- Sketch2EduBeam – card sketch for index.html: hand sketch of a roof truss -> AI -> one EduBeam file per load case / combination -->
+<svg viewBox="0 0 516 416" role="img" aria-label="Hand sketch of a timber roof truss, turned by AI into a checked model and EduBeam files, one per load combination" xmlns="http://www.w3.org/2000/svg">
   <rect width="516" height="416" fill="#ffffff"/>
-  <!-- paper with a hand sketch -->
+  <!-- paper with the hand sketch -->
   <g transform="rotate(-3 110 200)">
-    <rect x="22" y="96" width="176" height="210" rx="4" fill="#fffdf6" stroke="#c9c2ad" stroke-width="1.2"/>
+    <rect x="20" y="92" width="182" height="222" rx="4" fill="#fffdf6" stroke="#c9c2ad" stroke-width="1.2"/>
+    <text x="32" y="114" font-family="Segoe Print, Comic Sans MS, cursive" font-size="12" fill="#334155">Krov · á 0,9 m</text>
+    <!-- snow left / right -->
+    <g stroke="#059669" stroke-width="1.3" fill="none" stroke-linecap="round">
+      <path d="M45 128 C70 127 90 129 108 128 M45 138 C70 137 90 139 108 138"/>
+      <path d="M113 124 C140 123 160 125 176 124 M113 134 C140 133 160 135 176 134"/>
+      <path d="M55 129 v8 M70 129 v8 M85 129 v8 M100 129 v8 M122 125 v8 M138 125 v8 M154 125 v8 M169 125 v8"/>
+    </g>
+    <!-- rafters + collar, slightly wobbly -->
     <g fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M150 262 C151 220 149 190 150 152"/>
-      <path d="M48 128 C80 136 118 145 150 152"/>
-      <path d="M150 214 C135 190 122 168 112 145"/>
+      <path d="M45 270 C62 240 84 200 110 160"/>
+      <path d="M110 160 C132 196 152 232 175 270"/>
+      <path d="M84 206 C100 207 120 205 136 206"/>
     </g>
-    <circle cx="150" cy="152" r="4.5" fill="#fffdf6" stroke="#334155" stroke-width="1.8"/>
-    <circle cx="146" cy="207" r="4" fill="#fffdf6" stroke="#334155" stroke-width="1.6"/>
-    <circle cx="116" cy="151" r="4" fill="#fffdf6" stroke="#334155" stroke-width="1.6"/>
-    <path d="M150 262 l-11 17 h22 z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M136 284 h28" stroke="#334155" stroke-width="1.6"/>
-    <path d="M48 112 v32" stroke="#334155" stroke-width="2.4"/>
-    <g stroke="#dc2626" stroke-width="1.6" fill="none" stroke-linecap="round">
-      <path d="M52 106 C90 114 120 120 150 128"/>
-      <path d="M62 107 v12 M84 112 v13 M106 117 v13 M128 122 v13"/>
+    <!-- wind: pressure left, suction right -->
+    <g stroke="#7c3aed" stroke-width="1.3" fill="none" stroke-linecap="round">
+      <path d="M40 222 l12 7 M52 196 l12 7 M64 172 l12 7"/>
+      <path d="M48 227 l4 2 l-1 -5 M60 201 l4 2 l-1 -5 M72 177 l4 2 l-1 -5"/>
+      <path d="M156 196 l12 -7 M168 220 l12 -7 M180 244 l12 -7"/>
+      <path d="M164 189 l4 0 l-2 4 M176 213 l4 0 l-2 4 M188 237 l4 0 l-2 4"/>
     </g>
-    <text x="78" y="100" font-family="Segoe Print, Comic Sans MS, cursive" font-size="13" fill="#dc2626">q = 1,0</text>
-    <text x="38" y="296" font-family="Segoe Print, Comic Sans MS, cursive" font-size="12" fill="#64748b">GL24h</text>
+    <!-- boards + skis on the collar -->
+    <g stroke="#dc2626" stroke-width="1.2" stroke-linecap="round"><path d="M94 194 v9 M106 194 v9 M118 194 v9 M128 194 v9"/></g>
+    <circle cx="110" cy="160" r="4.2" fill="#fffdf6" stroke="#334155" stroke-width="1.7"/>
+    <circle cx="86" cy="206" r="3.6" fill="#fffdf6" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="134" cy="206" r="3.6" fill="#fffdf6" stroke="#334155" stroke-width="1.5"/>
+    <path d="M45 270 l-9 14 h18 z" fill="none" stroke="#334155" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M175 270 l-9 14 h18 z" fill="none" stroke="#334155" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M164 289 h22" stroke="#334155" stroke-width="1.5"/>
+    <text x="96" y="304" font-family="Segoe Print, Comic Sans MS, cursive" font-size="12" fill="#64748b">5,2 m</text>
   </g>
   <!-- arrow + AI -->
-  <path d="M212 200 H262" stroke="#94a3b8" stroke-width="2.2"/>
-  <path d="M262 193 L274 200 L262 207 Z" fill="#94a3b8"/>
-  <rect x="216" y="160" width="54" height="26" rx="13" fill="#e8effe" stroke="#2563eb"/>
-  <text x="243" y="178" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#2563eb">AI</text>
+  <path d="M212 204 H262" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M262 197 L274 204 L262 211 Z" fill="#94a3b8"/>
+  <rect x="216" y="164" width="54" height="26" rx="13" fill="#e8effe" stroke="#2563eb"/>
+  <text x="243" y="182" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#2563eb">AI</text>
   <!-- checked model -->
-  <rect x="282" y="140" width="96" height="120" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="280" y="136" width="100" height="134" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="330" y="153" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">check &amp; fix</text>
+  <g stroke="#059669" stroke-width="1" opacity=".8"><rect x="296" y="160" width="68" height="7" fill="#059669" fill-opacity=".12"/></g>
   <g stroke="#1e293b" stroke-width="2.6" stroke-linecap="round">
-    <line x1="296" y1="168" x2="356" y2="182"/><line x1="356" y1="182" x2="356" y2="236"/><line x1="356" y1="212" x2="338" y2="178"/>
+    <line x1="296" y1="244" x2="330" y2="176"/><line x1="330" y1="176" x2="364" y2="244"/><line x1="315.5" y1="205" x2="344.5" y2="205"/>
   </g>
-  <path d="M356 236 l-7 11 h14 z" fill="#fff" stroke="#475569" stroke-width="1.4"/>
-  <text x="330" y="156" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">check &amp; fix</text>
-  <path d="M384 200 H404" stroke="#94a3b8" stroke-width="2.2"/>
-  <path d="M404 193 L416 200 L404 207 Z" fill="#94a3b8"/>
-  <!-- one file per combination -->
+  <circle cx="330" cy="176" r="3.4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+  <circle cx="317" cy="205" r="3" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
+  <circle cx="343" cy="205" r="3" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
+  <path d="M296 244 l-7 11 h14 z" fill="#fff" stroke="#475569" stroke-width="1.4"/>
+  <path d="M364 244 l-7 11 h14 z M355 259 h18" fill="#fff" stroke="#475569" stroke-width="1.4"/>
+  <path d="M296 252 Q330 262 364 250" fill="none" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <path d="M384 204 H404" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M404 197 L416 204 L404 211 Z" fill="#94a3b8"/>
+  <!-- one file per load case / combination -->
   <g font-family="ui-monospace, Consolas, monospace" font-size="11">
-    <g><rect x="422" y="104" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="126" text-anchor="middle" fill="#2563eb">KZ1</text><text x="461" y="142" text-anchor="middle" fill="#64748b">.json</text></g>
-    <g><rect x="422" y="174" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="196" text-anchor="middle" fill="#2563eb">KZ2</text><text x="461" y="212" text-anchor="middle" fill="#64748b">.json</text></g>
-    <g><rect x="422" y="244" width="78" height="50" rx="4" fill="#fff" stroke="#2563eb"/><text x="461" y="266" text-anchor="middle" fill="#2563eb">KZ3</text><text x="461" y="282" text-anchor="middle" fill="#64748b">.json</text></g>
+    <g><rect x="422" y="100" width="80" height="52" rx="4" fill="#fff" stroke="#2563eb"/><text x="462" y="121" text-anchor="middle" fill="#2563eb">CO0</text><text x="462" y="139" text-anchor="middle" fill="#64748b" font-size="10">sketch</text></g>
+    <g><rect x="426" y="174" width="80" height="52" rx="4" fill="#fff" stroke="#93b4f5"/><rect x="422" y="170" width="80" height="52" rx="4" fill="#fff" stroke="#2563eb"/><text x="462" y="191" text-anchor="middle" fill="#2563eb">CO1…CO11</text><text x="462" y="209" text-anchor="middle" fill="#64748b" font-size="10">EN 1990</text></g>
+    <g><rect x="422" y="240" width="80" height="52" rx="4" fill="#fff" stroke="#2563eb"/><text x="462" y="261" text-anchor="middle" fill="#2563eb">CO12</text><text x="462" y="279" text-anchor="middle" fill="#64748b" font-size="10">SLS final</text></g>
   </g>
-  <text x="461" y="318" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">→ EduBeam</text>
+  <text x="462" y="314" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#64748b">→ EduBeam</text>
 </svg>

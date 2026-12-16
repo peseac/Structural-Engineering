@@ -32,4 +32,13 @@ Extras: a quick linear static check (deformed shape, M, V, N, reactions, SLS fin
 with k_def), and exports to SVG, DXF and IFC. **💾 Save HTML with filled values** stores the
 model inside a copy of the page.
 
+**Worked example** (`worked-example.pdf`, built into the app as **Load example**): a timber collar-beam
+roof truss from a hand sketch – the clean sketch, an example of a good prompt, the result in the app,
+and all EN 1990 load cases and combinations (snow on both slopes and drifted, wind from both sides and
+along the ridge, CO0 = the arrangement drawn in the sketch).
+
+**Example JSON file** (`examples/prestresek-se-vzperou.json`): a lean-to with a strut (GL24h, snow, wind,
+KZ1–KZ3) as an AI might return it. Download it and load it with **Import JSON… → Open file…** to try the
+import without an AI chat.
+
 Status: experimental, work in progress. EduBeam works with one load case per project, so several load cases or combinations are always exported as separate files.
