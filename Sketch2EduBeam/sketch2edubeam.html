@@ -186,9 +186,24 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
 .step .tx b{color:var(--ink)}
 .step .btns{margin-top:4px}
 .more{margin-top:8px}.more summary{font-size:12px}
+/* collapsible boxes under "Show" (collapsed by default – keeps the drawing close to the top on phones) */
+details.fold{margin-top:0}
+details.fold>summary{cursor:pointer;list-style:none;user-select:none;margin-bottom:0}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'▸';display:inline-block;width:1.1em;color:var(--acc)}
+details.fold[open]>summary::before{content:'▾'}
+details.sbox.fold[open]>summary{margin-bottom:6px}
+details.sec.fold>summary{margin-bottom:0}
+details.sec.fold[open]>summary{margin-bottom:6px}
+details.sec.fold{padding:8px 0}
 #svg .ld .proj{stroke-dasharray:3 3;stroke-width:1;opacity:.55}
 @media (max-width:960px){body{overflow:auto}main,body.nopanel main{grid-template-columns:1fr;flex:none;grid-template-rows:auto auto}
-#side{border-right:none;border-bottom:1px solid var(--line);overflow:visible}#center{grid-template-rows:auto 60vh auto}#tables{max-height:60vh}}
+#side{border-right:none;border-bottom:1px solid var(--line);overflow:visible}#center{grid-template-rows:auto 60vh auto}#tables{max-height:60vh}
+main,body.nopanel main{grid-template-columns:minmax(0,1fr)}   /* long combination names must not widen the page */
+.showbox select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#legend{font-size:10.5px;max-width:58%;padding:4px 6px}#legend .it.off{display:none}
+#center{min-width:0;grid-template-columns:minmax(0,1fr)}#viewbar{row-gap:4px}#viewbar>strong{flex-basis:100%}}
+@media (max-width:600px){.brand small{display:none}header{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -208,17 +223,17 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
       <div class="what" id="viewWhat"></div>
       <span id="formula"></span>
     </div>
-    <div class="sbox">
-      <div class="sbt">Start here</div>
+    <details class="sbox fold">
+      <summary class="sbt">Start here</summary>
       <div class="step"><span class="no">1</span><div class="tx"><span data-cs="&lt;b&gt;Zkopírujte AI prompt&lt;/b&gt; a vložte ho do libovolného AI chatu (Claude, ChatGPT, Gemini…) spolu s fotkou svého náčrtu."><b>Copy the AI prompt</b> and paste it into any AI chat (Claude, ChatGPT, Gemini…) together with a photo of your sketch.</span>
         <div class="btns"><button class="btn" id="btnPrompt" title="Copy the instructions that make any AI produce the right JSON from a sketch">📋 Copy AI prompt</button></div></div></div>
       <div class="step"><span class="no">2</span><div class="tx"><span data-cs="&lt;b&gt;Načtěte odpověď AI&lt;/b&gt; – vložte ji celou, JSON se najde automaticky."><b>Import the AI answer</b> – paste the whole reply, the JSON is found automatically.</span>
-        <div class="btns"><button class="btn primary" id="btnImport" title="Paste JSON from your AI chat or open a file">Import JSON…</button><button class="btn" id="btnExample" title="Load the built-in portal frame example">Load example</button></div></div></div>
+        <div class="btns"><button class="btn primary" id="btnImport" title="Paste JSON from your AI chat or open a file">Import JSON…</button><button class="btn" id="btnExample" title="Load the built-in example: timber roof truss from a hand sketch with all EN 1990 combinations">Load example</button></div></div></div>
       <div class="step"><span class="no">3</span><div class="tx"><span data-cs="&lt;b&gt;Porovnejte výkres se svým náčrtem.&lt;/b&gt; Kliknutím na uzel, prut, podporu nebo zatížení ho opravíte. &lt;b&gt;Kontrola modelu&lt;/b&gt; níže vypíše problémy."><b>Compare the drawing with your sketch.</b> Click any node, beam, support or load to fix it. The <b>Model check</b> below lists problems.</span></div></div>
       <div class="step"><span class="no">4</span><div class="tx"><span data-cs="&lt;b&gt;Vyberte zatěžovací stav nebo kombinaci&lt;/b&gt; v poli &lt;i&gt;Zobrazit&lt;/i&gt; nahoře a stáhněte soubor EduBeam – nebo všechny kombinace najednou."><b>Choose a load case or combination</b> in <i>Show</i> above and download the EduBeam file – or all combinations at once.</span></div></div>
-    </div>
-    <div class="sbox">
-      <div class="sbt">Export to EduBeam <span id="expWhat" class="sbn"></span></div>
+    </details>
+    <details class="sbox fold">
+      <summary class="sbt">Export to EduBeam <span id="expWhat" class="sbn"></span></summary>
       <div class="btns" id="exports"></div>
       <div class="exrow"><span class="sbn">EduBeam loads:</span>
       <select class="plain" id="expLoads" title="What goes into the EduBeam file. “all” = every load exactly as here (formats checked against the EduBeam source code).">
@@ -228,7 +243,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
       </select></div>
       <details class="more"><summary>More exports and saving</summary><div class="btns" id="exportsMore" style="margin-top:6px"></div>
         <div class="btns" style="margin-top:6px"><button class="btn" id="btnSaveHtml" title="Download a copy of this page with the current model built in – open it later and the model is there">💾 Save HTML with filled values</button></div></details>
-    </div>
+    </details>
     <div id="inspector"></div>
   </aside>
   <section id="center">
@@ -271,273 +286,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
 </div>
 <div id="toasts"></div>
 
-<script type="application/json" id="embeddedModel">{
- "meta": {
-  "description": "Přístřešek se vzpěrou – z ručního náčrtu (GL24h, ZS1 stálé, ZS2 sníh, ZS3 vítr, KZ1–KZ3 dle EN 1990 6.10)",
-  "units": {
-   "length": "m",
-   "force": "kN",
-   "stress": "MPa"
-  },
-  "notes": [
-   "Sklon nosníku není v náčrtu okótován: převzat sklon 10 % z řešeného příkladu ZDM (uzel 5 ve výšce 2,8 m).",
-   "Materiál a průřezy nejsou v náčrtu: GL24h (E = 11 500 MPa), nosník a sloup 100×200 mm, vzpěra 100×100 mm – převzato z příkladu ZDM.",
-   "Číslování uzlů podle příkladu ZDM: 1 pata sloupu, 2 připojení vzpěry ke sloupu, 3 vrchol sloupu, 4 připojení vzpěry k nosníku, 5 uložení na stěně. Počátek v patě sloupu, stěna vlevo (x záporné).",
-   "Klouby podle kroužků v náčrtu: nosník je ke sloupu připojen kloubově (uzel 3), vzpěra má klouby na obou koncích. Nosník je v uzlu 4 a sloup v uzlu 2 průběžný.",
-   "ZS1 stálé 1,0 kN/m: svisle, na délku nosníku.",
-   "ZS2 sníh 0,8 kN/m: svisle na vodorovný průmět (dir \"projected\" – program sám přepočte na délku nosníku 0,8·cos α = 0,796 kN/m). Zatěžuje jen šikmý nosník.",
-   "ZS3 vítr 0,96 kN/m: sání kolmo k nosníku, směrem od střechy (šipky v náčrtu míří nahoru) – lokální qz = +0,96.",
-   "Kombinace podle příkladu ZDM: vítr se se sněhem nekombinuje (působí příznivě); s větrem je stálé zatížení příznivé (γG = 1,0).",
-   "k_def = 0,8 (GL24h, třída provozu 2 – kryté venkovní prostředí) – předpoklad, ověřte."
-  ]
- },
- "materials": [
-  {
-   "id": "M1",
-   "name": "GL24h",
-   "E": 11500,
-   "nu": 0.3,
-   "rho": 420,
-   "kdef": 0.8,
-   "sc": 2
-  }
- ],
- "crossSections": [
-  {
-   "id": "CS1",
-   "name": "100×200 (nosník, sloup)",
-   "A": 0.02,
-   "Iy": 6.6667e-05,
-   "h": 0.2,
-   "b": 0.1
-  },
-  {
-   "id": "CS2",
-   "name": "100×100 (vzpěra)",
-   "A": 0.01,
-   "Iy": 8.3333e-06,
-   "h": 0.1,
-   "b": 0.1
-  }
- ],
- "nodes": [
-  {
-   "id": "N1",
-   "x": 0.0,
-   "z": 0.0
-  },
-  {
-   "id": "N2",
-   "x": 0.0,
-   "z": 1.3
-  },
-  {
-   "id": "N3",
-   "x": 0.0,
-   "z": 2.4
-  },
-  {
-   "id": "N4",
-   "x": -1.1,
-   "z": 2.51
-  },
-  {
-   "id": "N5",
-   "x": -4.0,
-   "z": 2.8
-  }
- ],
- "beams": [
-  {
-   "id": "B1",
-   "n1": "N1",
-   "n2": "N2",
-   "mat": "M1",
-   "cs": "CS1",
-   "hinges": [
-    false,
-    false
-   ]
-  },
-  {
-   "id": "B2",
-   "n1": "N2",
-   "n2": "N3",
-   "mat": "M1",
-   "cs": "CS1",
-   "hinges": [
-    false,
-    false
-   ]
-  },
-  {
-   "id": "B3",
-   "n1": "N4",
-   "n2": "N3",
-   "mat": "M1",
-   "cs": "CS1",
-   "hinges": [
-    false,
-    true
-   ]
-  },
-  {
-   "id": "B4",
-   "n1": "N5",
-   "n2": "N4",
-   "mat": "M1",
-   "cs": "CS1",
-   "hinges": [
-    false,
-    false
-   ]
-  },
-  {
-   "id": "B5",
-   "n1": "N4",
-   "n2": "N2",
-   "mat": "M1",
-   "cs": "CS2",
-   "hinges": [
-    true,
-    true
-   ]
-  }
- ],
- "supports": [
-  {
-   "node": "N1",
-   "ux": true,
-   "uz": true,
-   "ry": false
-  },
-  {
-   "node": "N5",
-   "ux": true,
-   "uz": true,
-   "ry": false
-  }
- ],
- "loadCases": [
-  {
-   "id": "LC1",
-   "name": "ZS1 stálé (G)",
-   "type": "permanent"
-  },
-  {
-   "id": "LC2",
-   "name": "ZS2 sníh (S)",
-   "type": "snow"
-  },
-  {
-   "id": "LC3",
-   "name": "ZS3 vítr – sání (W)",
-   "type": "wind"
-  }
- ],
- "nodalLoads": [],
- "beamLoads": [
-  {
-   "lc": "LC1",
-   "beam": "B4",
-   "type": "uniform",
-   "dir": "global",
-   "qx": 0.0,
-   "qz": -1.0
-  },
-  {
-   "lc": "LC1",
-   "beam": "B3",
-   "type": "uniform",
-   "dir": "global",
-   "qx": 0.0,
-   "qz": -1.0
-  },
-  {
-   "lc": "LC2",
-   "beam": "B4",
-   "type": "uniform",
-   "dir": "projected",
-   "qx": 0.0,
-   "qz": -0.8
-  },
-  {
-   "lc": "LC2",
-   "beam": "B3",
-   "type": "uniform",
-   "dir": "projected",
-   "qx": 0.0,
-   "qz": -0.8
-  },
-  {
-   "lc": "LC3",
-   "beam": "B4",
-   "type": "uniform",
-   "dir": "local",
-   "qx": 0.0,
-   "qz": 0.96
-  },
-  {
-   "lc": "LC3",
-   "beam": "B3",
-   "type": "uniform",
-   "dir": "local",
-   "qx": 0.0,
-   "qz": 0.96
-  }
- ],
- "combinations": [
-  {
-   "id": "CO1",
-   "name": "KZ1 = 1,35·G",
-   "type": "ULS",
-   "factors": {
-    "LC1": 1.35
-   }
-  },
-  {
-   "id": "CO2",
-   "name": "KZ2 = 1,35·G + 1,5·S",
-   "type": "ULS",
-   "factors": {
-    "LC1": 1.35,
-    "LC2": 1.5
-   }
-  },
-  {
-   "id": "CO3",
-   "name": "KZ3 = 1,0·G + 1,5·W",
-   "type": "ULS",
-   "factors": {
-    "LC1": 1.0,
-    "LC3": 1.5
-   }
-  },
-  {
-   "id": "CO4",
-   "name": "SLS char. = G + S",
-   "type": "SLS",
-   "factors": {
-    "LC1": 1.0,
-    "LC2": 1.0
-   }
-  },
-  {
-   "id": "CO5",
-   "name": "SLS final = G + S, ψ₂: G 1,0 · S 0",
-   "type": "SLS-fin",
-   "factors": {
-    "LC1": 1.0,
-    "LC2": 1.0
-   },
-   "psi2": {
-    "LC1": 1.0,
-    "LC2": 0.0,
-    "LC3": 0.0
-   }
-  }
- ]
-}</script>
+<script type="application/json" id="embeddedModel"></script>
 <script>
 (() => {
 'use strict';
@@ -581,32 +330,76 @@ function sectionPicker(btnLabel,onPick,title){
     h('button',{class:'btn small primary',onclick:()=>{sb.g=gs.value;sb.b=+bs.value;sb.h=+hs.value;commit(()=>onPick(gs.value,+bs.value,+hs.value));}},btnLabel));}
 const BL_Q_KEYS=['qx','qz','qx1','qz1','qx2','qz2'],BL_P_KEYS=['fx','fz','my','a'];
 const BL_TYPE_OPTS=[['uniform','uniform'],['trapezoidal','trapezoidal'],['point','point']];
-const EXAMPLE={
-  meta:{description:"Example: steel portal frame with hinged lean-to beam, 4 load cases, EN 1990 combinations",units:{length:"m",force:"kN",stress:"MPa"}},
-  materials:[{id:"M1",name:"S235",E:210000,nu:0.3,rho:7850}],
-  crossSections:[{id:"CS1",name:"HEB 200",A:0.00781,Iy:5.696e-5},{id:"CS2",name:"IPE 300",A:0.00538,Iy:8.356e-5}],
-  nodes:[{id:"N1",x:0,z:0},{id:"N2",x:0,z:4},{id:"N3",x:6,z:4},{id:"N4",x:6,z:0},{id:"N5",x:9,z:4}],
+/* Built-in example: timber collar-beam roof truss of a historic mountain cottage, made from a hand sketch
+   (geometry, supports, hinges and load types from the sketch; values, sections and all EN 1990 combinations assumed). */
+const EXAMPLE=(()=>{
+  const U=(lc,beam,dir,qz)=>({lc,beam,type:"uniform",dir,qx:0,qz,unit:"kN/m2"});
+  const L=["B1","B2"],R=["B3","B4"],ALL=[...L,...R];
+  const on=(lc,beams,dir,qz)=>beams.map(b=>U(lc,b,dir,qz));
+  const f=(o)=>({LC1:0,LC2:0,LC3:0,LC4:0,LC5:0,LC6:0,LC7:0,LC8:0,...o});
+  return {
+  meta:{description:"Example: timber collar-beam roof truss (historic mountain cottage, Horská Kamenice) – from a hand sketch, span 5.2 m, ridge 3.8 m, collar at 2.2 m, frames every 0.9 m; 8 load cases, EN 1990 combinations",
+    units:{length:"m",force:"kN",stress:"MPa"},spacing:0.9,g:9.81,
+    notes:[
+      "The sketch gives geometry, supports, hinges and the load types only. Load values, material, sections and the full set of combinations are assumptions – check them.",
+      "Geometry: origin at the left support, ridge at x = 2.6 m, z = 3.8 m; collar beam at z = 2.2 m. Roof pitch α = atan(3.8/2.6) = 55.6°.",
+      "Supports as drawn: left pinned, right roller. Without a tie beam the collar then works as a tie and the roller spreads – if wall plates / a tie beam take the thrust, make the right support pinned.",
+      "Hinges at the ridge and at both collar ends (circles in the sketch); rafters continuous through the collar joints.",
+      "Timber C24, k_def = 0.8 (unheated attic, service class 2). Rafters 120×180 mm, collar 100×160 mm assumed – to be designed.",
+      "G: roofing 0.60 kN/m² of roof surface (shingles/slate on battens) + self-weight of the members (added by the program).",
+      "Q: boards + skis stored on the collars 1.5 kN/m² assumed; ψ0 = 0.7, ψ2 = 0.3. Roof imposed load (category H) not combined with snow or wind – not included.",
+      "Snow (EN 1991-1-3): snow zone IV assumed, s_k = 2.0 kN/m² (check the snow map), C_e = C_t = 1. μ1(55.6°) = 0.8·(60 − 55.6)/30 = 0.117 → μ1·s_k = 0.23 kN/m², 0.5·μ1·s_k = 0.12 kN/m² (per m² of plan). Cases (i) both slopes, (ii) and (iii) drifted.",
+      "Wind (EN 1991-1-4): v_b,0 = 25 m/s, terrain category III, z_e ≈ 7 m (ridge above ground) → q_p ≈ 0.58 kN/m² assumed. Duopitch 55.6°, zones H/I of a middle frame, c_pe,10.",
+      "W1/W2 (θ = 0°/180°): windward c_pe = +0.67 → 0.39 kN/m² pressure, leeward c_pe = −0.20 → 0.12 kN/m² suction. W3 (θ = 90°, along the ridge): c_pe = −0.83 on both slopes → 0.48 kN/m² suction.",
+      "Internal pressure c_pi neglected (closed attic). For openings add c_pi = +0.2 / −0.3.",
+      "Combinations EN 1990 eq. 6.10: γG = 1.35 (1.0 when favourable), γQ = 1.5; ψ0: imposed 0.7, snow 0.5, wind 0.6. Snow cases S1–S3 and wind cases W1–W3 exclude each other: at most one of each per combination.",
+      "CO0 is the arrangement drawn in the sketch (snow on both slopes, wind pressure left / suction right, boards + skis) with snow leading."]},
+  materials:[{id:"M1",name:"C24",E:11000,nu:0.3,rho:420,kdef:0.8}],
+  crossSections:[{id:"CS1",name:"C24 120×180",b:0.12,h:0.18,A:0.0216,Iy:5.832e-5},{id:"CS2",name:"C24 100×160",b:0.10,h:0.16,A:0.016,Iy:3.4133e-5}],
+  nodes:[{id:"N1",x:0,z:0},{id:"N2",x:1.5053,z:2.2},{id:"N3",x:2.6,z:3.8},{id:"N4",x:3.6947,z:2.2},{id:"N5",x:5.2,z:0}],
   beams:[
     {id:"B1",n1:"N1",n2:"N2",mat:"M1",cs:"CS1",hinges:[false,false]},
-    {id:"B2",n1:"N2",n2:"N3",mat:"M1",cs:"CS2",hinges:[false,true]},
-    {id:"B3",n1:"N4",n2:"N3",mat:"M1",cs:"CS1",hinges:[false,false]},
-    {id:"B4",n1:"N3",n2:"N5",mat:"M1",cs:"CS2",hinges:[true,false]}],
-  supports:[{node:"N1",ux:true,uz:true,ry:true},{node:"N4",ux:true,uz:true,ry:false},{node:"N5",ux:false,uz:true,ry:false}],
-  loadCases:[{id:"LC1",name:"Permanent",type:"permanent"},{id:"LC2",name:"Imposed",type:"imposed"},{id:"LC3",name:"Snow",type:"snow"},{id:"LC4",name:"Wind",type:"wind"}],
-  nodalLoads:[{lc:"LC2",node:"N2",fx:0,fz:-25,my:5},{lc:"LC4",node:"N2",fx:12,fz:0,my:0}],
+    {id:"B2",n1:"N2",n2:"N3",mat:"M1",cs:"CS1",hinges:[false,true]},
+    {id:"B3",n1:"N3",n2:"N4",mat:"M1",cs:"CS1",hinges:[false,false]},
+    {id:"B4",n1:"N4",n2:"N5",mat:"M1",cs:"CS1",hinges:[false,false]},
+    {id:"B5",n1:"N2",n2:"N4",mat:"M1",cs:"CS2",hinges:[true,true]}],
+  supports:[{node:"N1",ux:true,uz:true,ry:false},{node:"N5",ux:false,uz:true,ry:false}],
+  loadCases:[
+    {id:"LC1",name:"G – roofing 0.60 kN/m²",type:"permanent",selfWeight:true},
+    {id:"LC2",name:"Q – boards + skis on the collar 1.5 kN/m²",type:"imposed"},
+    {id:"LC3",name:"S1 – snow on both slopes (μ1)",type:"snow"},
+    {id:"LC4",name:"S2 – snow 0.5·μ1 left, μ1 right",type:"snow"},
+    {id:"LC5",name:"S3 – snow μ1 left, 0.5·μ1 right",type:"snow"},
+    {id:"LC6",name:"W1 – wind from left: pressure left, suction right",type:"wind"},
+    {id:"LC7",name:"W2 – wind from right: suction left, pressure right",type:"wind"},
+    {id:"LC8",name:"W3 – wind along the ridge: suction on both slopes",type:"wind"}],
+  nodalLoads:[],
   beamLoads:[
-    {lc:"LC1",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-8.5},
-    {lc:"LC1",beam:"B4",type:"uniform",dir:"global",qx:0,qz:-6},
-    {lc:"LC2",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-5},
-    {lc:"LC3",beam:"B2",type:"uniform",dir:"global",qx:0,qz:-3},
-    {lc:"LC3",beam:"B4",type:"trapezoidal",dir:"global",qx1:0,qz1:-4.8,qx2:0,qz2:-2.4},
-    {lc:"LC4",beam:"B1",type:"uniform",dir:"global",qx:2.4,qz:0}],
+    ...on("LC1",ALL,"global",-0.6),
+    U("LC2","B5","global",-1.5),
+    ...on("LC3",ALL,"projected",-0.23),
+    ...on("LC4",L,"projected",-0.12),...on("LC4",R,"projected",-0.23),
+    ...on("LC5",L,"projected",-0.23),...on("LC5",R,"projected",-0.12),
+    /* wind perpendicular to the rafters: local z points out of the roof, pressure < 0, suction > 0 */
+    ...on("LC6",L,"local",-0.39),...on("LC6",R,"local",0.12),
+    ...on("LC7",L,"local",0.12),...on("LC7",R,"local",-0.39),
+    ...on("LC8",ALL,"local",0.48)],
   combinations:[
-    {id:"CO1",name:"ULS 6.10 – imposed leading",type:"ULS",factors:{LC1:1.35,LC2:1.5,LC3:0.75,LC4:0.9}},
-    {id:"CO2",name:"ULS 6.10 – wind leading",type:"ULS",factors:{LC1:1.35,LC2:1.05,LC3:0.75,LC4:1.5}},
-    {id:"CO3",name:"SLS characteristic",type:"SLS",factors:{LC1:1,LC2:1,LC3:0.5,LC4:0.6}},
-    {id:"CO4",name:"SLS quasi-permanent",type:"SLS",factors:{LC1:1,LC2:0.3,LC3:0,LC4:0}}]
-};
+    {id:"CO0",name:"From the hand drawing: 1.35·G + 1.5·S1 + 1.05·Q + 0.9·W1",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC3:1.5,LC6:0.9})},
+    {id:"CO1",name:"ULS 6.10, Q leading: 1.35·G + 1.5·Q + 0.75·S1 + 0.9·W1",type:"ULS",factors:f({LC1:1.35,LC2:1.5,LC3:0.75,LC6:0.9})},
+    {id:"CO2",name:"ULS 6.10, Q leading: 1.35·G + 1.5·Q + 0.75·S1 + 0.9·W2",type:"ULS",factors:f({LC1:1.35,LC2:1.5,LC3:0.75,LC7:0.9})},
+    {id:"CO3",name:"ULS 6.10, snow both slopes leading: 1.35·G + 1.5·S1 + 1.05·Q + 0.9·W2",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC3:1.5,LC7:0.9})},
+    {id:"CO4",name:"ULS 6.10, drifted snow leading: 1.35·G + 1.5·S2 + 1.05·Q + 0.9·W1",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC4:1.5,LC6:0.9})},
+    {id:"CO5",name:"ULS 6.10, drifted snow leading: 1.35·G + 1.5·S3 + 1.05·Q + 0.9·W2",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC5:1.5,LC7:0.9})},
+    {id:"CO6",name:"ULS 6.10, wind from left leading: 1.35·G + 1.5·W1 + 1.05·Q + 0.75·S1",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC3:0.75,LC6:1.5})},
+    {id:"CO7",name:"ULS 6.10, wind from right leading: 1.35·G + 1.5·W2 + 1.05·Q + 0.75·S1",type:"ULS",factors:f({LC1:1.35,LC2:1.05,LC3:0.75,LC7:1.5})},
+    {id:"CO8",name:"ULS 6.10, uplift (G favourable): 1.0·G + 1.5·W3",type:"ULS",factors:f({LC1:1.0,LC8:1.5})},
+    {id:"CO9",name:"ULS 6.10, permanent only (timber k_mod permanent): 1.35·G",type:"ULS",factors:f({LC1:1.35})},
+    {id:"CO10",name:"SLS characteristic, snow leading: G + S1 + 0.7·Q + 0.6·W1",type:"SLS",factors:f({LC1:1,LC2:0.7,LC3:1,LC6:0.6})},
+    {id:"CO11",name:"SLS characteristic, Q leading: G + Q + 0.5·S1 + 0.6·W1",type:"SLS",factors:f({LC1:1,LC2:1,LC3:0.5,LC6:0.6})},
+    {id:"CO12",name:"SLS final (EN 1995): G + Q + 0.5·S1 + 0.6·W1, ψ2: G 1.0 · Q 0.3 · S 0 · W 0",type:"SLS-fin",factors:f({LC1:1,LC2:1,LC3:0.5,LC6:0.6}),psi2:f({LC1:1,LC2:0.3})}]
+  };
+})();
 const AI_PROMPT=`You are a structural-engineering assistant. Convert the attached hand-drawn sketch / photo / description of a PLANE (2D) beam or frame structure into ONE JSON object in the "EduBeam+ JSON" format defined below.
 
 OUTPUT RULES
@@ -1427,6 +1220,10 @@ function renderTables(){
 
 /* ================= inspector ================= */
 const sec=(title,...kids)=>h('div',{class:'sec'},title?h('div',{class:'sech'},title):null,...kids);
+/* collapsible section, collapsed by default; the open/closed state survives re-rendering (key = stable name) */
+const openSecs=new Set();
+const fsec=(key,title,badge,...kids)=>{const d=h('details',{class:'sec fold'},h('summary',{class:'sech'},title,badge?h('span',{class:'sbn'},' '+badge):null),...kids);
+  if(openSecs.has(key))d.open=true;d.addEventListener('toggle',()=>{if(d.open)openSecs.add(key);else openSecs.delete(key);});return d;};
 const row=(label,ctrl)=>h('div',{class:'row'},h('span',{},label),ctrl);
 const mini=(label,ctrl)=>h('label',{class:'mini'},label,ctrl);
 const ihead=(title,onDel)=>h('div',{class:'ihead'},h('h3',{},title),onDel?h('button',{class:'btn small',title:'Delete (Del)',onclick:()=>commit(onDel)},'Delete'):null,h('button',{class:'btn small',title:'Close (Esc)',onclick:()=>{sel=null;renderSVG();renderInspector();markRows();}},'Close'));
@@ -1486,21 +1283,21 @@ function defTable(RS){
 function summaryInspector(box){
   box.append(h('div',{class:'ihead'},h('h3',{},'Model')));
   const ta=h('textarea',{'data-fid':'i:desc',rows:'2',placeholder:'Description'});ta.value=model.meta.description||'';ta.addEventListener('change',()=>commit(()=>{model.meta.description=ta.value;}));
-  box.append(sec('Description',ta,h('div',{class:'chips',style:'margin-top:8px'},[['nodes','nodes'],['beams','beams'],['supports','supports'],['loadCases','load cases'],['combinations','combinations']].map(([k,l])=>h('span',{class:'chip'},`${model[k].length} ${l}`)),h('span',{class:'chip'},`${model.nodalLoads.length+model.beamLoads.length} loads`))));
+  box.append(fsec('desc','Description','',ta,h('div',{class:'chips',style:'margin-top:8px'},[['nodes','nodes'],['beams','beams'],['supports','supports'],['loadCases','load cases'],['combinations','combinations']].map(([k,l])=>h('span',{class:'chip'},`${model[k].length} ${l}`)),h('span',{class:'chip'},`${model.nodalLoads.length+model.beamLoads.length} loads`))));
   const iss=validate();
-  box.append(sec('Model check',iss.length?iss.map(v=>h('div',{class:`issue ${v.lvl}${v.key?' link':''}`,onclick:v.key?()=>selectKey(v.key,true):null},(v.lvl==='err'?'✖ ':'⚠ ')+v.msg)):h('div',{class:'issue ok'},'✔ No problems found.')));
+  box.append(fsec('check','Model check',iss.length?(iss.some(v=>v.lvl==='err')?'✖ ':'⚠ ')+iss.length:'✔',iss.length?iss.map(v=>h('div',{class:`issue ${v.lvl}${v.key?' link':''}`,onclick:v.key?()=>selectKey(v.key,true):null},(v.lvl==='err'?'✖ ':'⚠ ')+v.msg)):h('div',{class:'issue ok'},'✔ No problems found.')));
   if(view.kind==='co'){const c=model.combinations.find(c=>c.id===view.id);
-    if(c)box.append(sec('Combination '+c.id,row('Name',inp('i:con',c.name,v=>{c.name=v;})),row('Type',selc('i:cot',c.type,CO_TYPES,v=>setCoType(c,v))),
+    if(c)box.append(fsec('item','Combination '+c.id,'',row('Name',inp('i:con',c.name,v=>{c.name=v;})),row('Type',selc('i:cot',c.type,CO_TYPES,v=>setCoType(c,v))),
       model.loadCases.map((l,j)=>row(h('span',{},h('span',{class:'sw',style:'background:'+lcColor(l.id)}),` ${l.id} ${l.name}`),c.type==='SLS-fin'?h('div',{class:'dual'},inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}),h('span',{class:'psl'},'ψ₂'),inp('i:cop'+j,(c.psi2||{})[l.id]||0,v=>{c.psi2=c.psi2||{};c.psi2[l.id]=v;},{num:true})):inp('i:cof'+j,c.factors[l.id]||0,v=>{c.factors[l.id]=v;},{num:true}))),
       c.type==='SLS-fin'?h('div',{class:'note'},'u_fin = u_inst + u_creep. u_inst uses the factors on the left (characteristic combination), u_creep the quasi-permanent factors ψ₂ (permanent = 1) with E/k_def of each material (k_def in the Materials tab). For one k_def this is u_creep = k_def · u_qp, as in EN 1995-1-1 (2004: eq. 2.2–2.5). Internal forces shown = characteristic combination.'):null));}
   else if(view.kind==='lc'){const l=model.loadCases.find(l=>l.id===view.id);
-    if(l)box.append(sec('Load case '+l.id,row('Name',inp('i:lcn',l.name,v=>{l.name=v;})),row('Type',selc('i:lct',l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;})),
+    if(l)box.append(fsec('item','Load case '+l.id,'',row('Name',inp('i:lcn',l.name,v=>{l.name=v;})),row('Type',selc('i:lct',l.type,LC_TYPES.map(t=>[t,t]),v=>{l.type=v;})),
       h('label',{style:'display:flex;gap:6px;align-items:center;margin:6px 0;cursor:pointer'},chk('i:lcsw',l.selfWeight,v=>{if(v)l.selfWeight=true;else delete l.selfWeight;}),'Add self-weight of all beams (ρ·g·A)'),
       h('div',{style:'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:()=>commit(()=>addNodalLoad())},'+ Nodal load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad())},'+ Beam load'),h('button',{class:'btn small',onclick:()=>commit(()=>addBeamLoad(null,'point'))},'+ Point load on beam'))));}
   /* analysis summary */
-  if(opts.res==='none')box.append(sec('Analysis (linear static)',h('div',{class:'note'},'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.')));
+  if(opts.res==='none')box.append(fsec('analysis','Analysis (linear static)','',h('div',{class:'note'},'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.')));
   else{const RS=getResults();
-    if(!RS||!RS.ok)box.append(sec('Analysis (linear static)',h('div',{class:'issue err'},'✖ '+(RS&&RS.error||'Analysis failed.'))));
+    if(!RS||!RS.ok)box.append(fsec('analysis','Analysis (linear static)','✖',h('div',{class:'issue err'},'✖ '+(RS&&RS.error||'Analysis failed.'))));
     else{const what=view.kind==='co'?'combination '+view.id:view.kind==='lc'?'load case '+view.id:'all load cases summed (factor 1 each)';
       const cl=v=>Math.abs(v)<1e-8?0:v;const rt=h('table',{class:'grid'},h('thead',{},h('tr',{},['Node','Rx [kN] →','Rz [kN] ↑','My [kNm] ↺'].map(t=>h('th',{},t)))),
         h('tbody',{},Object.entries(RS.R).map(([nd,rr])=>h('tr',{},h('td',{class:'ro'},nd),rr.map(v=>h('td',{class:'ro'},v===null?'–':fmt(cl(v),3)))))));
@@ -1508,15 +1305,15 @@ function summaryInspector(box){
       const bt=h('table',{class:'grid'},h('thead',{},h('tr',{},['Beam','M min / max','V max |·|','N min / max'].map(t=>h('th',{},t)))),
         h('tbody',{},RS.els.map(e=>{const m=ext(e.res.M),n=ext(e.res.N),v=Math.max(...e.res.V.map(Math.abs));
           return h('tr',{},h('td',{class:'ro'},e.b.id),h('td',{class:'ro'},`${fmt(m[0],2)} / ${fmt(m[1],2)}`),h('td',{class:'ro'},fmt(cl(v),2)),h('td',{class:'ro'},`${fmt(n[0],2)} / ${fmt(n[1],2)}`));})));
-      box.append(sec('Analysis (linear static) – '+what,h('div',{class:'sech',style:'margin-top:2px'},'Reactions'),h('div',{style:'overflow-x:auto'},rt),h('div',{class:'sech',style:'margin-top:10px'},'Internal forces [kNm, kN]'),h('div',{style:'overflow-x:auto'},bt),
+      box.append(fsec('analysis','Analysis (linear static) – '+what,'',h('div',{class:'sech',style:'margin-top:2px'},'Reactions'),h('div',{style:'overflow-x:auto'},rt),h('div',{class:'sech',style:'margin-top:10px'},'Internal forces [kNm, kN]'),h('div',{style:'overflow-x:auto'},bt),
         h('div',{class:'sech',style:'margin-top:10px'},RS.fin?'Deflections – SLS final [mm]':'Deflections [mm]'),h('div',{style:'overflow-x:auto'},defTable(RS)),
         h('div',{class:'note',style:'margin-top:6px'},RS.fin?`Max. displacement u_inst ${fmt(RS.fin.dmaxI.v*1e3,3)} mm, u_fin ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`:`Max. displacement ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`),
         RS.warn.map(w=>h('div',{class:'issue warn'},'⚠ '+w)),
         h('div',{class:'note'},'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.')));}}
-  box.append(sec('Symbols',h('div',{class:'note'},'▲ triangle = pinned support · ▬ thick line with hatching = fixed support · ○ small circle on a beam end = hinge (no moment) · coloured arrows = loads, one colour per load case · dashed purple line = deformed shape (magnified).'),
+  box.append(fsec('symbols','Symbols','',h('div',{class:'note'},'▲ triangle = pinned support · ▬ thick line with hatching = fixed support · ○ small circle on a beam end = hinge (no moment) · coloured arrows = loads, one colour per load case · dashed purple line = deformed shape (magnified).'),
     h('div',{class:'note'},'Mouse: drag = pan, wheel = zoom, click = edit. Keys: Esc = deselect · Del = delete · Ctrl+Z = undo.')));
   const ai=Array.isArray(model.meta.notes)?model.meta.notes:[];
-  if(ai.length||importNotes.length)box.append(sec('Import notes (what the AI was unsure about)',ai.map(t=>h('div',{class:'issue warn'},'AI note: '+t)),importNotes.map(t=>h('div',{class:'issue info'},t)),
+  if(ai.length||importNotes.length)box.append(fsec('notes','Import notes (what the AI was unsure about)',String(ai.length+importNotes.length),ai.map(t=>h('div',{class:'issue warn'},'AI note: '+t)),importNotes.map(t=>h('div',{class:'issue info'},t)),
     importNotes.length?h('button',{class:'btn small',onclick:()=>{importNotes=[];renderInspector();}},'Dismiss'):null));
 
 }
@@ -1826,7 +1623,7 @@ const I18N={
 'One load case, characteristic values (factor 1). Pick a combination to get design loads.':'Jeden zatěžovací stav, charakteristické hodnoty (součinitel 1). Pro návrhové hodnoty vyberte kombinaci.',
 'All load cases drawn together, unfactored – an overview only. EduBeam works with one load case at a time, so the export writes one file per load case.':'Všechny zatěžovací stavy najednou, bez součinitelů – jen přehled. EduBeam pracuje vždy s jedním zatěžovacím stavem, export proto vytvoří soubor pro každý stav zvlášť.',
 'Start here':'Začněte zde','📋 Copy AI prompt':'📋 Kopírovat AI prompt','Import JSON…':'Načíst JSON…','Load example':'Načíst příklad',
-'Copy the instructions that make any AI produce the right JSON from a sketch':'Zkopíruje pokyny, podle kterých AI vytvoří z náčrtu správný JSON','Paste JSON from your AI chat or open a file':'Vložte JSON z AI chatu nebo otevřete soubor','Load the built-in portal frame example':'Načte vestavěný příklad rámu',
+'Copy the instructions that make any AI produce the right JSON from a sketch':'Zkopíruje pokyny, podle kterých AI vytvoří z náčrtu správný JSON','Paste JSON from your AI chat or open a file':'Vložte JSON z AI chatu nebo otevřete soubor','Load the built-in example: timber roof truss from a hand sketch with all EN 1990 combinations':'Načte vestavěný příklad: dřevěný krov z ručního náčrtu se všemi kombinacemi dle EN 1990',
 'Export to EduBeam':'Export do EduBeam','EduBeam loads:':'Zatížení v EduBeam:','all':'vše','trapezoidal → uniform (mean value)':'lichoběžníková → rovnoměrná (průměr)','geometry only (no loads)':'jen geometrie (bez zatížení)',
 'More exports and saving':'Další exporty a uložení','💾 Save HTML with filled values':'💾 Uložit HTML s vyplněnými hodnotami',
 'Download a copy of this page with the current model built in – open it later and the model is there':'Stáhne kopii této stránky s vloženým modelem – po otevření je model zpět',

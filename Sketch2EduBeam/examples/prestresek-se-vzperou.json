@@ -1,0 +1,267 @@
+{
+ "meta": {
+  "description": "Přístřešek se vzpěrou – z ručního náčrtu (GL24h, ZS1 stálé, ZS2 sníh, ZS3 vítr, KZ1–KZ3 dle EN 1990 6.10)",
+  "units": {
+   "length": "m",
+   "force": "kN",
+   "stress": "MPa"
+  },
+  "notes": [
+   "Sklon nosníku není v náčrtu okótován: převzat sklon 10 % z řešeného příkladu ZDM (uzel 5 ve výšce 2,8 m).",
+   "Materiál a průřezy nejsou v náčrtu: GL24h (E = 11 500 MPa), nosník a sloup 100×200 mm, vzpěra 100×100 mm – převzato z příkladu ZDM.",
+   "Číslování uzlů podle příkladu ZDM: 1 pata sloupu, 2 připojení vzpěry ke sloupu, 3 vrchol sloupu, 4 připojení vzpěry k nosníku, 5 uložení na stěně. Počátek v patě sloupu, stěna vlevo (x záporné).",
+   "Klouby podle kroužků v náčrtu: nosník je ke sloupu připojen kloubově (uzel 3), vzpěra má klouby na obou koncích. Nosník je v uzlu 4 a sloup v uzlu 2 průběžný.",
+   "ZS1 stálé 1,0 kN/m: svisle, na délku nosníku.",
+   "ZS2 sníh 0,8 kN/m: svisle na vodorovný průmět (dir \"projected\" – program sám přepočte na délku nosníku 0,8·cos α = 0,796 kN/m). Zatěžuje jen šikmý nosník.",
+   "ZS3 vítr 0,96 kN/m: sání kolmo k nosníku, směrem od střechy (šipky v náčrtu míří nahoru) – lokální qz = +0,96.",
+   "Kombinace podle příkladu ZDM: vítr se se sněhem nekombinuje (působí příznivě); s větrem je stálé zatížení příznivé (γG = 1,0).",
+   "k_def = 0,8 (GL24h, třída provozu 2 – kryté venkovní prostředí) – předpoklad, ověřte."
+  ]
+ },
+ "materials": [
+  {
+   "id": "M1",
+   "name": "GL24h",
+   "E": 11500,
+   "nu": 0.3,
+   "rho": 420,
+   "kdef": 0.8,
+   "sc": 2
+  }
+ ],
+ "crossSections": [
+  {
+   "id": "CS1",
+   "name": "100×200 (nosník, sloup)",
+   "A": 0.02,
+   "Iy": 6.6667e-05,
+   "h": 0.2,
+   "b": 0.1
+  },
+  {
+   "id": "CS2",
+   "name": "100×100 (vzpěra)",
+   "A": 0.01,
+   "Iy": 8.3333e-06,
+   "h": 0.1,
+   "b": 0.1
+  }
+ ],
+ "nodes": [
+  {
+   "id": "N1",
+   "x": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "N2",
+   "x": 0.0,
+   "z": 1.3
+  },
+  {
+   "id": "N3",
+   "x": 0.0,
+   "z": 2.4
+  },
+  {
+   "id": "N4",
+   "x": -1.1,
+   "z": 2.51
+  },
+  {
+   "id": "N5",
+   "x": -4.0,
+   "z": 2.8
+  }
+ ],
+ "beams": [
+  {
+   "id": "B1",
+   "n1": "N1",
+   "n2": "N2",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B2",
+   "n1": "N2",
+   "n2": "N3",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B3",
+   "n1": "N4",
+   "n2": "N3",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    true
+   ]
+  },
+  {
+   "id": "B4",
+   "n1": "N5",
+   "n2": "N4",
+   "mat": "M1",
+   "cs": "CS1",
+   "hinges": [
+    false,
+    false
+   ]
+  },
+  {
+   "id": "B5",
+   "n1": "N4",
+   "n2": "N2",
+   "mat": "M1",
+   "cs": "CS2",
+   "hinges": [
+    true,
+    true
+   ]
+  }
+ ],
+ "supports": [
+  {
+   "node": "N1",
+   "ux": true,
+   "uz": true,
+   "ry": false
+  },
+  {
+   "node": "N5",
+   "ux": true,
+   "uz": true,
+   "ry": false
+  }
+ ],
+ "loadCases": [
+  {
+   "id": "LC1",
+   "name": "ZS1 stálé (G)",
+   "type": "permanent"
+  },
+  {
+   "id": "LC2",
+   "name": "ZS2 sníh (S)",
+   "type": "snow"
+  },
+  {
+   "id": "LC3",
+   "name": "ZS3 vítr – sání (W)",
+   "type": "wind"
+  }
+ ],
+ "nodalLoads": [],
+ "beamLoads": [
+  {
+   "lc": "LC1",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -1.0
+  },
+  {
+   "lc": "LC1",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "global",
+   "qx": 0.0,
+   "qz": -1.0
+  },
+  {
+   "lc": "LC2",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "projected",
+   "qx": 0.0,
+   "qz": -0.8
+  },
+  {
+   "lc": "LC2",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "projected",
+   "qx": 0.0,
+   "qz": -0.8
+  },
+  {
+   "lc": "LC3",
+   "beam": "B4",
+   "type": "uniform",
+   "dir": "local",
+   "qx": 0.0,
+   "qz": 0.96
+  },
+  {
+   "lc": "LC3",
+   "beam": "B3",
+   "type": "uniform",
+   "dir": "local",
+   "qx": 0.0,
+   "qz": 0.96
+  }
+ ],
+ "combinations": [
+  {
+   "id": "CO1",
+   "name": "KZ1 = 1,35·G",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.35
+   }
+  },
+  {
+   "id": "CO2",
+   "name": "KZ2 = 1,35·G + 1,5·S",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.35,
+    "LC2": 1.5
+   }
+  },
+  {
+   "id": "CO3",
+   "name": "KZ3 = 1,0·G + 1,5·W",
+   "type": "ULS",
+   "factors": {
+    "LC1": 1.0,
+    "LC3": 1.5
+   }
+  },
+  {
+   "id": "CO4",
+   "name": "SLS char. = G + S",
+   "type": "SLS",
+   "factors": {
+    "LC1": 1.0,
+    "LC2": 1.0
+   }
+  },
+  {
+   "id": "CO5",
+   "name": "SLS final = G + S, ψ₂: G 1,0 · S 0",
+   "type": "SLS-fin",
+   "factors": {
+    "LC1": 1.0,
+    "LC2": 1.0
+   },
+   "psi2": {
+    "LC1": 1.0,
+    "LC2": 0.0,
+    "LC3": 0.0
+   }
+  }
+ ]
+}
