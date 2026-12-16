@@ -31,7 +31,6 @@
     <circle cx="134" cy="206" r="3.6" fill="#fffdf6" stroke="#334155" stroke-width="1.5"/>
     <path d="M45 270 l-9 14 h18 z" fill="none" stroke="#334155" stroke-width="1.7" stroke-linejoin="round"/>
     <path d="M175 270 l-9 14 h18 z" fill="none" stroke="#334155" stroke-width="1.7" stroke-linejoin="round"/>
-    <path d="M164 289 h22" stroke="#334155" stroke-width="1.5"/>
     <text x="96" y="304" font-family="Segoe Print, Comic Sans MS, cursive" font-size="12" fill="#64748b">5,2 m</text>
   </g>
   <!-- arrow + AI -->
@@ -50,8 +49,7 @@
   <circle cx="317" cy="205" r="3" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
   <circle cx="343" cy="205" r="3" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>
   <path d="M296 244 l-7 11 h14 z" fill="#fff" stroke="#475569" stroke-width="1.4"/>
-  <path d="M364 244 l-7 11 h14 z M355 259 h18" fill="#fff" stroke="#475569" stroke-width="1.4"/>
-  <path d="M296 252 Q330 262 364 250" fill="none" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <path d="M364 244 l-7 11 h14 z" fill="#fff" stroke="#475569" stroke-width="1.4"/>
   <path d="M384 204 H404" stroke="#94a3b8" stroke-width="2.2"/>
   <path d="M404 197 L416 204 L404 211 Z" fill="#94a3b8"/>
   <!-- one file per load case / combination -->
