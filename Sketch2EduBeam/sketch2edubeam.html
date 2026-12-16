@@ -698,7 +698,7 @@ function solveFrame(fac,stiff){
     const xs=[...set].sort((u,v)=>u-v),[qx1,qz1,qx2,qz2]=e.q,dqx=(qx2-qx1)/L,dqz=(qz2-qz1)/L;
     const N=[],V=[],M=[];
     for(const x of xs){let nx=f[0]+qx1*x+dqx*x*x/2,vz=f[1]+qz1*x+dqz*x*x/2,mz=-f[2]+x*f[1]+qz1*x*x/2+dqz*x*x*x/6;
-      for(const p of e.pts)if(p.a<x){nx+=p.fx;vz+=p.fz;mz+=p.fz*(x-p.a)-p.my;}
+      for(const p of e.pts)if(p.a<x||p.a<=dd){nx+=p.fx;vz+=p.fz;mz+=p.fz*(x-p.a)-p.my;}   /* a load at a = 0 acts on the whole beam (x = 0 is just after it) */
       N.push(-nx);V.push(vz);M.push(mz);}
     /* w'' = M/EI, u' = N/EA (trapezoidal integration), fitted to the end displacements */
     const th=[0],wp=[0],up=[0];for(let j=1;j<xs.length;j++){const h2=xs[j]-xs[j-1];th.push(th[j-1]+(M[j]+M[j-1])/2/EI*h2);wp.push(wp[j-1]+(th[j]+th[j-1])/2*h2);up.push(up[j-1]+(N[j]+N[j-1])/2/EA*h2);}
