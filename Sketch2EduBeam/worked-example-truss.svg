@@ -164,15 +164,15 @@
 <line x1="202.0" y1="522.0" x2="195.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
 <line x1="210.0" y1="522.0" x2="203.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
 <path d="M606.0 500.0 L592.0 522.0 L620.0 522.0 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
-<line x1="584.0" y1="528.0" x2="628.0" y2="528.0" stroke="#1e293b" stroke-width="2"/>
-<line x1="586.0" y1="528.0" x2="579.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<line x1="594.0" y1="528.0" x2="587.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<line x1="602.0" y1="528.0" x2="595.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<line x1="610.0" y1="528.0" x2="603.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<line x1="618.0" y1="528.0" x2="611.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<line x1="626.0" y1="528.0" x2="619.0" y2="536.0" stroke="#1e293b" stroke-width="1.2"/>
-<text x="190.0" y="552.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#64748b" text-anchor="middle" font-weight="400">kloubová (pinned)</text>
-<text x="606.0" y="556.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#64748b" text-anchor="middle" font-weight="400">posuvná (roller)</text>
+<line x1="584.0" y1="522.0" x2="628.0" y2="522.0" stroke="#1e293b" stroke-width="2"/>
+<line x1="586.0" y1="522.0" x2="579.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<line x1="594.0" y1="522.0" x2="587.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<line x1="602.0" y1="522.0" x2="595.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<line x1="610.0" y1="522.0" x2="603.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<line x1="618.0" y1="522.0" x2="611.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<line x1="626.0" y1="522.0" x2="619.0" y2="530.0" stroke="#1e293b" stroke-width="1.2"/>
+<text x="190.0" y="552.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#64748b" text-anchor="middle" font-weight="400">pevný kloub (pinned)</text>
+<text x="606.0" y="552.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#64748b" text-anchor="middle" font-weight="400">pevný kloub (pinned)</text>
 <text x="160.0" y="504.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#334155" text-anchor="start" font-weight="700">N1</text>
 <text x="278.4" y="330.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#334155" text-anchor="start" font-weight="700">N2</text>
 <text x="366.0" y="192.0" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12" fill="#334155" text-anchor="start" font-weight="700">N3</text>

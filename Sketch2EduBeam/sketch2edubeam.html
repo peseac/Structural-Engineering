@@ -343,7 +343,7 @@ const EXAMPLE=(()=>{
     notes:[
       "The sketch gives geometry, supports, hinges and the load types only. Load values, material, sections and the full set of combinations are assumptions – check them.",
       "Geometry: origin at the left support, ridge at x = 2.6 m, z = 3.8 m; collar beam at z = 2.2 m. Roof pitch α = atan(3.8/2.6) = 55.6°.",
-      "Supports as drawn: left pinned, right roller. Without a tie beam the collar then works as a tie and the roller spreads – if wall plates / a tie beam take the thrust, make the right support pinned.",
+      "Supports: both pinned (fixed pins). A collar-beam roof (hambálková soustava) needs the horizontal thrust taken at both eaves (wall plates / tie beam); the hand sketch showed a roller on the right – corrected.",
       "Hinges at the ridge and at both collar ends (circles in the sketch); rafters continuous through the collar joints.",
       "Timber C24, k_def = 0.8 (unheated attic, service class 2). Rafters 120×180 mm, collar 100×160 mm assumed – to be designed.",
       "G: roofing 0.60 kN/m² of roof surface (shingles/slate on battens) + self-weight of the members (added by the program).",
@@ -363,7 +363,7 @@ const EXAMPLE=(()=>{
     {id:"B3",n1:"N3",n2:"N4",mat:"M1",cs:"CS1",hinges:[false,false]},
     {id:"B4",n1:"N4",n2:"N5",mat:"M1",cs:"CS1",hinges:[false,false]},
     {id:"B5",n1:"N2",n2:"N4",mat:"M1",cs:"CS2",hinges:[true,true]}],
-  supports:[{node:"N1",ux:true,uz:true,ry:false},{node:"N5",ux:false,uz:true,ry:false}],
+  supports:[{node:"N1",ux:true,uz:true,ry:false},{node:"N5",ux:true,uz:true,ry:false}],
   loadCases:[
     {id:"LC1",name:"G – roofing 0.60 kN/m²",type:"permanent",selfWeight:true},
     {id:"LC2",name:"Q – boards + skis on the collar 1.5 kN/m²",type:"imposed"},
