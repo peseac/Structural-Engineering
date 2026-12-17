@@ -483,7 +483,9 @@ async function copyText(t,okMsg){
     toast(ok?okMsg:'Copy was blocked by the browser – open "Import JSON…" and copy the prompt text manually.',ok?'':'err');}
 }
 function download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-const safeName=s=>String(s).replace(/[^\p{L}\p{N}\-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,60)||'model';
+/* file names: ASCII only (no diacritics – survive e-mail, zip and LMS uploads), cut at a word boundary */
+const safeName=s=>{let t=String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9\-]+/g,'_').replace(/^_+|_+$/g,'');
+  if(t.length>60){t=t.slice(0,60);const k=t.lastIndexOf('_');if(k>30)t=t.slice(0,k);}return t||'model';};
 function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
 function uniq(vals){const s=[...vals].sort((a,b)=>a-b),out=[];for(const v of s)if(!out.length||Math.abs(v-out[out.length-1])>1e-6)out.push(v);return out;}
 
@@ -1280,6 +1282,30 @@ function defTable(RS){
     const cells=RS.fin?[fmt(umax(r.gxI,r.gzI)*1e3,2),fmt(umax(r.gx,r.gz)*1e3,2),fmt(amax(r.wrI)*1e3,2),fmt(w*1e3,2),lw(e.L,w)]:[fmt(umax(r.gx,r.gz)*1e3,2),fmt(w*1e3,2),lw(e.L,w)];
     return h('tr',{},h('td',{class:'ro'},e.b.id),RS.fin?null:h('td',{class:'ro'},fmt(e.L,3)),cells.map(t=>h('td',{class:'ro'},t)));})),
     h('caption',{style:'caption-side:bottom;text-align:left;font-size:11px;color:var(--mut);padding-top:4px'},'u = total displacement. w = deflection relative to the line joining the beam ends (local z, + = along local z), for span checks of beams between supports. For cantilevers use the displacement of the free end.'));}
+/* members = chains of collinear beams joined end to end (a column or rafter split where a strut is connected);
+   their deflection is measured from the line joining the MEMBER ends, as SCIA's relative u_z of a member */
+function memberChains(RS){
+  const els=RS.els,used=new Set(),out=[],ends=e=>[e.b.n1,e.b.n2],par=(a,b)=>Math.abs(a.c*b.s-a.s*b.c)<1e-4;
+  for(const e of els){if(used.has(e))continue;const chain=[e];used.add(e);let grow=true;
+    while(grow){grow=false;for(const x of chain.slice())for(const nd of ends(x)){const p=els.filter(f=>f!==x&&ends(f).includes(nd)&&par(x,f));
+      if(p.length===1&&!used.has(p[0])){chain.push(p[0]);used.add(p[0]);grow=true;}}}
+    if(chain.length>1)out.push(chain);}
+  return out;}
+function chainDefl(chain,key){
+  const nm=nodeMap(),pts=[],D=[chain[0].c,chain[0].s],t=p=>p[0]*D[0]+p[1]*D[1];
+  for(const e of chain){const r=e.res,a=nm[e.b.n1],gx=r['gx'+key]||r.gx,gz=r['gz'+key]||r.gz;if(!a)continue;r.xs.forEach((x,j)=>pts.push([a.x+e.c*x,a.z+e.s*x,gx[j],gz[j]]));}
+  let A=pts[0],B=pts[0];for(const p of pts){if(t(p)<t(A))A=p;if(t(p)>t(B))B=p;}
+  const L=t(B)-t(A),n=[-D[1],D[0]];let w=0;
+  for(const p of pts){const f=L>1e-12?(t(p)-t(A))/L:0,v=(p[2]-A[2]-f*(B[2]-A[2]))*n[0]+(p[3]-A[3]-f*(B[3]-A[3]))*n[1];if(Math.abs(v)>Math.abs(w))w=v;}
+  return{L,w:Math.abs(w),label:chain.slice().sort((u,v)=>t([nm[u.b.n1].x+nm[u.b.n2].x,nm[u.b.n1].z+nm[u.b.n2].z])-t([nm[v.b.n1].x+nm[v.b.n2].x,nm[v.b.n1].z+nm[v.b.n2].z])).map(e=>e.b.id).join('+')};}
+function memberDefTable(RS){
+  const ch=memberChains(RS);if(!ch.length)return null;
+  const lw=(L,w)=>w>1e-9?'L/'+Math.round(L/w):'–';
+  const heads=RS.fin?['Member','L [m]','w_inst','w_fin','L/w_fin']:['Member','L [m]','w rel.','L / w'];
+  return h('table',{class:'grid'},h('thead',{},h('tr',{},heads.map(t=>h('th',{},t)))),h('tbody',{},ch.map(c=>{const f=chainDefl(c,''),i=RS.fin?chainDefl(c,'I'):null;
+    const cells=RS.fin?[fmt(f.L,3),fmt(i.w*1e3,2),fmt(f.w*1e3,2),lw(f.L,f.w)]:[fmt(f.L,3),fmt(f.w*1e3,2),lw(f.L,f.w)];
+    return h('tr',{},h('td',{class:'ro'},f.label),cells.map(t=>h('td',{class:'ro'},t)));})),
+    h('caption',{style:'caption-side:bottom;text-align:left;font-size:11px;color:var(--mut);padding-top:4px'},'Member = beams in one straight line joined at their nodes (e.g. a column or rafter split where a strut is connected). w = deflection relative to the line joining the member ends – the relative deformation u_z of a member in SCIA, used for L/300 checks.'));}
 function summaryInspector(box){
   box.append(h('div',{class:'ihead'},h('h3',{},'Model')));
   const ta=h('textarea',{'data-fid':'i:desc',rows:'2',placeholder:'Description'});ta.value=model.meta.description||'';ta.addEventListener('change',()=>commit(()=>{model.meta.description=ta.value;}));
@@ -1307,6 +1333,7 @@ function summaryInspector(box){
           return h('tr',{},h('td',{class:'ro'},e.b.id),h('td',{class:'ro'},`${fmt(m[0],2)} / ${fmt(m[1],2)}`),h('td',{class:'ro'},fmt(cl(v),2)),h('td',{class:'ro'},`${fmt(n[0],2)} / ${fmt(n[1],2)}`));})));
       box.append(fsec('analysis','Analysis (linear static) – '+what,'',h('div',{class:'sech',style:'margin-top:2px'},'Reactions'),h('div',{style:'overflow-x:auto'},rt),h('div',{class:'sech',style:'margin-top:10px'},'Internal forces [kNm, kN]'),h('div',{style:'overflow-x:auto'},bt),
         h('div',{class:'sech',style:'margin-top:10px'},RS.fin?'Deflections – SLS final [mm]':'Deflections [mm]'),h('div',{style:'overflow-x:auto'},defTable(RS)),
+        (()=>{const mt=memberDefTable(RS);return mt?[h('div',{class:'sech',style:'margin-top:10px'},RS.fin?'Deflections of members – SLS final [mm]':'Deflections of members [mm]'),h('div',{style:'overflow-x:auto'},mt)]:null;})(),
         h('div',{class:'note',style:'margin-top:6px'},RS.fin?`Max. displacement u_inst ${fmt(RS.fin.dmaxI.v*1e3,3)} mm, u_fin ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`:`Max. displacement ${fmt(RS.dmax.v*1e3,3)} mm (beam ${RS.dmax.beam||'–'}).`),
         RS.warn.map(w=>h('div',{class:'issue warn'},'⚠ '+w)),
         h('div',{class:'note'},'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.')));}}
@@ -1605,7 +1632,7 @@ function saveHtml(){
   const json=JSON.stringify(model,null,1).replace(/</g,'\\u003c');
   const re=/(<script type="application\/json" id="embeddedModel">)[\s\S]*?(<\/script>)/;
   if(!re.test(PRISTINE_HTML)){toast('Could not find the model slot in this page – use "EduBeam+ .json" instead.','err');return;}
-  const out=PRISTINE_HTML.replace(re,(_,a,b)=>a+json+b);
+  const out=PRISTINE_HTML.replace(re,(_,a,b)=>a+json+b).replace(/<html[^>]*>/,`<html lang="${lang==='cs'?'cs':'en'}" data-saved-lang="${lang}">`);   /* the copy opens in the language it was saved in */
   const url=URL.createObjectURL(new Blob([out],{type:'text/html'}));
   const a=h('a',{href:url,download:safeName((model.meta&&model.meta.description)||'model')+'.html'});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -1657,7 +1684,7 @@ const I18N={
 'Model':'Model','Description':'Popis','Model check':'Kontrola modelu','No problems found.':'Žádné problémy.',
 'Add self-weight of all beams (ρ·g·A)':'Přidat vlastní tíhu všech prutů (ρ·g·A)','+ Nodal load':'+ Uzlové zatížení','+ Beam load':'+ Zatížení prutu','+ Point load on beam':'+ Osamělé břemeno na prutu',
 'u_fin = u_inst + u_creep. u_inst uses the factors on the left (characteristic combination), u_creep the quasi-permanent factors ψ₂ (permanent = 1) with E/k_def of each material (k_def in the Materials tab). For one k_def this is u_creep = k_def · u_qp, as in EN 1995-1-1 (2004: eq. 2.2–2.5). Internal forces shown = characteristic combination.':'u_fin = u_inst + u_creep. u_inst používá součinitele vlevo (charakteristická kombinace), u_creep kvazistálé součinitele ψ₂ (stálé = 1) s E/k_def každého materiálu (k_def v záložce Materiály). Pro jedno k_def je u_creep = k_def · u_qp jako v EN 1995-1-1 (2004: rov. 2.2–2.5). Zobrazené vnitřní síly = charakteristická kombinace.',
-'Analysis (linear static)':'Výpočet (lineární statika)','Reactions':'Reakce','Internal forces':'Vnitřní síly','Deflections':'Průhyby','Deflections – SLS final':'Průhyby – MSP konečný','Analysis failed.':'Výpočet selhal.',
+'Analysis (linear static)':'Výpočet (lineární statika)','Reactions':'Reakce','Internal forces':'Vnitřní síly','Deflections':'Průhyby','Deflections – SLS final':'Průhyby – MSP konečný','Deflections of members':'Průhyby prvků','Deflections of members [mm]':'Průhyby prvků [mm]','Deflections of members – SLS final':'Průhyby prvků – MSP konečný','Deflections of members – SLS final [mm]':'Průhyby prvků – MSP konečný [mm]','Deflections [mm]':'Průhyby [mm]','Deflections – SLS final [mm]':'Průhyby – MSP konečný [mm]','Member':'Prvek','Internal forces [kNm, kN]':'Vnitřní síly [kNm, kN]','Member = beams in one straight line joined at their nodes (e.g. a column or rafter split where a strut is connected). w = deflection relative to the line joining the member ends – the relative deformation u_z of a member in SCIA, used for L/300 checks.':'Prvek = pruty v jedné přímce navazující v uzlech (např. sloup nebo krokev rozdělené v místě připojení vzpěry). w = průhyb vůči spojnici koncových bodů prvku – relativní deformace u_z prvku v SCIA, posuzuje se na L/300.','Analysis failed.':'Výpočet selhal.',
 'Choose a result in the “Results” list above the drawing (deformed shape, M, V or N) to run a linear static analysis of the load case or combination shown.':'Vyberte výsledek v nabídce nad výkresem (deformace, M, V nebo N) – spustí se lineární statický výpočet zobrazeného zatěžovacího stavu nebo kombinace.',
 'Beams with axial deformation, no shear deformation. M > 0 = tension on the local −z side (bottom for a beam drawn left → right), N > 0 = tension. Teaching aid – verify important results in EduBeam or another FEM program.':'Pruty s osovou deformací, bez smykové deformace. M > 0 = tah na straně lokální −z (dole u prutu kresleného zleva doprava), N > 0 = tah. Výuková pomůcka – důležité výsledky ověřte v EduBeam nebo jiném programu MKP.',
 'u = total displacement. w = deflection relative to the line joining the beam ends (local z, + = along local z), for span checks of beams between supports. For cantilevers use the displacement of the free end.':'u = celkový posun. w = průhyb vůči spojnici konců prutu (lokální z, + = ve směru lokální z), pro posouzení pole mezi podporami. U konzol použijte posun volného konce.',
@@ -1700,13 +1727,15 @@ const I18N={
 'Distance between neighbouring frames / rafters – multiplies loads given per m²':'Vzdálenost sousedních vazeb / krokví – násobí zatížení zadaná na m²',
 'Gravitational acceleration':'Tíhové zrychlení',
 'One EduBeam file per combination, downloaded one after another (your browser may ask to allow several downloads)':'Soubor EduBeam pro každou kombinaci, stahují se postupně (prohlížeč se může zeptat na povolení více stahování)'};
+/* Czech plural: 1 → one, 2–4 → few, otherwise many (with the number in front) */
+const czN=(n,one,few,many)=>{const k=+n;return `${n} ${k===1?one:k>=2&&k<=4?few:many}`;};
 const I18P=[
 [/^Section: (.*)$/,'Průřez: $1'],[/^Material: (.*)$/,'Materiál: $1'],[/^Support: (.*)$/,(m,a)=>'Podpora: '+(trLine(a)||a)],[/^Hinges: start \((\S+)\)$/,'Klouby: začátek ($1)'],[/^Hinges: end \((\S+)\)$/,'Klouby: konec ($1)'],
 [/^(uniform|trapezoidal|point), (.*)$/,(m,a,b)=>(trLine(a)||a)+', '+(trLine(b)||b)],[/^global axes, per metre of horizontal projection$/,'globální osy, na metr vodorovného průmětu'],
 [/^Combination: every load is already multiplied by its factor \((.*)\)\. The EduBeam file contains exactly these loads\.$/,'Kombinace: každé zatížení je už vynásobené svým součinitelem ($1). Soubor EduBeam obsahuje přesně tato zatížení.'],
 [/^⬇ EduBeam file: (.+)$/,'⬇ Soubor EduBeam: $1'],[/^⬇ All (\d+) combinations$/,'⬇ Všechny kombinace ($1)'],[/^⬇ One EduBeam file per load case \((\d+)\)$/,'⬇ Soubor EduBeam pro každý ZS ($1)'],
 [/^(.*) \+ self-weight$/,'$1 + vlastní tíha'],[/^\(drawn ×(\S+) larger\)$/,'(zvětšeno ×$1)'],[/^(.*) \(plan\)$/,'$1 (půdorys)'],[/^see table$/,'viz tabulka'],[/^Used by (\d+) load\(s\) entered per m² – see the column “Per metre of beam”\.$/,'Používá ho $1 zatížení zadaných na m² – viz sloupec „Na metr prutu“.'],
-[/^(\d+) nodes$/,'$1 uzlů'],[/^(\d+) beams$/,'$1 prutů'],[/^(\d+) supports$/,'$1 podpor'],[/^(\d+) load cases$/,'$1 zatěžovacích stavů'],[/^(\d+) combinations$/,'$1 kombinací'],[/^(\d+) loads$/,'$1 zatížení'],
+[/^(\d+) nodes$/,(_,n)=>czN(n,'uzel','uzly','uzlů')],[/^(\d+) beams$/,(_,n)=>czN(n,'prut','pruty','prutů')],[/^(\d+) supports$/,(_,n)=>czN(n,'podpora','podpory','podpor')],[/^(\d+) load cases$/,(_,n)=>czN(n,'zatěžovací stav','zatěžovací stavy','zatěžovacích stavů')],[/^(\d+) combinations$/,(_,n)=>czN(n,'kombinace','kombinace','kombinací')],[/^(\d+) loads$/,'$1 zatížení'],
 [/^Node (\S+) is not connected to any beam\.$/,'Uzel $1 není připojen k žádnému prutu.'],
 [/^Node (\S+): all connected beam ends are hinged – the nodal rotation is unrestrained \(singular in most solvers\)\. Remove one hinge\.$/,'Uzel $1: všechny připojené konce prutů mají kloub – pootočení uzlu není nijak zachyceno. Jeden kloub odstraňte.'],
 [/^Only (\d+) support degree\(s\) of freedom are restrained – the structure is a mechanism\.$/,'Podepřeny jsou jen $1 stupně volnosti – konstrukce je mechanismus.'],
@@ -1728,11 +1757,11 @@ const I18P=[
 [/^(\d+) load entr(?:y|ies) written \(.*\)\.$/,'Zapsáno zatížení: $1.'],
 [/^(\d+) EduBeam files are being downloaded – one per combination \((.*)\)\. If only one arrives, allow multiple downloads for this page in your browser\.$/,'Stahuje se $1 souborů EduBeam – jeden pro každou kombinaci ($2). Pokud přijde jen jeden, povolte v prohlížeči více stahování pro tuto stránku.'],
 [/^(\d+) EduBeam files are being downloaded – one per load case \((.*)\)\. If only one arrives, allow multiple downloads for this page in your browser\.$/,'Stahuje se $1 souborů EduBeam – jeden pro každý zatěžovací stav ($2). Pokud přijde jen jeden, povolte v prohlížeči více stahování pro tuto stránku.'],
-[/^Model loaded: (\d+) nodes, (\d+) beams, (\d+) load cases\.$/,'Model načten: $1 uzlů, $2 prutů, $3 zatěžovacích stavů.'],
+[/^Model loaded: (\d+) nodes, (\d+) beams, (\d+) load cases\.$/,(_,a,b,c)=>`Model načten: ${czN(a,'uzel','uzly','uzlů')}, ${czN(b,'prut','pruty','prutů')}, ${czN(c,'zatěžovací stav','zatěžovací stavy','zatěžovacích stavů')}.`],
 [/^(\d+) check message\(s\), (\d+) import note\(s\) – see the Model panel\.$/,'$1 hlášení kontroly, $2 poznámek k importu – viz panel Model.'],
 [/^Export blocked: (\d+) model error\(s\)\..*$/,'Export zablokován: $1 chyb modelu – viz Kontrola modelu.'],
 [/^(\S+) is already in the list\.$/,'$1 už v seznamu je.']];
-let lang=(()=>{try{const v=localStorage.getItem('edubeamplus.lang');if(v==='cs'||v==='en')return v;}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('cs')||n.startsWith('sk')?'cs':'en';})();
+let lang=(()=>{try{const v=localStorage.getItem('edubeamplus.lang');if(v==='cs'||v==='en')return v;}catch(e){}const sv=document.documentElement.getAttribute('data-saved-lang');if(sv==='cs'||sv==='en')return sv;const n=(navigator.language||'').toLowerCase();return n.startsWith('cs')||n.startsWith('sk')?'cs':'en';})();
 function trLine(c){if(Object.prototype.hasOwnProperty.call(I18N,c))return I18N[c];for(const[re,rep] of I18P)if(re.test(c))return c.replace(re,rep);return null;}
 function tr(str){if(lang!=='cs'||!str||!/[A-Za-z]/.test(str))return str;
   return str.split('\n').map(line=>{const core=line.trim();if(!core)return line;let pre='',c=core;const m=c.match(/^([✖⚠✔] )([\s\S]*)$/);if(m){pre=m[1];c=m[2];}
