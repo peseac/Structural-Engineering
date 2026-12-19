@@ -1,0 +1,3582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frame3D — 3D Spatial Frame Static &amp; Buckling Solver (DSM + Semi-Rigid Springs)</title>
+  <style>
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-surface: #1e293b;
+      --bg-surface-hover: #273549;
+      --bg-input: #0f172a;
+      --border: #2b384d;
+      --border-strong: #3b4c68;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --accent-glow: rgba(56, 189, 248, 0.18);
+      --buckle: #f59e0b;
+      --buckle-strong: #d97706;
+      --pos: #3b82f6;
+      --neg: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #f43f5e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    #app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+    /* Header */
+    header {
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #fff; letter-spacing: -0.5px;
+      flex-shrink: 0; box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35);
+    }
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; white-space: nowrap; }
+    .brand-sub { color: var(--text-muted); font-size: 10.5px; white-space: nowrap; }
+
+    .header-controls {
+      display: flex; align-items: center; gap: 6px;
+      flex-wrap: nowrap; overflow-x: auto;
+    }
+
+    .unit-pill {
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);
+      background: var(--bg-input); border: 1px solid var(--border);
+      padding: 4px 7px; border-radius: 6px; white-space: nowrap;
+    }
+
+    select, button, input[type="number"], input[type="text"], textarea {
+      font-family: inherit; font-size: 12px; color: var(--text-main);
+    }
+    select, input[type="number"], input[type="text"] {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 7px; outline: none; transition: border-color 0.15s;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 9px; cursor: pointer; font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, color 0.15s; white-space: nowrap;
+    }
+    button:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
+    button.primary { background: var(--accent-strong); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: #0369a1; }
+    button.buckle-btn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; font-weight: 600; }
+    button.buckle-btn:hover { background: rgba(245, 158, 11, 0.28); }
+    button.buckle-btn.active { background: var(--buckle-strong); border-color: var(--buckle); color: #fff; }
+    button.small { padding: 3px 7px; font-size: 11px; border-radius: 4px; }
+
+    /* Main Layout */
+    .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+    /* Left Panel */
+    .sidebar {
+      width: 420px; min-width: 300px; max-width: 620px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      background: var(--bg-panel); border-right: 1px solid var(--border); min-height: 0;
+    }
+
+    .tabs {
+      display: flex; border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.6); flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; padding: 8px 3px; font-size: 11px;
+      color: var(--text-muted); font-weight: 600;
+    }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.03); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.06); }
+
+    .sidebar-body {
+      flex: 1; overflow-y: auto; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    }
+
+    .section-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.55px; color: var(--text-muted); font-weight: 700; }
+    .helper-note {
+      font-size: 11px; color: var(--text-dim); background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+    }
+    .truncate-note {
+      font-size: 11px; color: #fbbf24; background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 5px; padding: 5px 8px; margin-top: 6px;
+    }
+
+    /* Data Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th {
+      background: #162032; color: var(--text-muted); font-weight: 600; text-align: left;
+      padding: 5px 6px; border-bottom: 1px solid var(--border); white-space: nowrap;
+      position: sticky; top: 0; z-index: 1;
+    }
+    td { padding: 3px 5px; border-bottom: 1px solid rgba(43, 56, 77, 0.55); vertical-align: middle; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tbody tr.row-active { background: rgba(245, 158, 11, 0.14); }
+
+    td input[type="number"], td input[type="text"], td select {
+      width: 100%; min-width: 44px; padding: 3px 4px; font-family: var(--font-mono);
+      font-size: 11px; background: rgba(15, 23, 42, 0.8); border: 1px solid transparent;
+    }
+    td input:hover, td select:hover { border-color: var(--border); }
+    td input:focus, td select:focus { border-color: var(--accent); background: #090f1d; }
+
+    .chk-cell { text-align: center; }
+    .chk-cell input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; width: 13px; height: 13px; }
+    .del-btn { background: transparent; border: none; color: var(--text-dim); padding: 2px 5px; font-size: 13px; line-height: 1; }
+    .del-btn:hover { color: var(--danger); background: rgba(244, 63, 94, 0.12); }
+
+    /* Combo Card */
+    .combo-card { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 7px; }
+    .combo-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.06); }
+    .combo-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .combo-factors { display: flex; flex-wrap: wrap; gap: 6px; }
+    .factor-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    .factor-chip input { width: 46px; padding: 1px 3px; text-align: right; }
+
+    .json-area {
+      flex: 1; min-height: 340px; width: 100%; resize: none;
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
+      color: #cbd5e1; tab-size: 2;
+    }
+
+    .error-banner {
+      background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3; border-radius: 6px; padding: 7px 9px; font-size: 11.5px; display: none;
+    }
+    .error-banner.visible { display: block; }
+
+    /* Right Side (Viewport + Results) */
+    .right-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+    .viz-bar {
+      flex-shrink: 0; display: flex; align-items: center; flex-wrap: wrap;
+      gap: 7px 11px; padding: 6px 12px; background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .viz-group { display: flex; align-items: center; gap: 5px; }
+    .viz-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-right: 2px; }
+
+    .pill-group {
+      display: inline-flex; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px; gap: 2px;
+    }
+    .pill-btn {
+      border: none; background: transparent; padding: 3px 7px; font-size: 11.5px;
+      font-family: var(--font-mono); color: var(--text-muted); border-radius: 4px;
+    }
+    .pill-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+    .pill-btn.active { background: var(--accent-strong); color: #fff; font-weight: 700; }
+    .pill-btn.active-buckle { background: var(--buckle-strong); color: #fff; font-weight: 700; }
+
+    .toggle-label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11.5px; color: var(--text-main); user-select: none; }
+    .toggle-label input { accent-color: var(--accent); cursor: pointer; }
+
+    input[type="range"] { width: 72px; accent-color: var(--accent); cursor: pointer; }
+    .val-badge { font-family: var(--font-mono); font-size: 11px; color: var(--accent); min-width: 32px; }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      position: relative; flex: 1; min-height: 220px;
+      background: radial-gradient(circle at 50% 35%, #162238 0%, #090e1a 100%);
+      overflow: hidden;
+    }
+    #three-canvas { display: block; width: 100%; height: 100%; }
+
+    .viewport-overlay-tl { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; z-index: 5; flex-wrap: wrap; }
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(6px);
+      border: 1px solid rgba(59, 76, 104, 0.7); font-size: 11px;
+      padding: 4px 8px; border-radius: 5px; color: var(--text-main);
+    }
+    .cam-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .viewport-legend {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(6px);
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+      font-size: 11px; min-width: 210px; z-index: 5; pointer-events: none;
+    }
+    .legend-title { font-weight: 700; color: var(--text-main); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .legend-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ef4444 0%, #64748b 50%, #3b82f6 100%); margin: 4px 0; }
+    .legend-bar-rainbow { height: 9px; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 25%, #22c55e 50%, #eab308 75%, #ef4444 100%); margin: 4px 0; }
+    .legend-scale { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); gap: 8px; }
+    .legend-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--text-muted); font-size: 10.5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    .hover-hud {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(6px);
+      border: 1px solid var(--border-strong); border-radius: 7px; padding: 7px 10px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-main);
+      z-index: 5; pointer-events: none; max-width: 480px; display: none;
+    }
+    .hover-hud.visible { display: block; }
+
+    .status-toast {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(15, 23, 42, 0.86); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 9px; font-size: 11px; color: var(--text-muted);
+      z-index: 5; pointer-events: none;
+    }
+
+    .h-resizer {
+      height: 5px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); cursor: row-resize; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .h-resizer::after { content: ""; width: 38px; height: 2px; border-radius: 2px; background: var(--border-strong); }
+
+    /* Results Drawer */
+    .results-pane {
+      height: 270px; min-height: 135px; max-height: 62vh; flex-shrink: 0;
+      display: flex; flex-direction: column; background: var(--bg-panel);
+    }
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-right: 10px;
+      background: rgba(15, 23, 42, 0.65); flex-shrink: 0;
+    }
+    .results-tabs { display: flex; }
+    .results-tabs .tab-btn { flex: none; padding: 7px 12px; }
+    .results-body { flex: 1; overflow: auto; padding: 8px 10px; min-height: 0; }
+
+    .num { font-family: var(--font-mono); text-align: right; }
+    .val-pos { color: #60a5fa; }
+    .val-neg { color: #f87171; }
+    .val-zero { color: var(--text-dim); }
+    .val-warn { color: #fbbf24; font-weight: 700; }
+
+    .extremes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; margin-bottom: 8px; }
+    .extreme-card {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .extreme-card:hover { border-color: var(--accent); }
+    .extreme-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .extreme-card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+    .extreme-sym { font-family: var(--font-mono); font-weight: 700; font-size: 12px; color: var(--accent); }
+    .extreme-unit { font-size: 10px; color: var(--text-dim); }
+    .extreme-line { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; gap: 6px; }
+
+    /* Equilibrium Footer */
+    .eq-footer {
+      flex-shrink: 0; border-top: 1px solid var(--border); background: #0d1526;
+      padding: 6px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-size: 11px;
+    }
+    .eq-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; }
+    .eq-badge.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .eq-badge.fail { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .eq-items { display: flex; flex-wrap: wrap; gap: 6px 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+    .eq-item strong { color: var(--text-main); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .workspace { flex-direction: column; }
+      .sidebar { width: 100%; max-width: none; height: 36%; border-right: none; border-bottom: 1px solid var(--border); }
+      .brand-sub { display: none; }
+    }
+  </style>
+
+  <!-- Three.js & OrbitControls via jsDelivr CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">F3D</div>
+      <div>
+        <div class="brand-title">Frame3D <span style="font-weight:400;color:var(--text-muted)">— Static &amp; Buckling Solver</span></div>
+        <div class="brand-sub">Direct Stiffness · Semi-Rigid 6-DOF Springs · Skyline LDLᵀ · Shifted Lanczos Buckling</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <label class="viz-label" for="preset-select">Preset:</label>
+      <select id="preset-select" title="Load a built-in 3D structural example" style="max-width:255px;"></select>
+
+      <label class="viz-label" for="combo-select" style="margin-left:3px;">Case:</label>
+      <select id="combo-select" title="Select active Load Case or Load Combination" style="max-width:205px;"></select>
+
+      <button id="btn-solve" class="primary" title="Assemble K and solve all load cases/combinations">Solve</button>
+      <button id="btn-buckle" class="buckle-btn" title="Run 3D Linearized Buckling Eigenanalysis (K + α·KG)·φ = 0">Buckling</button>
+      <button id="btn-import" title="Import model JSON">Import</button>
+      <input type="file" id="file-import" accept=".json,application/json" class="hidden" />
+      <button id="btn-export" title="Export model JSON">Export JSON</button>
+      <button id="btn-save-html" title="Save standalone HTML file with current filled model and view settings">Save HTML</button>
+      <span class="unit-pill">SI: m · kN · kN·m · Z-up</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="tabs" id="editor-tabs">
+        <button class="tab-btn active" data-tab="nodes">Nodes</button>
+        <button class="tab-btn" data-tab="elements">Elems</button>
+        <button class="tab-btn" data-tab="supports">Sup</button>
+        <button class="tab-btn" data-tab="springs">Springs</button>
+        <button class="tab-btn" data-tab="loads">Loads</button>
+        <button class="tab-btn" data-tab="combos">Combos</button>
+        <button class="tab-btn" data-tab="json">JSON</button>
+      </div>
+
+      <div class="sidebar-body">
+        <div id="solver-error" class="error-banner"></div>
+
+        <!-- Nodes Tab -->
+        <div id="pane-nodes" class="editor-pane">
+          <div class="section-toolbar">
+            <span class="section-title" id="title-nodes">Nodes</span>
+            <button class="small primary" id="btn-add-node">+ Node</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th><th></th></tr></thead>
+              <tbody id="tbody-nodes"></tbody>
+            </table>
+          </div>
+          <div id="trunc-nodes" class="truncate-note hidden"></div>
+        </div>
+
+        <!-- Elements Tab -->
+        <div id="pane-elements" class="editor-pane hidden">
+          <div class="section-toolbar">
+            <span class="section-title" id="title-elements">Elements</span>
+            <button class="small primary" id="btn-add-elem">+ Elem</button>
+          </div>
+          <div class="helper-note">
+            SI units: <code>E, G</code> in <b>kN/m²</b> (C24 timber <code>8.462e6</code>, steel <code>2.1e8</code>), <code>A</code> in <b>m²</b>, <code>Iy, Iz, J</code> in <b>m⁴</b>.
+          </div>
+          <div class="table-wrap" style="margin-top:6px;">
+            <table>
+              <thead><tr><th>ID</th><th>i</th><th>j</th><th>E</th><th>G</th><th>A</th><th>Iy</th><th>Iz</th><th>J</th><th>β°</th><th></th></tr></thead>
+              <tbody id="tbody-elements"></tbody>
+            </table>
+          </div>
+          <div id="trunc-elements" class="truncate-note hidden"></div>
+        </div>
+
+        <!-- Supports Tab -->
+        <div id="pane-supports" class="editor-pane hidden">
+          <div class="section-toolbar">
+            <span class="section-title" id="title-supports">Supports</span>
+            <button class="small primary" id="btn-add-support">+ Support</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Node</th>
+                  <th class="chk-cell">Ux</th><th class="chk-cell">Uy</th><th class="chk-cell">Uz</th>
+                  <th class="chk-cell">Rx</th><th class="chk-cell">Ry</th><th class="chk-cell">Rz</th>
+                  <th>Set</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-supports"></tbody>
+            </table>
+          </div>
+          <div id="trunc-supports" class="truncate-note hidden"></div>
+        </div>
+
+        <!-- Springs Tab (Semi-Rigid 6-DOF Connectors & Grounded Elastic Supports) -->
+        <div id="pane-springs" class="editor-pane hidden">
+          <div class="section-toolbar">
+            <span class="section-title" id="title-springs">Semi-Rigid 6-DOF Springs</span>
+            <div style="display:flex;gap:4px;">
+              <button class="small primary" id="btn-add-gspring">+ Ground</button>
+              <button class="small primary" id="btn-add-cspring">+ Link</button>
+            </div>
+          </div>
+          <div class="helper-note">
+            Translational stiffness <code>kx, ky, kz</code> in <b>kN/m</b>; rotational <code>krx, kry, krz</code> in <b>kN·m/rad</b>. Grounded springs model elastic foundations (e.g. Winkler battens); two-node links model zero-length semi-rigid nail joints (Fig. 4).
+          </div>
+          <div class="table-wrap" style="margin-top:6px;">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Type</th><th>Nodes</th><th>kx</th><th>ky</th><th>kz</th><th>kry</th><th></th></tr>
+              </thead>
+              <tbody id="tbody-springs"></tbody>
+            </table>
+          </div>
+          <div id="trunc-springs" class="truncate-note hidden"></div>
+        </div>
+
+        <!-- Loads Tab -->
+        <div id="pane-loads" class="editor-pane hidden">
+          <div class="section-toolbar">
+            <span class="section-title">Editing Load Case:</span>
+            <select id="edit-lc-select" style="max-width:210px;"></select>
+          </div>
+          <div class="section-toolbar" style="margin-top:4px;">
+            <span class="section-title" id="title-nodal-loads">Nodal Loads (kN, kN·m)</span>
+            <button class="small primary" id="btn-add-load">+ Nodal</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Node</th><th>Fx</th><th>Fy</th><th>Fz</th><th>Mx</th><th>My</th><th>Mz</th><th></th></tr></thead>
+              <tbody id="tbody-loads"></tbody>
+            </table>
+          </div>
+          <div class="section-toolbar" style="margin-top:10px;">
+            <span class="section-title" id="title-member-loads">Distributed Loads (kN/m global)</span>
+            <button class="small primary" id="btn-add-mload">+ Line Load</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Elem</th><th>qx</th><th>qy</th><th>qz</th><th></th></tr></thead>
+              <tbody id="tbody-mloads"></tbody>
+            </table>
+          </div>
+          <div id="trunc-loads" class="truncate-note hidden"></div>
+        </div>
+
+        <!-- Combos Tab -->
+        <div id="pane-combos" class="editor-pane hidden">
+          <div class="section-toolbar">
+            <span class="section-title">Load Combinations</span>
+            <button class="small primary" id="btn-add-combo">+ Add Combo</button>
+          </div>
+          <div class="helper-note">
+            <code>K</code> is factorized once via Skyline LDLᵀ; all load cases &amp; combinations solve in milliseconds. Buckling uses the axial forces <code>N</code> of the currently active combination.
+          </div>
+          <div style="display:flex;gap:6px;margin:6px 0;">
+            <button class="small" id="btn-export-active-json">Export Active Combo JSON</button>
+          </div>
+          <div id="combos-list"></div>
+        </div>
+
+        <!-- JSON Tab -->
+        <div id="pane-json" class="editor-pane hidden" style="display:flex;flex-direction:column;flex:1;gap:8px;">
+          <div class="section-toolbar">
+            <span class="section-title">Model JSON Editor</span>
+            <div style="display:flex;gap:5px;">
+              <button class="small" id="btn-json-format">Format</button>
+              <button class="small primary" id="btn-json-apply">Apply &amp; Solve</button>
+            </div>
+          </div>
+          <textarea id="json-editor" class="json-area" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Pane -->
+    <section class="right-pane">
+      <!-- Visualization Bar -->
+      <div class="viz-bar">
+        <div class="viz-group">
+          <span class="viz-label">View:</span>
+          <div class="pill-group" id="view-mode-pills">
+            <button class="pill-btn active" data-vmode="static">Static</button>
+            <button class="pill-btn" data-vmode="buckling">Buckling</button>
+          </div>
+        </div>
+
+        <!-- Static Controls -->
+        <div class="viz-group" id="static-viz-controls">
+          <label class="toggle-label"><input type="checkbox" id="chk-deformed" checked /> Deformed</label>
+          <input type="range" id="slider-def-scale" min="0" max="5" step="0.05" value="1" />
+          <span class="val-badge" id="val-def-scale">1.0×</span>
+
+          <span class="viz-label" style="margin-left:4px;">Diagram:</span>
+          <div class="pill-group" id="diagram-pills">
+            <button class="pill-btn" data-diag="none">None</button>
+            <button class="pill-btn active" data-diag="N">N</button>
+            <button class="pill-btn" data-diag="Vy">Vy</button>
+            <button class="pill-btn" data-diag="Vz">Vz</button>
+            <button class="pill-btn" data-diag="T">T</button>
+            <button class="pill-btn" data-diag="My">My</button>
+            <button class="pill-btn" data-diag="Mz">Mz</button>
+          </div>
+          <input type="range" id="slider-diag-scale" min="0.2" max="2.5" step="0.05" value="1" />
+          <span class="val-badge" id="val-diag-scale">1.0×</span>
+        </div>
+
+        <!-- Buckling Mode Controls (visible in Buckling view) -->
+        <div class="viz-group hidden" id="buckling-viz-controls">
+          <span class="viz-label">Mode:</span>
+          <select id="buckling-mode-select" style="min-width:155px;"></select>
+          <span class="viz-label" style="margin-left:4px;">Amp:</span>
+          <input type="range" id="slider-mode-scale" min="0.1" max="3.0" step="0.05" value="1.0" />
+          <span class="val-badge" id="val-mode-scale">1.0×</span>
+          <label class="toggle-label" style="margin-left:4px;" title="Animate buckling wave oscillation">
+            <input type="checkbox" id="chk-animate-mode" /> Animate
+          </label>
+        </div>
+
+        <div class="viz-group" style="margin-left:auto;">
+          <label class="toggle-label"><input type="checkbox" id="chk-loads" checked /> Loads</label>
+          <label class="toggle-label"><input type="checkbox" id="chk-supports" checked /> Supports</label>
+          <label class="toggle-label"><input type="checkbox" id="chk-springs" checked /> Springs</label>
+          <label class="toggle-label"><input type="checkbox" id="chk-labels" /> Labels</label>
+          <label class="toggle-label"><input type="checkbox" id="chk-local-axes" /> Axes</label>
+        </div>
+      </div>
+
+      <!-- 3D Viewport -->
+      <div class="viewport-wrap" id="viewport-wrap">
+        <canvas id="three-canvas"></canvas>
+
+        <div class="viewport-overlay-tl">
+          <button class="cam-btn" data-view="iso">Iso</button>
+          <button class="cam-btn" data-view="xy">Top XY</button>
+          <button class="cam-btn" data-view="xz">Front XZ</button>
+          <button class="cam-btn" data-view="yz">Right YZ</button>
+          <button class="cam-btn" data-view="fit">Fit</button>
+        </div>
+
+        <div class="viewport-legend" id="viewport-legend"></div>
+        <div class="hover-hud" id="hover-hud"></div>
+        <div class="status-toast" id="status-toast">Ready</div>
+      </div>
+
+      <div class="h-resizer" id="h-resizer" title="Drag to resize results panel"></div>
+
+      <!-- Results Drawer -->
+      <div class="results-pane" id="results-pane">
+        <div class="results-header">
+          <div class="results-tabs" id="results-tabs">
+            <button class="tab-btn active" data-rtab="forces">Internal Forces</button>
+            <button class="tab-btn" data-rtab="buckling">Buckling Modes</button>
+            <button class="tab-btn" data-rtab="displacements">Displacements</button>
+            <button class="tab-btn" data-rtab="reactions">Reactions &amp; Springs</button>
+          </div>
+          <span id="solver-stats" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);"></span>
+        </div>
+
+        <div class="results-body">
+          <!-- Internal Forces -->
+          <div id="rp-forces" class="results-tab-pane">
+            <div class="extremes-grid" id="extremes-grid"></div>
+            <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:6px;font-family:var(--font-mono);">
+              Sign convention (+x cut face): N&gt;0 tension · T&gt;0 RH twist · Vy=+f<sub>yi</sub>, Vz=+f<sub>zi</sub> · My(0)=−m<sub>yi</sub>, My(L)=+m<sub>yj</sub> · Mz(0)=−m<sub>zi</sub>, Mz(L)=+m<sub>zj</sub>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Elem</th><th>Nodes</th><th class="num">L (m)</th>
+                    <th class="num">N<sub>i</sub> / N<sub>j</sub> (kN)</th>
+                    <th class="num">Vy<sub>max</sub></th><th class="num">Vz<sub>max</sub></th>
+                    <th class="num">T</th><th class="num">My<sub>i</sub></th><th class="num">My<sub>mid</sub></th><th class="num">My<sub>j</sub></th>
+                    <th class="num">Mz<sub>i</sub> / Mz<sub>j</sub></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-res-forces"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Buckling Modes Table -->
+          <div id="rp-buckling" class="results-tab-pane hidden">
+            <div id="buckling-summary" class="helper-note" style="margin-bottom:8px;">
+              Click <b>Buckling</b> in the top bar to solve the 3D linearized generalized eigenvalue problem <code>(K + α·K<sub>G</sub>(N))·φ = 0</code> using Adaptive Shifted-SPD Lanczos iteration.
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mode</th>
+                    <th class="num">Load Factor α</th>
+                    <th class="num">N<sub>cr</sub> = α·|N<sub>max</sub>| (kN)</th>
+                    <th class="num">l<sub>eff,z</sub> (m) [Eq. 10]</th>
+                    <th>Governing Elem</th>
+                    <th>Peak Modal Node</th>
+                    <th class="num">Rel. Residual</th>
+                    <th>Plot</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-res-buckling"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Displacements -->
+          <div id="rp-displacements" class="results-tab-pane hidden">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Node</th><th class="num">Ux (mm)</th><th class="num">Uy (mm)</th><th class="num">Uz (mm)</th>
+                    <th class="num">|U| (mm)</th><th class="num">Rx (mrad)</th><th class="num">Ry (mrad)</th><th class="num">Rz (mrad)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-res-disp"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Reactions & Springs -->
+          <div id="rp-reactions" class="results-tab-pane hidden">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Node</th><th>Restraint / Spring</th>
+                    <th class="num">Rx (kN)</th><th class="num">Ry (kN)</th><th class="num">Rz (kN)</th>
+                    <th class="num">Mx (kN·m)</th><th class="num">My (kN·m)</th><th class="num">Mz (kN·m)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-res-react"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Equilibrium Check Footer -->
+        <div class="eq-footer" id="eq-footer">
+          <span class="eq-badge ok">EQUILIBRIUM CHECK</span>
+          <div class="eq-items">Waiting for solve…</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- PURE JAVASCRIPT 3D DSM + SPRINGS + LINEARIZED BUCKLING KERNEL          -->
+<!-- ====================================================================== -->
+<script id="frame3d-kernel">
+const Frame3DKernel = (() => {
+  const EPS = 1e-12;
+
+  function computeElementBasis(pi, pj, betaDeg = 0) {
+    const dx = pj[0] - pi[0], dy = pj[1] - pi[1], dz = pj[2] - pi[2];
+    const L = Math.hypot(dx, dy, dz);
+    if (L < 1e-9) throw new Error(`Zero-length element detected (L = ${L}).`);
+    const ex = [dx / L, dy / L, dz / L];
+    const horiz = Math.hypot(ex[0], ex[1]);
+    let ey0, ez0;
+    if (horiz < 1e-6) {
+      ey0 = [0, 1, 0];
+      ez0 = [ex[1]*ey0[2] - ex[2]*ey0[1], ex[2]*ey0[0] - ex[0]*ey0[2], ex[0]*ey0[1] - ex[1]*ey0[0]];
+    } else {
+      ey0 = [-ex[1] / horiz, ex[0] / horiz, 0];
+      ez0 = [ex[1]*ey0[2] - ex[2]*ey0[1], ex[2]*ey0[0] - ex[0]*ey0[2], ex[0]*ey0[1] - ex[1]*ey0[0]];
+    }
+    const beta = (betaDeg || 0) * Math.PI / 180, cb = Math.cos(beta), sb = Math.sin(beta);
+    const ey = [cb*ey0[0] + sb*ez0[0], cb*ey0[1] + sb*ez0[1], cb*ey0[2] + sb*ez0[2]];
+    const ez = [-sb*ey0[0] + cb*ez0[0], -sb*ey0[1] + cb*ez0[1], -sb*ey0[2] + cb*ez0[2]];
+    return { L, ex, ey, ez, R: [ex, ey, ez] };
+  }
+
+  function localStiffnessMatrix(E, G, A, Iy, Iz, J, L) {
+    const k = Array.from({ length: 12 }, () => new Float64Array(12));
+    const kAx = (E * A) / L, kTor = (G * J) / L, L2 = L * L, L3 = L2 * L;
+    k[0][0] =  kAx; k[0][6] = -kAx; k[6][0] = -kAx; k[6][6] =  kAx;
+    k[3][3] = kTor; k[3][9] = -kTor; k[9][3] = -kTor; k[9][9] = kTor;
+
+    const cz1 = (12 * E * Iz) / L3, cz2 = (6 * E * Iz) / L2, cz3 = (4 * E * Iz) / L, cz4 = (2 * E * Iz) / L;
+    k[1][1]  =  cz1; k[1][5]  =  cz2; k[1][7]  = -cz1; k[1][11] =  cz2;
+    k[5][1]  =  cz2; k[5][5]  =  cz3; k[5][7]  = -cz2; k[5][11] =  cz4;
+    k[7][1]  = -cz1; k[7][5]  = -cz2; k[7][7]  =  cz1; k[7][11] = -cz2;
+    k[11][1] =  cz2; k[11][5] =  cz4; k[11][7] = -cz2; k[11][11] =  cz3;
+
+    const cy1 = (12 * E * Iy) / L3, cy2 = (6 * E * Iy) / L2, cy3 = (4 * E * Iy) / L, cy4 = (2 * E * Iy) / L;
+    k[2][2]  =  cy1; k[2][4]  = -cy2; k[2][8]  = -cy1; k[2][10] = -cy2;
+    k[4][2]  = -cy2; k[4][4]  =  cy3; k[4][8]  =  cy2; k[4][10] =  cy4;
+    k[8][2]  = -cy1; k[8][4]  =  cy2; k[8][8]  =  cy1; k[8][10] =  cy2;
+    k[10][2] = -cy2; k[10][4] =  cy4; k[10][8] =  cy2; k[10][10] =  cy3;
+    return k;
+  }
+
+  /**
+   * 12x12 Consistent Euler-Bernoulli 3D Geometric Stiffness Matrix kG_L(N).
+   * N > 0 tension (stress-stiffening), N < 0 compression (stress-softening).
+   */
+  function localGeometricStiffnessMatrix(N, L, A, Iy, Iz) {
+    const g = Array.from({ length: 12 }, () => new Float64Array(12));
+    if (Math.abs(N) < 1e-14) return g;
+    const c = N / (30 * L), L2 = L * L;
+    // x-y plane (dv/dx = +rz)
+    g[1][1]  =  36*c;   g[1][5]  =   3*L*c; g[1][7]  = -36*c;   g[1][11]  =  3*L*c;
+    g[5][1]  =   3*L*c; g[5][5]  =  4*L2*c; g[5][7]  =  -3*L*c; g[5][11]  = -L2*c;
+    g[7][1]  = -36*c;   g[7][5]  =  -3*L*c; g[7][7]  =  36*c;   g[7][11]  = -3*L*c;
+    g[11][1] =   3*L*c; g[11][5] =   -L2*c; g[11][7] =  -3*L*c; g[11][11] =  4*L2*c;
+    // x-z plane (dw/dx = -ry by right-hand rule)
+    g[2][2]  =  36*c;   g[2][4]  =  -3*L*c; g[2][8]  = -36*c;   g[2][10]  = -3*L*c;
+    g[4][2]  =  -3*L*c; g[4][4]  =  4*L2*c; g[4][8]  =   3*L*c; g[4][10]  = -L2*c;
+    g[8][2]  = -36*c;   g[8][4]  =   3*L*c; g[8][8]  =  36*c;   g[8][10]  =  3*L*c;
+    g[10][2] =  -3*L*c; g[10][4] =   -L2*c; g[10][8] =   3*L*c; g[10][10] =  4*L2*c;
+    // Wagner torsional term
+    if (A > 0) {
+      const wt = N * (Iy + Iz) / (A * L);
+      g[3][3] = wt; g[3][9] = -wt; g[9][3] = -wt; g[9][9] = wt;
+    }
+    return g;
+  }
+
+  function transformationMatrix(R) {
+    const T = Array.from({ length: 12 }, () => new Float64Array(12));
+    for (let blk = 0; blk < 4; blk++) {
+      const off = blk * 3;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) T[off + r][off + c] = R[r][c];
+    }
+    return T;
+  }
+
+  function transformStiffness(M, T) {
+    const tmp = Array.from({ length: 12 }, () => new Float64Array(12));
+    for (let i = 0; i < 12; i++) {
+      const Mi = M[i], ti = tmp[i];
+      for (let k = 0; k < 12; k++) {
+        const v = Mi[k]; if (v === 0) continue;
+        const Tk = T[k];
+        for (let j = 0; j < 12; j++) ti[j] += v * Tk[j];
+      }
+    }
+    const out = Array.from({ length: 12 }, () => new Float64Array(12));
+    for (let i = 0; i < 12; i++) {
+      const oi = out[i];
+      for (let k = 0; k < 12; k++) {
+        const tik = T[k][i]; if (tik === 0) continue;
+        const tmpk = tmp[k];
+        for (let j = 0; j < 12; j++) oi[j] += tik * tmpk[j];
+      }
+    }
+    return out;
+  }
+
+  function matVec(M, v) {
+    const n = M.length, out = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0; const row = M[i];
+      for (let j = 0; j < row.length; j++) s += row[j] * v[j];
+      out[i] = s;
+    }
+    return out;
+  }
+
+  function matTVec(M, v) {
+    const n = M[0].length, out = new Float64Array(n);
+    for (let i = 0; i < M.length; i++) {
+      const vi = v[i]; if (vi === 0) continue;
+      const row = M[i];
+      for (let j = 0; j < n; j++) out[j] += row[j] * vi;
+    }
+    return out;
+  }
+
+  function fixedEndForcesLocal(R, L, qG) {
+    const qx = R[0][0]*qG[0] + R[0][1]*qG[1] + R[0][2]*qG[2];
+    const qy = R[1][0]*qG[0] + R[1][1]*qG[1] + R[1][2]*qG[2];
+    const qz = R[2][0]*qG[0] + R[2][1]*qG[1] + R[2][2]*qG[2];
+    const L2 = L * L, f = new Float64Array(12);
+    f[0] = f[6] = -qx * L / 2;
+    f[1] = f[7] = -qy * L / 2;
+    f[2] = f[8] = -qz * L / 2;
+    f[5] = -qy * L2 / 12; f[11] =  qy * L2 / 12;
+    f[4] =  qz * L2 / 12; f[10] = -qz * L2 / 12;
+    return { qL: [qx, qy, qz], fL_fef: f };
+  }
+
+  function computeRCMNodeOrder(nNodes, elements, springs, nodeIndex) {
+    const adj = Array.from({ length: nNodes }, () => new Set());
+    for (const el of elements) {
+      const a = nodeIndex.get(String(el.i)), b = nodeIndex.get(String(el.j));
+      if (a !== undefined && b !== undefined && a !== b) { adj[a].add(b); adj[b].add(a); }
+    }
+    for (const sp of (springs || [])) {
+      if (sp.i !== undefined && sp.j !== undefined) {
+        const a = nodeIndex.get(String(sp.i)), b = nodeIndex.get(String(sp.j));
+        if (a !== undefined && b !== undefined && a !== b) { adj[a].add(b); adj[b].add(a); }
+      }
+    }
+    const visited = new Uint8Array(nNodes), order = [];
+    for (let start = 0; start < nNodes; start++) {
+      if (visited[start]) continue;
+      let best = start, bestDeg = adj[start].size;
+      for (let i = start + 1; i < nNodes; i++) {
+        if (!visited[i] && adj[i].size < bestDeg) { best = i; bestDeg = adj[i].size; }
+      }
+      const queue = [best]; visited[best] = 1;
+      const comp = [];
+      for (let head = 0; head < queue.length; head++) {
+        const u = queue[head]; comp.push(u);
+        const nbrs = Array.from(adj[u]).filter(v => !visited[v]).sort((a, b) => adj[a].size - adj[b].size);
+        for (const v of nbrs) { visited[v] = 1; queue.push(v); }
+      }
+      for (let i = comp.length - 1; i >= 0; i--) order.push(comp[i]);
+    }
+    return order;
+  }
+
+  /**
+   * Build Skyline profile metadata (reused by both K and shifted K + shift*KG!).
+   */
+  function buildSkylineProfile(nFree, dofToFree, elemData, springData) {
+    const firstCol = new Int32Array(nFree);
+    for (let i = 0; i < nFree; i++) firstCol[i] = i;
+    const touch = (list) => {
+      let mn = nFree;
+      for (let a = 0; a < list.length; a++) if (list[a] < mn) mn = list[a];
+      for (let a = 0; a < list.length; a++) if (mn < firstCol[list[a]]) firstCol[list[a]] = mn;
+    };
+    for (const ed of elemData) {
+      const fl = [];
+      for (let a = 0; a < 12; a++) { const f = dofToFree[ed.dofMap[a]]; if (f >= 0) fl.push(f); }
+      touch(fl);
+    }
+    for (const sd of springData) {
+      if (sd.kind === "connect") {
+        for (let d = 0; d < 6; d++) {
+          if (sd.ks[d] === 0) continue;
+          const fi = dofToFree[sd.ni * 6 + d], fj = dofToFree[sd.nj * 6 + d];
+          if (fi >= 0 && fj >= 0) touch([fi, fj]);
+        }
+      }
+    }
+    const rowOff = new Int32Array(nFree + 1);
+    let maxBandwidth = 1;
+    for (let i = 0; i < nFree; i++) {
+      const len = i - firstCol[i] + 1;
+      if (len > maxBandwidth) maxBandwidth = len;
+      rowOff[i + 1] = rowOff[i] + len;
+    }
+    return { nFree, firstCol, rowOff, maxBandwidth, nnzProfile: rowOff[nFree] };
+  }
+
+  /**
+   * Assemble and factorize SPD Skyline (K_ff + shiftAlpha * KG_ff) = S^-1 * L * D * L^T * S^-1.
+   * Returns null if not SPD (when throwOnFail = false).
+   */
+  function factorizeSkyline(profile, dofToFree, elemData, springData, { elemKG = null, shiftAlpha = 0, throwOnFail = true } = {}) {
+    const { nFree, firstCol, rowOff, maxBandwidth, nnzProfile } = profile;
+    if (nFree === 0) return { nFree: 0, solve: () => new Float64Array(0), maxBandwidth: 0, nnzProfile: 0 };
+
+    const data = new Float64Array(nnzProfile);
+    const addK = (fr, fc, v) => {
+      if (fr < 0 || fc < 0 || fc > fr) return;
+      data[rowOff[fr] - firstCol[fr] + fc] += v;
+    };
+
+    for (let eIdx = 0; eIdx < elemData.length; eIdx++) {
+      const ed = elemData[eIdx], kG = ed.kG, gG = elemKG ? elemKG[eIdx] : null;
+      for (let r = 0; r < 12; r++) {
+        const fr = dofToFree[ed.dofMap[r]]; if (fr < 0) continue;
+        const baseR = rowOff[fr] - firstCol[fr];
+        const kGr = kG[r], gGr = gG ? gG[r] : null;
+        for (let c = 0; c < 12; c++) {
+          const fc = dofToFree[ed.dofMap[c]]; if (fc < 0 || fc > fr) continue;
+          let v = kGr[c];
+          if (gGr && shiftAlpha !== 0) v += shiftAlpha * gGr[c];
+          data[baseR + fc] += v;
+        }
+      }
+    }
+
+    for (const sd of springData) {
+      for (let d = 0; d < 6; d++) {
+        const kv = sd.ks[d]; if (!kv) continue;
+        if (sd.kind === "ground") {
+          const fi = dofToFree[sd.ni * 6 + d]; addK(fi, fi, kv);
+        } else {
+          const fi = dofToFree[sd.ni * 6 + d], fj = dofToFree[sd.nj * 6 + d];
+          addK(fi, fi, kv); addK(fj, fj, kv);
+          if (fi >= 0 && fj >= 0) {
+            if (fi > fj) addK(fi, fj, -kv); else addK(fj, fi, -kv);
+          }
+        }
+      }
+    }
+
+    const scale = new Float64Array(nFree);
+    for (let i = 0; i < nFree; i++) {
+      const diag = data[rowOff[i + 1] - 1];
+      if (!(diag > EPS)) {
+        if (throwOnFail) throw new Error(`Singular stiffness matrix: zero or non-positive diagonal at free DOF #${i + 1}. Check supports, springs, or disconnected nodes.`);
+        return null;
+      }
+      scale[i] = 1.0 / Math.sqrt(diag);
+    }
+
+    for (let i = 0; i < nFree; i++) {
+      const si = scale[i], fc = firstCol[i], off = rowOff[i];
+      for (let j = fc; j <= i; j++) data[off + (j - fc)] *= si * scale[j];
+    }
+
+    const D = new Float64Array(nFree);
+    for (let i = 0; i < nFree; i++) {
+      const fci = firstCol[i], basei = rowOff[i] - fci;
+      for (let j = fci; j < i; j++) {
+        const fcj = firstCol[j], kStart = fci > fcj ? fci : fcj, basej = rowOff[j] - fcj;
+        let sum = data[basei + j];
+        for (let k = kStart; k < j; k++) sum -= data[basei + k] * data[basej + k] * D[k];
+        data[basei + j] = sum / D[j];
+      }
+      let diag = data[basei + i];
+      for (let k = fci; k < i; k++) { const lik = data[basei + k]; diag -= lik * lik * D[k]; }
+      if (!Number.isFinite(diag) || diag <= 1e-11) {
+        if (throwOnFail) throw new Error(`Structure is kinematically unstable or under-constrained (non-positive pivot ${diag.toExponential(2)} at free DOF #${i + 1}).`);
+        return null;
+      }
+      D[i] = diag;
+    }
+
+    function solve(Ff) {
+      const y = new Float64Array(nFree);
+      for (let i = 0; i < nFree; i++) {
+        let sum = Ff[i] * scale[i];
+        const fci = firstCol[i], basei = rowOff[i] - fci;
+        for (let j = fci; j < i; j++) sum -= data[basei + j] * y[j];
+        y[i] = sum;
+      }
+      for (let i = 0; i < nFree; i++) y[i] /= D[i];
+      for (let i = nFree - 1; i >= 0; i--) {
+        const xi = y[i]; if (xi === 0) continue;
+        const fci = firstCol[i], basei = rowOff[i] - fci;
+        for (let j = fci; j < i; j++) y[j] -= data[basei + j] * xi;
+      }
+      for (let i = 0; i < nFree; i++) y[i] *= scale[i];
+      return y;
+    }
+
+    return { nFree, solve, maxBandwidth, nnzProfile };
+  }
+
+  /**
+   * Classic Symmetric Jacobi eigensolver for small dense symmetric tridiagonal matrix T (m x m).
+   */
+  function jacobiSymmetricEigen(A_in) {
+    const n = A_in.length;
+    const A = Array.from({ length: n }, (_, i) => Float64Array.from(A_in[i]));
+    const V = Array.from({ length: n }, (_, i) => { const r = new Float64Array(n); r[i] = 1; return r; });
+    const maxIter = 80 * n * n;
+    for (let iter = 0; iter < maxIter; iter++) {
+      let p = 0, q = 1, maxOff = 0;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = Math.abs(A[i][j]);
+          if (a > maxOff) { maxOff = a; p = i; q = j; }
+        }
+      }
+      if (maxOff < 1e-14) break;
+      const app = A[p][p], aqq = A[q][q], apq = A[p][q];
+      const tau = (aqq - app) / (2 * apq);
+      const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+      const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+      A[p][p] = app - t * apq; A[q][q] = aqq + t * apq; A[p][q] = A[q][p] = 0;
+      for (let r = 0; r < n; r++) {
+        if (r === p || r === q) continue;
+        const arp = A[r][p], arq = A[r][q];
+        A[r][p] = A[p][r] = c * arp - s * arq;
+        A[r][q] = A[q][r] = s * arp + c * arq;
+      }
+      for (let r = 0; r < n; r++) {
+        const vrp = V[r][p], vrq = V[r][q];
+        V[r][p] = c * vrp - s * vrq;
+        V[r][q] = s * vrp + c * vrq;
+      }
+    }
+    return { values: Float64Array.from({ length: n }, (_, i) => A[i][i]), vectors: V };
+  }
+
+  /**
+   * K-Orthogonal Lanczos Iteration (with 2-pass full re-orthogonalization) for:
+   *   A_s * phi = (alpha - shift) * B * phi   <=>   A_s^-1 * B * phi = mu * phi, alpha = shift + 1/mu
+   */
+  function runKOrthogonalLanczos(nf, solveAs, mulAs, mulB, mSteps, nWant, shiftAlpha = 0) {
+    const Q = [], P = []; // P[j] = A_s * Q[j]
+    const aDiag = new Float64Array(mSteps), bSub = new Float64Array(mSteps);
+    let seed = 1357911;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) - 0.5; };
+    const v0 = new Float64Array(nf);
+    for (let i = 0; i < nf; i++) v0[i] = rand();
+    let p0 = mulAs(v0), dot0 = 0;
+    for (let i = 0; i < nf; i++) dot0 += v0[i] * p0[i];
+    const n0 = Math.sqrt(Math.max(dot0, 1e-30));
+    for (let i = 0; i < nf; i++) { v0[i] /= n0; p0[i] /= n0; }
+    Q.push(v0); P.push(p0);
+
+    let actualM = 0;
+    for (let j = 0; j < mSteps; j++) {
+      actualM = j + 1;
+      let w = mulB(Q[j]);
+      let z = solveAs(w);
+      let aj = 0;
+      for (let i = 0; i < nf; i++) aj += Q[j][i] * w[i];
+      aDiag[j] = aj;
+
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i <= j; i++) {
+          const Pi = P[i], Qi = Q[i];
+          let c = 0; for (let k = 0; k < nf; k++) c += Pi[k] * z[k];
+          for (let k = 0; k < nf; k++) { z[k] -= c * Qi[k]; w[k] -= c * Pi[k]; }
+        }
+      }
+      let zw = 0; for (let k = 0; k < nf; k++) zw += z[k] * w[k];
+      const bj = zw > 0 ? Math.sqrt(zw) : 0;
+      bSub[j] = bj;
+      if (bj < 1e-12 || j === mSteps - 1) break;
+      const inv = 1 / bj;
+      for (let k = 0; k < nf; k++) { z[k] *= inv; w[k] *= inv; }
+      Q.push(z); P.push(w);
+    }
+
+    const T = Array.from({ length: actualM }, () => new Float64Array(actualM));
+    for (let i = 0; i < actualM; i++) {
+      T[i][i] = aDiag[i];
+      if (i + 1 < actualM) T[i][i + 1] = T[i + 1][i] = bSub[i];
+    }
+    const eig = jacobiSymmetricEigen(T);
+    const cands = [];
+    for (let r = 0; r < actualM; r++) {
+      if (eig.values[r] > 1e-9) cands.push({ r, mu: eig.values[r], alpha: shiftAlpha + 1 / eig.values[r] });
+    }
+    cands.sort((a, b) => a.alpha - b.alpha);
+    return cands.slice(0, nWant).map(c => {
+      const phi = new Float64Array(nf);
+      for (let j = 0; j < actualM; j++) {
+        const vr = eig.vectors[j][c.r], qj = Q[j];
+        for (let k = 0; k < nf; k++) phi[k] += vr * qj[k];
+      }
+      return { alpha: c.alpha, phi };
+    });
+  }
+
+  function evalElementForcesAt(fL, qL, L, xi) {
+    const x = xi * L, x2 = x * x, [qx, qy, qz] = qL;
+    return {
+      N:  -fL[0] - qx * x,
+      Vy:  fL[1] + qy * x,
+      Vz:  fL[2] + qz * x,
+      T:  -fL[3],
+      My: -fL[4] - fL[2] * x - 0.5 * qz * x2,
+      Mz: -fL[5] + fL[1] * x + 0.5 * qy * x2
+    };
+  }
+
+  function sampleDeformedElement(pi, pj, R, L, uL, scale, nSeg = 12, qL = null, EI = null) {
+    const pts = [];
+    const [uxi, uyi, uzi, , ryi, rzi, uxj, uyj, uzj, , ryj, rzj] = uL;
+    const hasQ = qL && EI && (qL[1] !== 0 || qL[2] !== 0);
+    const L4 = L * L * L * L;
+    const cBubbleY = hasQ ? (qL[1] * L4) / (24 * EI.EIz) : 0;
+    const cBubbleZ = hasQ ? (qL[2] * L4) / (24 * EI.EIy) : 0;
+
+    for (let s = 0; s <= nSeg; s++) {
+      const xi = s / nSeg, xi2 = xi * xi, xi3 = xi2 * xi, omx = 1 - xi;
+      const H1 = 1 - 3 * xi2 + 2 * xi3, H2 = xi - 2 * xi2 + xi3;
+      const H3 = 3 * xi2 - 2 * xi3, H4 = -xi2 + xi3;
+      const bub = xi2 * omx * omx;
+
+      const ux = omx * uxi + xi * uxj;
+      const uy = H1 * uyi + H2 * L * rzi + H3 * uyj + H4 * L * rzj + cBubbleY * bub;
+      const uz = H1 * uzi - H2 * L * ryi + H3 * uzj - H4 * L * ryj + cBubbleZ * bub;
+
+      const dxG = R[0][0]*ux + R[1][0]*uy + R[2][0]*uz;
+      const dyG = R[0][1]*ux + R[1][1]*uy + R[2][1]*uz;
+      const dzG = R[0][2]*ux + R[1][2]*uy + R[2][2]*uz;
+
+      const x0 = omx * pi[0] + xi * pj[0];
+      const y0 = omx * pi[1] + xi * pj[1];
+      const z0 = omx * pi[2] + xi * pj[2];
+      pts.push([x0 + scale * dxG, y0 + scale * dyG, z0 + scale * dzG, Math.hypot(dxG, dyG, dzG)]);
+    }
+    return pts;
+  }
+
+  function normalizeLoadCases(model) {
+    if (Array.isArray(model.loadCases) && model.loadCases.length > 0) {
+      return {
+        loadCases: model.loadCases.map(lc => ({
+          id: String(lc.id), name: lc.name || String(lc.id),
+          nodal: Array.isArray(lc.nodal) ? lc.nodal : [],
+          member: Array.isArray(lc.member) ? lc.member : []
+        })),
+        combinations: Array.isArray(model.combinations) ? model.combinations : []
+      };
+    }
+    return {
+      loadCases: [{
+        id: "LC1", name: "Primary Loads",
+        nodal: Array.isArray(model.loads) ? model.loads : [],
+        member: Array.isArray(model.memberLoads) ? model.memberLoads : []
+      }],
+      combinations: []
+    };
+  }
+
+  function prepareSystem(model) {
+    if (!model || !Array.isArray(model.nodes) || model.nodes.length < 2) throw new Error("Model must contain at least 2 nodes.");
+    if (!Array.isArray(model.elements) || model.elements.length < 1) throw new Error("Model must contain at least 1 element.");
+
+    const nNodes = model.nodes.length, nDOF = nNodes * 6;
+    const nodeIndex = new Map();
+    model.nodes.forEach((n, idx) => {
+      const k = String(n.id);
+      if (nodeIndex.has(k)) throw new Error(`Duplicate node ID "${k}".`);
+      nodeIndex.set(k, idx);
+    });
+
+    const elemIndex = new Map(), elemData = [];
+    for (let eIdx = 0; eIdx < model.elements.length; eIdx++) {
+      const el = model.elements[eIdx];
+      const idxI = nodeIndex.get(String(el.i)), idxJ = nodeIndex.get(String(el.j));
+      if (idxI === undefined || idxJ === undefined) throw new Error(`Element "${el.id}" references undefined node (${el.i} -> ${el.j}).`);
+      if (idxI === idxJ) throw new Error(`Element "${el.id}" connects node ${el.i} to itself.`);
+
+      const ni = model.nodes[idxI], nj = model.nodes[idxJ];
+      const pi = [Number(ni.x), Number(ni.y), Number(ni.z)];
+      const pj = [Number(nj.x), Number(nj.y), Number(nj.z)];
+      const E = Number(el.E), G = Number(el.G), A = Number(el.A);
+      const Iy = Number(el.Iy), Iz = Number(el.Iz), J = Number(el.J);
+      if (!(E > 0 && G > 0 && A > 0 && Iy > 0 && Iz > 0 && J > 0)) {
+        throw new Error(`Element "${el.id}" must have positive E, G, A, Iy, Iz, J.`);
+      }
+      const basis = computeElementBasis(pi, pj, Number(el.beta || 0));
+      const kL = localStiffnessMatrix(E, G, A, Iy, Iz, J, basis.L);
+      const T = transformationMatrix(basis.R);
+      const kG = transformStiffness(kL, T);
+      const dofMap = [
+        idxI*6, idxI*6+1, idxI*6+2, idxI*6+3, idxI*6+4, idxI*6+5,
+        idxJ*6, idxJ*6+1, idxJ*6+2, idxJ*6+3, idxJ*6+4, idxJ*6+5
+      ];
+      elemIndex.set(String(el.id), eIdx);
+      elemData.push({ el, idxI, idxJ, pi, pj, basis, kL, T, kG, dofMap, EIy: E * Iy, EIz: E * Iz });
+    }
+
+    // Parse 6-DOF springs (grounded or 2-node semi-rigid connectors)
+    const springData = [];
+    for (let sIdx = 0; sIdx < (model.springs || []).length; sIdx++) {
+      const sp = model.springs[sIdx];
+      const ks = [
+        Math.max(0, Number(sp.kx || 0)), Math.max(0, Number(sp.ky || 0)), Math.max(0, Number(sp.kz || 0)),
+        Math.max(0, Number(sp.krx || 0)), Math.max(0, Number(sp.kry || 0)), Math.max(0, Number(sp.krz || 0))
+      ];
+      if (!ks.some(v => v > 0)) continue;
+      if (sp.node !== undefined && sp.node !== null && sp.node !== "") {
+        const ni = nodeIndex.get(String(sp.node));
+        if (ni === undefined) continue;
+        springData.push({ id: sp.id || `SG${sIdx + 1}`, kind: "ground", ni, ks });
+      } else {
+        const ni = nodeIndex.get(String(sp.i)), nj = nodeIndex.get(String(sp.j));
+        if (ni === undefined || nj === undefined || ni === nj) continue;
+        springData.push({ id: sp.id || `SC${sIdx + 1}`, kind: "connect", ni, nj, ks });
+      }
+    }
+
+    const restrained = new Uint8Array(nDOF);
+    const supportMap = new Map();
+    for (const sup of (model.supports || [])) {
+      const idx = nodeIndex.get(String(sup.node));
+      if (idx === undefined) continue;
+      const flags = [!!sup.ux, !!sup.uy, !!sup.uz, !!sup.rx, !!sup.ry, !!sup.rz];
+      const existing = supportMap.get(idx) || [false, false, false, false, false, false];
+      for (let d = 0; d < 6; d++) if (flags[d]) { restrained[idx * 6 + d] = 1; existing[d] = true; }
+      supportMap.set(idx, existing);
+    }
+
+    const rcmNodes = computeRCMNodeOrder(nNodes, model.elements, model.springs, nodeIndex);
+    const freeDOFs = [], dofToFree = new Int32Array(nDOF).fill(-1);
+    for (const ni of rcmNodes) {
+      for (let d = 0; d < 6; d++) {
+        const g = ni * 6 + d;
+        if (!restrained[g]) { dofToFree[g] = freeDOFs.length; freeDOFs.push(g); }
+      }
+    }
+
+    const hasGroundSpring = springData.some(s => s.kind === "ground");
+    if (freeDOFs.length === nDOF && !hasGroundSpring) {
+      throw new Error("No boundary conditions (supports or grounded springs) applied — structure has rigid-body motion.");
+    }
+
+    const profile = buildSkylineProfile(freeDOFs.length, dofToFree, elemData, springData);
+    const factor = factorizeSkyline(profile, dofToFree, elemData, springData, { throwOnFail: true });
+
+    return {
+      model, nNodes, nDOF, nodeIndex, elemIndex, elemData, springData,
+      restrained, supportMap, freeDOFs, dofToFree, profile, factor
+    };
+  }
+
+  function solveWithSystem(sys, nodalLoads, memberLoads, meta = {}) {
+    const { model, nNodes, nDOF, nodeIndex, elemIndex, elemData, springData, restrained, supportMap, freeDOFs, factor } = sys;
+    const F = new Float64Array(nDOF), Fnodal = new Float64Array(nDOF);
+
+    for (const ld of (nodalLoads || [])) {
+      const idx = nodeIndex.get(String(ld.node)); if (idx === undefined) continue;
+      const vals = [Number(ld.fx||0), Number(ld.fy||0), Number(ld.fz||0), Number(ld.mx||0), Number(ld.my||0), Number(ld.mz||0)];
+      for (let d = 0; d < 6; d++) { F[idx*6+d] += vals[d]; Fnodal[idx*6+d] += vals[d]; }
+    }
+
+    const elemQG = new Map();
+    for (const ml of (memberLoads || [])) {
+      const eIdx = elemIndex.get(String(ml.elem)); if (eIdx === undefined) continue;
+      const prev = elemQG.get(eIdx) || [0, 0, 0];
+      prev[0] += Number(ml.qx||0); prev[1] += Number(ml.qy||0); prev[2] += Number(ml.qz||0);
+      elemQG.set(eIdx, prev);
+    }
+
+    const elemFEF = new Map();
+    for (const [eIdx, qG] of elemQG.entries()) {
+      if (qG[0] === 0 && qG[1] === 0 && qG[2] === 0) continue;
+      const ed = elemData[eIdx];
+      const fef = fixedEndForcesLocal(ed.basis.R, ed.basis.L, qG);
+      elemFEF.set(eIdx, { qG, qL: fef.qL, fL_fef: fef.fL_fef });
+      const fG_fef = matTVec(ed.T, fef.fL_fef);
+      for (let a = 0; a < 12; a++) F[ed.dofMap[a]] -= fG_fef[a];
+    }
+
+    const nf = freeDOFs.length;
+    const Ff = new Float64Array(nf);
+    for (let i = 0; i < nf; i++) Ff[i] = F[freeDOFs[i]];
+    const uf = factor.solve(Ff);
+    const u = new Float64Array(nDOF);
+    for (let i = 0; i < nf; i++) u[freeDOFs[i]] = uf[i];
+
+    // Exact global reactions Rvec = sum(T^T * fL_elem) + sum(f_springs) - Fnodal
+    const Rvec = new Float64Array(nDOF);
+    const RspringGround = new Float64Array(nDOF);
+    for (let i = 0; i < nDOF; i++) Rvec[i] = -Fnodal[i];
+
+    const elementResults = [];
+    const extremes = {
+      N:  { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      Vy: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      Vz: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      T:  { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" },
+      My: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" },
+      Mz: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" }
+    };
+    const track = (key, val, loc) => {
+      const ex = extremes[key];
+      if (val < ex.min) { ex.min = val; ex.minLoc = loc; }
+      if (val > ex.max) { ex.max = val; ex.maxLoc = loc; }
+    };
+
+    for (let eIdx = 0; eIdx < elemData.length; eIdx++) {
+      const ed = elemData[eIdx];
+      const uG = new Float64Array(12);
+      for (let a = 0; a < 12; a++) uG[a] = u[ed.dofMap[a]];
+      const uL = matVec(ed.T, uG);
+      const fL = matVec(ed.kL, uL);
+      const fefInfo = elemFEF.get(eIdx);
+      const qL = fefInfo ? fefInfo.qL : [0, 0, 0];
+      const qG = fefInfo ? fefInfo.qG : [0, 0, 0];
+      if (fefInfo) for (let a = 0; a < 12; a++) fL[a] += fefInfo.fL_fef[a];
+
+      const fG = matTVec(ed.T, fL);
+      for (let a = 0; a < 12; a++) Rvec[ed.dofMap[a]] += fG[a];
+
+      const hasQ = (qL[0] !== 0 || qL[1] !== 0 || qL[2] !== 0);
+      const nSamp = hasQ ? 8 : 1;
+      const samples = [];
+      const eid = ed.el.id;
+      for (let s = 0; s <= nSamp; s++) {
+        const xi = s / nSamp;
+        const val = evalElementForcesAt(fL, qL, ed.basis.L, xi);
+        samples.push({ xi, ...val });
+        const tag = s === 0 ? `${eid}(i)` : (s === nSamp ? `${eid}(j)` : `${eid}(${Math.round(xi * 100)}%)`);
+        track("N", val.N, tag); track("Vy", val.Vy, tag); track("Vz", val.Vz, tag);
+        track("T", val.T, tag); track("My", val.My, tag); track("Mz", val.Mz, tag);
+      }
+      const s0 = samples[0], sMid = samples[Math.floor(samples.length / 2)], s1 = samples[samples.length - 1];
+      elementResults.push({
+        id: eid, i: ed.el.i, j: ed.el.j, pi: ed.pi, pj: ed.pj, L: ed.basis.L,
+        ex: ed.basis.ex, ey: ed.basis.ey, ez: ed.basis.ez, R: ed.basis.R,
+        EI: { EIy: ed.EIy, EIz: ed.EIz }, uL: Array.from(uL), fL: Array.from(fL),
+        qL, qG, samples,
+        Navg: 0.5 * (s0.N + s1.N),
+        forces: { N: [s0.N, s1.N], Vy: [s0.Vy, s1.Vy], Vz: [s0.Vz, s1.Vz], T: [s0.T, s1.T], My: [s0.My, s1.My, sMid.My], Mz: [s0.Mz, s1.Mz, sMid.Mz] }
+      });
+    }
+
+    // Spring internal forces & grounded spring reactions
+    const springForces = [];
+    for (const sd of springData) {
+      const f = [0, 0, 0, 0, 0, 0];
+      for (let d = 0; d < 6; d++) {
+        const kv = sd.ks[d]; if (!kv) continue;
+        if (sd.kind === "ground") {
+          const rg = kv * u[sd.ni * 6 + d];
+          f[d] = -rg; // reaction exerted BY ground ON node = -k*u
+          Rvec[sd.ni * 6 + d] += rg;
+          RspringGround[sd.ni * 6 + d] -= rg;
+        } else {
+          const fi = kv * (u[sd.ni * 6 + d] - u[sd.nj * 6 + d]);
+          f[d] = fi;
+          Rvec[sd.ni * 6 + d] += fi;
+          Rvec[sd.nj * 6 + d] -= fi;
+        }
+      }
+      springForces.push({ id: sd.id, kind: sd.kind, ni: sd.ni, nj: sd.nj, f });
+    }
+
+    let maxFreeResidual = 0;
+    for (let i = 0; i < nDOF; i++) {
+      if (!restrained[i]) { const err = Math.abs(Rvec[i]); if (err > maxFreeResidual) maxFreeResidual = err; }
+    }
+
+    const nodalDisplacements = model.nodes.map((n, idx) => {
+      const b = idx * 6;
+      const ux = u[b], uy = u[b + 1], uz = u[b + 2];
+      return { nodeId: n.id, ux, uy, uz, uMag: Math.hypot(ux, uy, uz), rx: u[b + 3], ry: u[b + 4], rz: u[b + 5] };
+    });
+
+    const reactions = [];
+    for (let idx = 0; idx < nNodes; idx++) {
+      const flags = supportMap.get(idx);
+      const b = idx * 6;
+      const hasSup = flags && flags.some(Boolean);
+      const hasGSp = Math.hypot(RspringGround[b], RspringGround[b+1], RspringGround[b+2], RspringGround[b+3], RspringGround[b+4], RspringGround[b+5]) > 1e-10;
+      if (!hasSup && !hasGSp) continue;
+      reactions.push({
+        nodeId: model.nodes[idx].id,
+        flags: flags || [false, false, false, false, false, false],
+        hasGroundSpring: hasGSp,
+        rx: (flags?.[0] ? Rvec[b]     : 0) + RspringGround[b],
+        ry: (flags?.[1] ? Rvec[b + 1] : 0) + RspringGround[b + 1],
+        rz: (flags?.[2] ? Rvec[b + 2] : 0) + RspringGround[b + 2],
+        mx: (flags?.[3] ? Rvec[b + 3] : 0) + RspringGround[b + 3],
+        my: (flags?.[4] ? Rvec[b + 4] : 0) + RspringGround[b + 4],
+        mz: (flags?.[5] ? Rvec[b + 5] : 0) + RspringGround[b + 5]
+      });
+    }
+
+    // Global 6-DOF Equilibrium Check (supports + grounded springs vs applied nodal + distributed loads)
+    const sumApplied = [0, 0, 0, 0, 0, 0], sumReact = [0, 0, 0, 0, 0, 0];
+    for (let idx = 0; idx < nNodes; idx++) {
+      const n = model.nodes[idx], x = Number(n.x), y = Number(n.y), z = Number(n.z), b = idx * 6;
+      const fx = Fnodal[b], fy = Fnodal[b+1], fz = Fnodal[b+2], mx = Fnodal[b+3], my = Fnodal[b+4], mz = Fnodal[b+5];
+      sumApplied[0] += fx; sumApplied[1] += fy; sumApplied[2] += fz;
+      sumApplied[3] += mx + (y*fz - z*fy); sumApplied[4] += my + (z*fx - x*fz); sumApplied[5] += mz + (x*fy - y*fx);
+
+      const rx = (restrained[b]   ? Rvec[b]   : 0) + RspringGround[b];
+      const ry = (restrained[b+1] ? Rvec[b+1] : 0) + RspringGround[b+1];
+      const rz = (restrained[b+2] ? Rvec[b+2] : 0) + RspringGround[b+2];
+      const rmx = (restrained[b+3] ? Rvec[b+3] : 0) + RspringGround[b+3];
+      const rmy = (restrained[b+4] ? Rvec[b+4] : 0) + RspringGround[b+4];
+      const rmz = (restrained[b+5] ? Rvec[b+5] : 0) + RspringGround[b+5];
+      sumReact[0] += rx; sumReact[1] += ry; sumReact[2] += rz;
+      sumReact[3] += rmx + (y*rz - z*ry); sumReact[4] += rmy + (z*rx - x*rz); sumReact[5] += rmz + (x*ry - y*rx);
+    }
+    for (const [eIdx, info] of elemFEF.entries()) {
+      const ed = elemData[eIdx], L = ed.basis.L;
+      const Fx = info.qG[0]*L, Fy = info.qG[1]*L, Fz = info.qG[2]*L;
+      const xm = 0.5*(ed.pi[0]+ed.pj[0]), ym = 0.5*(ed.pi[1]+ed.pj[1]), zm = 0.5*(ed.pi[2]+ed.pj[2]);
+      sumApplied[0] += Fx; sumApplied[1] += Fy; sumApplied[2] += Fz;
+      sumApplied[3] += ym*Fz - zm*Fy; sumApplied[4] += zm*Fx - xm*Fz; sumApplied[5] += xm*Fy - ym*Fx;
+    }
+
+    const residual = sumApplied.map((v, i) => v + sumReact[i]);
+    const refScale = Math.max(1.0, ...sumApplied.map(Math.abs), ...sumReact.map(Math.abs));
+    const maxEqErr = Math.max(...residual.map(Math.abs));
+
+    return {
+      ...meta,
+      nDOF, nFreeDOF: nf, nRestrainedDOF: nDOF - nf, maxBandwidth: factor.maxBandwidth,
+      maxFreeResidual, maxDisp: Math.max(0, ...nodalDisplacements.map(d => d.uMag)),
+      nodalDisplacements, reactions, elementResults, springForces, extremes,
+      activeLoads: { nodal: nodalLoads || [], member: memberLoads || [] },
+      equilibrium: { applied: sumApplied, reactions: sumReact, residual, maxError: maxEqErr, ok: maxEqErr <= refScale * 1e-6 }
+    };
+  }
+
+  /**
+   * 3D Linearized Buckling Eigenanalysis: (K + alpha * KG(N)) * phi = 0
+   * Uses Adaptive Shifted-SPD K-Orthogonal Lanczos Iteration.
+   * Returns top nModes smallest positive buckling load factors alpha_1 <= alpha_2 <= ...,
+   * normalized 3D mode shapes, residuals, and Eq. (10) effective buckling lengths leff,z!
+   */
+  function solveBuckling(sys, staticSol, nModes = 4) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const { model, nNodes, nDOF, elemData, springData, freeDOFs, dofToFree, profile, factor } = sys;
+    const nf = freeDOFs.length;
+    if (nf === 0) throw new Error("All DOFs are restrained — no buckling modes exist.");
+
+    // Assemble element global geometric stiffness matrices KG_e(N) and B_e = -KG_e(N)
+    const elemKG = [], elemNegKG = [];
+    let hasCompression = false;
+    let govElem = null, maxCompN = 0;
+
+    for (let eIdx = 0; eIdx < elemData.length; eIdx++) {
+      const ed = elemData[eIdx];
+      const er = staticSol.elementResults[eIdx];
+      const Navg = er.Navg;
+      const skip = !!ed.el.noBuckle;
+      if (!skip && Navg < -1e-6) {
+        hasCompression = true;
+        if (-Navg > maxCompN) { maxCompN = -Navg; govElem = ed; }
+      }
+      const gL = skip
+        ? Array.from({ length: 12 }, () => new Float64Array(12))
+        : localGeometricStiffnessMatrix(Navg, ed.basis.L, Number(ed.el.A), Number(ed.el.Iy), Number(ed.el.Iz));
+      const gG = skip ? gL : transformStiffness(gL, ed.T);
+      elemKG.push(gG);
+      elemNegKG.push(gG.map(row => row.map(v => -v)));
+    }
+
+    if (!hasCompression) {
+      throw new Error("No compressive axial forces present in active load case — elastic buckling cannot occur.");
+    }
+
+    const makeMul = (mats, includeSprings = false, shiftAlpha = 0, mats2 = null) => (vFree) => {
+      const out = new Float64Array(nf);
+      for (let eIdx = 0; eIdx < elemData.length; eIdx++) {
+        const ed = elemData[eIdx], M = mats[eIdx], M2 = mats2 ? mats2[eIdx] : null;
+        const loc = new Float64Array(12);
+        let any = false;
+        for (let a = 0; a < 12; a++) {
+          const f = dofToFree[ed.dofMap[a]];
+          if (f >= 0) { loc[a] = vFree[f]; if (loc[a] !== 0) any = true; }
+        }
+        if (!any) continue;
+        for (let r = 0; r < 12; r++) {
+          const f = dofToFree[ed.dofMap[r]]; if (f < 0) continue;
+          let s = 0; const Mr = M[r], M2r = M2 ? M2[r] : null;
+          for (let c = 0; c < 12; c++) {
+            let v = Mr[c]; if (M2r && shiftAlpha !== 0) v += shiftAlpha * M2r[c];
+            s += v * loc[c];
+          }
+          out[f] += s;
+        }
+      }
+      if (includeSprings) {
+        for (const sd of springData) {
+          for (let d = 0; d < 6; d++) {
+            const kv = sd.ks[d]; if (!kv) continue;
+            if (sd.kind === "ground") {
+              const fi = dofToFree[sd.ni * 6 + d]; if (fi >= 0) out[fi] += kv * vFree[fi];
+            } else {
+              const fi = dofToFree[sd.ni * 6 + d], fj = dofToFree[sd.nj * 6 + d];
+              const diff = (fi >= 0 ? vFree[fi] : 0) - (fj >= 0 ? vFree[fj] : 0);
+              if (fi >= 0) out[fi] += kv * diff;
+              if (fj >= 0) out[fj] -= kv * diff;
+            }
+          }
+        }
+      }
+      return out;
+    };
+
+    const mulK = makeMul(elemData.map(e => e.kG), true);
+    const mulB = makeMul(elemNegKG, false);
+
+    const evalRelRes = (mode) => {
+      const Kphi = mulK(mode.phi), Bphi = mulB(mode.phi);
+      let num = 0, den = 0;
+      for (let k = 0; k < nf; k++) {
+        const d = Kphi[k] - mode.alpha * Bphi[k];
+        num += d * d; den += Kphi[k] * Kphi[k];
+      }
+      return Math.sqrt(num / Math.max(den, 1e-30));
+    };
+
+    // Pass 1: Zero-shift Lanczos reusing existing Skyline factor of K!
+    const m1 = Math.min(nf, Math.max(32, nModes * 6 + 14));
+    let rawModes = runKOrthogonalLanczos(nf, factor.solve, mulK, mulB, m1, nModes, 0);
+    let bestRes = rawModes.length > 0 ? evalRelRes(rawModes[0]) : 1.0;
+    let shiftsUsed = 0;
+
+    // Adaptive Shifted-SPD Lanczos refinement (handles huge negative tension eigenvalues cleanly!)
+    for (let refine = 0; refine < 2 && (rawModes.length === 0 || bestRes > 1e-4); refine++) {
+      let shift = rawModes.length > 0 ? rawModes[0].alpha * 0.72 : 1.0;
+      let factorKs = null;
+      for (let tries = 0; tries < 10 && shift > 1e-3; tries++) {
+        factorKs = factorizeSkyline(profile, dofToFree, elemData, springData, {
+          elemKG, shiftAlpha: shift, throwOnFail: false
+        });
+        if (factorKs) break;
+        shift *= 0.55;
+      }
+      if (!factorKs) break;
+      shiftsUsed++;
+      const mulKs = makeMul(elemData.map(e => e.kG), true, shift, elemKG);
+      const m2 = Math.min(nf, Math.max(38, nModes * 8 + 14));
+      const nextModes = runKOrthogonalLanczos(nf, factorKs.solve, mulKs, mulB, m2, nModes, shift);
+      if (nextModes.length > 0) {
+        const nextRes = evalRelRes(nextModes[0]);
+        if (nextRes < bestRes || rawModes.length === 0) {
+          rawModes = nextModes;
+          bestRes = nextRes;
+        }
+      }
+    }
+
+    if (rawModes.length === 0) {
+      throw new Error("No positive buckling modes found in the converged Krylov subspace.");
+    }
+
+    // Format normalized buckling modes + compute Eq. (10) effective buckling length leff,z
+    const modes = rawModes.map((m, idx) => {
+      const relRes = evalRelRes(m);
+      const uFull = new Float64Array(nDOF);
+      for (let i = 0; i < nf; i++) uFull[freeDOFs[i]] = m.phi[i];
+
+      // Normalize mode so max translational nodal displacement = 1.0
+      let maxTrans = 0, peakNodeId = model.nodes[0].id;
+      for (let ni = 0; ni < nNodes; ni++) {
+        const mag = Math.hypot(uFull[ni * 6], uFull[ni * 6 + 1], uFull[ni * 6 + 2]);
+        if (mag > maxTrans) { maxTrans = mag; peakNodeId = model.nodes[ni].id; }
+      }
+      if (maxTrans < 1e-15) {
+        for (let i = 0; i < nDOF; i++) maxTrans = Math.max(maxTrans, Math.abs(uFull[i]));
+      }
+      const invNorm = maxTrans > 1e-15 ? 1.0 / maxTrans : 1.0;
+      for (let i = 0; i < nDOF; i++) uFull[i] *= invNorm;
+
+      // Per-element local modal DOFs uL for smooth cubic Hermite 3D buckling curves!
+      const elemModalUL = elemData.map(ed => {
+        const uG = new Float64Array(12);
+        for (let a = 0; a < 12; a++) uG[a] = uFull[ed.dofMap[a]];
+        return Array.from(matVec(ed.T, uG));
+      });
+
+      const nodeMags = [];
+      for (let ni = 0; ni < nNodes; ni++) {
+        nodeMags.push(Math.hypot(uFull[ni * 6], uFull[ni * 6 + 1], uFull[ni * 6 + 2]));
+      }
+
+      // Eq. (10): leff,z = sqrt(pi^2 * E * I_min / (alpha * |N_max|))
+      const EImin = govElem ? Math.min(govElem.EIy, govElem.EIz) : 0;
+      const Ncr = m.alpha * maxCompN;
+      const leffZ = (EImin > 0 && Ncr > 0) ? Math.sqrt((Math.PI * Math.PI * EImin) / Ncr) : 0;
+
+      return {
+        index: idx + 1,
+        alpha: m.alpha,
+        relRes,
+        Ncr,
+        maxCompN,
+        govElemId: govElem ? govElem.el.id : "",
+        leffZ,
+        peakNodeId,
+        uFull,
+        nodeMags,
+        elemModalUL
+      };
+    });
+
+    const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    return {
+      caseId: staticSol.id,
+      caseLabel: staticSol.label || staticSol.id,
+      solveMs: t1 - t0,
+      shiftsUsed,
+      modes
+    };
+  }
+
+  function buildCombinedLoads(loadCases, factors) {
+    const lcMap = new Map(loadCases.map(lc => [lc.id, lc]));
+    const nodalMap = new Map(), memberMap = new Map();
+    for (const [lcId, fVal] of Object.entries(factors || {})) {
+      const f = Number(fVal || 0); if (f === 0) continue;
+      const lc = lcMap.get(lcId); if (!lc) continue;
+      for (const n of lc.nodal) {
+        const k = String(n.node);
+        const cur = nodalMap.get(k) || { node: n.node, fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0 };
+        cur.fx += f*(Number(n.fx)||0); cur.fy += f*(Number(n.fy)||0); cur.fz += f*(Number(n.fz)||0);
+        cur.mx += f*(Number(n.mx)||0); cur.my += f*(Number(n.my)||0); cur.mz += f*(Number(n.mz)||0);
+        nodalMap.set(k, cur);
+      }
+      for (const m of lc.member) {
+        const k = String(m.elem);
+        const cur = memberMap.get(k) || { elem: m.elem, qx: 0, qy: 0, qz: 0 };
+        cur.qx += f*(Number(m.qx)||0); cur.qy += f*(Number(m.qy)||0); cur.qz += f*(Number(m.qz)||0);
+        memberMap.set(k, cur);
+      }
+    }
+    return { nodal: Array.from(nodalMap.values()), member: Array.from(memberMap.values()) };
+  }
+
+  function solveAll(model) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const sys = prepareSystem(model);
+    const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const { loadCases, combinations } = normalizeLoadCases(model);
+    const results = {}, order = [];
+
+    for (const cb of combinations) {
+      const combLoads = buildCombinedLoads(loadCases, cb.factors);
+      const key = `combo:${cb.id}`;
+      results[key] = solveWithSystem(sys, combLoads.nodal, combLoads.member, { key, id: cb.id, label: cb.name || cb.id, kind: "combo" });
+      order.push({ key, id: cb.id, label: cb.name || cb.id, kind: "combo" });
+    }
+    for (const lc of loadCases) {
+      const key = `lc:${lc.id}`;
+      results[key] = solveWithSystem(sys, lc.nodal, lc.member, { key, id: lc.id, label: `${lc.id}: ${lc.name}`, kind: "case" });
+      order.push({ key, id: lc.id, label: `${lc.id}: ${lc.name}`, kind: "case" });
+    }
+
+    const envKeys = combinations.length > 0 ? combinations.map(c => `combo:${c.id}`) : loadCases.map(c => `lc:${c.id}`);
+    const envExtremes = {
+      N: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      Vy: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      Vz: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN" },
+      T: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" },
+      My: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" },
+      Mz: { min: Infinity, max: -Infinity, minLoc: "", maxLoc: "", unit: "kN·m" }
+    };
+    let envMaxDisp = 0, envMaxDispTag = "";
+    for (const k of envKeys) {
+      const sol = results[k];
+      if (sol.maxDisp > envMaxDisp) { envMaxDisp = sol.maxDisp; envMaxDispTag = sol.id; }
+      for (const fKey of Object.keys(envExtremes)) {
+        const src = sol.extremes[fKey], dst = envExtremes[fKey];
+        if (src.min < dst.min) { dst.min = src.min; dst.minLoc = `${src.minLoc} [${sol.id}]`; }
+        if (src.max > dst.max) { dst.max = src.max; dst.maxLoc = `${src.maxLoc} [${sol.id}]`; }
+      }
+    }
+
+    const t2 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    return {
+      sys, factorMs: t1 - t0, solveMs: t2 - t1, totalMs: t2 - t0,
+      nDOF: sys.nDOF, nFreeDOF: sys.freeDOFs.length, maxBandwidth: sys.factor.maxBandwidth,
+      results, order,
+      envelope: { extremes: envExtremes, maxDisp: envMaxDisp, maxDispCombo: envMaxDispTag, count: envKeys.length }
+    };
+  }
+
+  function solve(model) {
+    const all = solveAll(model);
+    return all.results[all.order[0].key];
+  }
+
+  return {
+    computeElementBasis,
+    localStiffnessMatrix,
+    localGeometricStiffnessMatrix,
+    transformationMatrix,
+    transformStiffness,
+    fixedEndForcesLocal,
+    sampleDeformedElement,
+    evalElementForcesAt,
+    prepareSystem,
+    solveBuckling,
+    solveAll,
+    solve
+  };
+})();
+</script>
+
+<!-- Embedded saved state (populated when using "Save HTML") -->
+<script id="frame3d-embedded-state" type="application/json">null</script>
+
+<!-- ====================================================================== -->
+<!-- PRESETS (SEJKOT 2020 CASES 1a, 2a, 3a), THREE.JS & INTERACTIVE UI      -->
+<!-- ====================================================================== -->
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const CLEAN_HTML_TEMPLATE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+// ---------------------------------------------------------------------------
+// 1. SECTION LIBRARIES & SEJKOT ET AL. (2020) PARAMETRIC GENERATORS
+// ---------------------------------------------------------------------------
+const STEEL_COL  = { E: 2.1e8, G: 8.1e7, A: 0.0078, Iy: 5.7e-5, Iz: 2.0e-5, J: 5.5e-7, beta: 0 };
+const STEEL_BM   = { E: 2.1e8, G: 8.1e7, A: 0.0054, Iy: 8.4e-5, Iz: 6.0e-6, J: 3.1e-7, beta: 0 };
+const STEEL_TUBE = { E: 2.1e8, G: 8.1e7, A: 0.0098, Iy: 7.0e-5, Iz: 7.0e-5, J: 1.1e-4, beta: 0 };
+
+function rectTimber(b, h, E = 8.462e6, G = 5.29e5, beta = 0) {
+  const A = b * h, Iy = (b * h ** 3) / 12, Iz = (h * b ** 3) / 12;
+  const sMin = Math.min(b, h), sMax = Math.max(b, h), r = sMin / sMax;
+  const J = sMax * (sMin ** 3) * (1 / 3 - 0.21 * r * (1 - (r ** 4) / 12));
+  return { E, G, A, Iy, Iz, J, beta };
+}
+
+const TIMBER_TOP    = rectTimber(0.06, 0.20); // 60x200 mm (Iz = 3.60e-6 m4)
+const TIMBER_BOT    = rectTimber(0.06, 0.16); // 60x160 mm
+const TIMBER_DIAG   = rectTimber(0.06, 0.08); // 60x80 mm
+const TIMBER_BRACE  = rectTimber(0.06, 0.16); // 60x160 mm
+const TIMBER_BATTEN = rectTimber(0.06, 0.04); // 60x40 mm
+const STEEL_STRAP   = { E: 2.1e8, G: 8.1e7, A: 8.0e-5, Iy: 2.7e-11, Iz: 1.07e-8, J: 1.0e-10, beta: 0, noBuckle: true };
+
+/**
+ * Case 3a (Fig. 3 / Fig. 4 / Fig. 9): 3D Timber Roof with Separate Bracing-Truss Flanges &
+ * Zero-Length Semi-Rigid Nail Spring Connectors (Table 1 Set C).
+ * Stabilizes 10 trusses with 1 central in-plane bracing truss (exact 1:10 ratio of Sejkot 2020!).
+ */
+function buildSejkot3DRoofBuckling({ nTrusses = 10, nSlopeSegs = 12 } = {}) {
+  const alpha = 20 * Math.PI / 180, cosA = Math.cos(alpha), sinA = Math.sin(alpha);
+  const span = 19.08, halfSpan = span / 2, Ltop = halfSpan / cosA;
+  const sSet = new Set([0, 2.67, 6.64, Ltop]);
+  for (let k = 1; k < nSlopeSegs; k++) sSet.add(Ltop * k / nSlopeSegs);
+  const sArr = Array.from(sSet).sort((a, b) => a - b);
+  const sStations = [sArr[0]];
+  for (let i = 1; i < sArr.length; i++) {
+    const keep = Math.abs(sArr[i] - 2.67) < 1e-4 || Math.abs(sArr[i] - 6.64) < 1e-4 || i === sArr.length - 1;
+    if (sArr[i] - sStations[sStations.length - 1] < 0.28) { if (keep) sStations[sStations.length - 1] = sArr[i]; }
+    else sStations.push(sArr[i]);
+  }
+  const idxT1 = sStations.findIndex(s => Math.abs(s - 2.67) < 1e-4);
+  const idxT2 = sStations.findIndex(s => Math.abs(s - 6.64) < 1e-4);
+  const idxCrown = sStations.length - 1;
+  const bxJoints = [0, 2.85, 7.07, span - 7.07, span - 2.85, span];
+
+  const nodes = [], elements = [], supports = [], springs = [];
+  const lcG1 = { id: "G1", name: "Roof Dead (0.68 kN/m)", nodal: [], member: [] };
+  const lcG2 = { id: "G2", name: "Ceiling Dead (0.60 kN/m)", nodal: [], member: [] };
+  const lcS  = { id: "S",  name: "Snow Symmetric (0.611 kN/m)", nodal: [], member: [] };
+  const lcWy = { id: "Wy", name: "Gable Wind (+Y, Sec. 3.5)", nodal: [], member: [] };
+
+  const topL = [], topR = [], batL = [], batR = [];
+  const lump = 25 / idxCrown; // 25 battens/slope lumped onto idxCrown batten lines
+  const kNailChord = +(664.12 * lump).toFixed(2); // Set C ks1 = 664.12 kN/m per batten
+  const kNailBrace = +(360.0 * lump).toFixed(2);  // Bracing-truss flange nail connector stiffness
+  const kRigid = 1e7;
+  const batSec = { ...TIMBER_BATTEN, A: TIMBER_BATTEN.A * lump, Iy: TIMBER_BATTEN.Iy * lump, Iz: TIMBER_BATTEN.Iz * lump, J: TIMBER_BATTEN.J * lump };
+
+  let spNum = 1;
+  for (let t = 0; t < nTrusses; t++) {
+    const y = t * 1.0, pfx = `T${t + 1}_`;
+    const tL = [], tR = [], bL = [], bR = [];
+    for (let k = 0; k <= idxCrown; k++) {
+      const s = sStations[k], id = `${pfx}TL${k}`;
+      nodes.push({ id, x: +(s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+      tL.push(id);
+      if (k > 0) {
+        const bid = `${pfx}BLN${k}`;
+        nodes.push({ id: bid, x: +(s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+        bL.push(bid);
+        springs.push({ id: `SN${spNum++}`, i: id, j: bid, kx: kNailChord, ky: kNailChord, kz: kRigid, krx: 0.01, kry: 0.5, krz: 0.01 });
+      } else bL.push(null);
+    }
+    for (let k = 0; k < idxCrown; k++) {
+      const s = sStations[k], id = `${pfx}TR${k}`;
+      nodes.push({ id, x: +(span - s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+      tR.push(id);
+      if (k > 0) {
+        const bid = `${pfx}BRN${k}`;
+        nodes.push({ id: bid, x: +(span - s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+        bR.push(bid);
+        springs.push({ id: `SN${spNum++}`, i: id, j: bid, kx: kNailChord, ky: kNailChord, kz: kRigid, krx: 0.01, kry: 0.5, krz: 0.01 });
+      } else bR.push(null);
+    }
+    tR.push(tL[idxCrown]); bR.push(bL[idxCrown]);
+    const bot = [tL[0]];
+    for (let k = 1; k <= 4; k++) { const id = `${pfx}B${k}`; nodes.push({ id, x: +bxJoints[k].toFixed(4), y, z: 0 }); bot.push(id); }
+    bot.push(tR[0]);
+    topL.push(tL); topR.push(tR); batL.push(bL); batR.push(bR);
+
+    for (let k = 0; k < idxCrown; k++) {
+      const eL = `${pfx}TCL${k + 1}`, eR = `${pfx}TCR${k + 1}`;
+      elements.push({ id: eL, i: tL[k], j: tL[k + 1], ...TIMBER_TOP });
+      elements.push({ id: eR, i: tR[k], j: tR[k + 1], ...TIMBER_TOP });
+      lcG1.member.push({ elem: eL, qx: 0, qy: 0, qz: -0.68 }, { elem: eR, qx: 0, qy: 0, qz: -0.68 });
+      lcS.member.push({ elem: eL, qx: 0, qy: 0, qz: +(-0.65 * cosA).toFixed(4) }, { elem: eR, qx: 0, qy: 0, qz: +(-0.65 * cosA).toFixed(4) });
+    }
+    for (let k = 0; k < 5; k++) {
+      const eB = `${pfx}BC${k + 1}`;
+      elements.push({ id: eB, i: bot[k], j: bot[k + 1], ...TIMBER_BOT });
+      lcG2.member.push({ elem: eB, qx: 0, qy: 0, qz: -0.60 });
+    }
+    [[tL[idxT1],bot[1]],[bot[1],tL[idxT2]],[tL[idxT2],bot[2]],[bot[2],tL[idxCrown]],
+     [tL[idxCrown],bot[3]],[bot[3],tR[idxT2]],[tR[idxT2],bot[4]],[bot[4],tR[idxT1]]].forEach(([a,b], d) => {
+      elements.push({ id: `${pfx}D${d + 1}`, i: a, j: b, ...TIMBER_DIAG });
+    });
+    supports.push({ node: tL[0], ux: true, uy: true, uz: true, rx: true, ry: false, rz: false });
+    supports.push({ node: tR[0], ux: false, uy: true, uz: true, rx: true, ry: false, rz: false });
+  }
+
+  // Continuous roof battens along Y
+  for (let k = 1; k <= idxCrown; k++) {
+    for (let t = 0; t < nTrusses - 1; t++) {
+      elements.push({ id: `BL${k}_${t + 1}`, i: batL[t][k], j: batL[t + 1][k], ...batSec });
+      if (k < idxCrown) elements.push({ id: `BR${k}_${t + 1}`, i: batR[t][k], j: batR[t + 1][k], ...batSec });
+    }
+  }
+
+  // Central in-plane bracing truss with SEPARATE flange chords connected to battens via nail springs (Fig. 4!)
+  const tb = Math.floor((nTrusses - 1) / 2);
+  const flgL = [[], []], flgR = [[], []];
+  for (let side = 0; side < 2; side++) {
+    const tIdx = tb + side, y = tIdx * 1.0;
+    for (let k = 0; k <= idxCrown; k++) {
+      const s = sStations[k], idL = `BF${side}_L${k}`;
+      nodes.push({ id: idL, x: +(s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+      flgL[side].push(idL);
+      if (k === 0) supports.push({ node: idL, ux: true, uy: true, uz: true, rx: true, ry: false, rz: false });
+      else springs.push({ id: `SB${spNum++}`, i: idL, j: batL[tIdx][k], kx: kNailBrace, ky: kNailBrace, kz: kRigid, krx: 0.01, kry: 0.5, krz: 0.01 });
+    }
+    for (let k = 0; k < idxCrown; k++) {
+      const s = sStations[k], idR = `BF${side}_R${k}`;
+      nodes.push({ id: idR, x: +(span - s * cosA).toFixed(4), y, z: +(s * sinA).toFixed(4) });
+      flgR[side].push(idR);
+      if (k === 0) supports.push({ node: idR, ux: false, uy: true, uz: true, rx: true, ry: false, rz: false });
+      else springs.push({ id: `SB${spNum++}`, i: idR, j: batR[tIdx][k], kx: kNailBrace, ky: kNailBrace, kz: kRigid, krx: 0.01, kry: 0.5, krz: 0.01 });
+    }
+    flgR[side].push(flgL[side][idxCrown]);
+    for (let k = 0; k < idxCrown; k++) {
+      elements.push({ id: `BFC${side}_L${k + 1}`, i: flgL[side][k], j: flgL[side][k + 1], ...TIMBER_BRACE });
+      elements.push({ id: `BFC${side}_R${k + 1}`, i: flgR[side][k], j: flgR[side][k + 1], ...TIMBER_BRACE });
+    }
+  }
+  for (let k = 0; k < idxCrown; k++) {
+    const even = k % 2 === 0;
+    elements.push({ id: `BTD_L${k + 1}`, i: flgL[even ? 0 : 1][k], j: flgL[even ? 1 : 0][k + 1], ...TIMBER_BRACE });
+    elements.push({ id: `BTD_R${k + 1}`, i: flgR[even ? 0 : 1][k], j: flgR[even ? 1 : 0][k + 1], ...TIMBER_BRACE });
+    if (k > 0) {
+      elements.push({ id: `BTP_L${k}`, i: flgL[0][k], j: flgL[1][k], ...TIMBER_BRACE });
+      elements.push({ id: `BTP_R${k}`, i: flgR[0][k], j: flgR[1][k], ...TIMBER_BRACE });
+    }
+  }
+  elements.push({ id: "BTP_C", i: flgL[0][idxCrown], j: flgL[1][idxCrown], ...TIMBER_BRACE });
+
+  // Tension-only diagonal wind straps (noBuckle: true prevents spurious thin-strap compression flutter)
+  elements.push(
+    { id: "WS1", i: topL[0][0], j: flgL[0][idxCrown], ...STEEL_STRAP },
+    { id: "WS2", i: topL[nTrusses - 1][0], j: flgL[1][idxCrown], ...STEEL_STRAP },
+    { id: "WS3", i: topR[0][0], j: flgR[0][idxCrown], ...STEEL_STRAP },
+    { id: "WS4", i: topR[nTrusses - 1][0], j: flgR[1][idxCrown], ...STEEL_STRAP }
+  );
+
+  // Gable wind load on front truss T1 (Sec. 3.5)
+  const ridgeH = halfSpan * Math.tan(alpha);
+  for (let k = 1; k <= idxCrown; k++) {
+    const z = sStations[k] * sinA, frac = z / ridgeH;
+    const ds = k === idxCrown ? (sStations[k] - sStations[k - 1]) : 0.5 * (sStations[k + 1] - sStations[k - 1]);
+    const fy = +(0.89 * frac * ds).toFixed(3);
+    lcWy.nodal.push({ node: topL[0][k], fx: 0, fy, fz: 0, mx: 0, my: 0, mz: 0 });
+    if (k < idxCrown) lcWy.nodal.push({ node: topR[0][k], fx: 0, fy, fz: 0, mx: 0, my: 0, mz: 0 });
+  }
+
+  return {
+    nodes, elements, supports, springs,
+    loadCases: [lcG1, lcG2, lcS, lcWy],
+    combinations: [
+      { id: "ULS1", name: "ULS-1: 1.35G + 1.50S (Paper Fig. 3/5)", factors: { G1: 1.35, G2: 1.35, S: 1.5, Wy: 0 } },
+      { id: "ULS2", name: "ULS-2: 1.35G + 1.50Wy + 0.75S (Sec. 3.5)", factors: { G1: 1.35, G2: 1.35, S: 0.75, Wy: 1.5 } },
+      { id: "SLS",  name: "SLS: 1.00G + 1.00S", factors: { G1: 1.0, G2: 1.0, S: 1.0, Wy: 0 } }
+    ]
+  };
+}
+
+/**
+ * Case 2a (Fig. 5 & Fig. 7): Single Double-W Truss with 25 batten stations/slope
+ * and Table 1 Set C lateral elastic springs (ks = 136.21 kN/m -> k = 335.5 kN/m2).
+ */
+function buildSejkotCase2aTruss() {
+  const alpha = 20 * Math.PI / 180, cosA = Math.cos(alpha), sinA = Math.sin(alpha);
+  const span = 19.08, halfSpan = span / 2, Ltop = halfSpan / cosA;
+  const nSub = 25;
+  const sStations = Array.from({ length: nSub + 1 }, (_, k) => Ltop * k / nSub);
+  const idxT1 = sStations.reduce((bi, s, i) => Math.abs(s - 2.67) < Math.abs(sStations[bi] - 2.67) ? i : bi, 0);
+  const idxT2 = sStations.reduce((bi, s, i) => Math.abs(s - 6.64) < Math.abs(sStations[bi] - 6.64) ? i : bi, 0);
+  sStations[idxT1] = 2.67; sStations[idxT2] = 6.64;
+  const bxJoints = [0, 2.85, 7.07, span - 7.07, span - 2.85, span];
+
+  const nodes = [], elements = [], supports = [], springs = [];
+  const lcG1 = { id: "G1", name: "Roof Dead (0.68 kN/m)", nodal: [], member: [] };
+  const lcG2 = { id: "G2", name: "Ceiling Dead (0.60 kN/m)", nodal: [], member: [] };
+  const lcS  = { id: "S",  name: "Snow (0.611 kN/m)", nodal: [], member: [] };
+
+  const tL = [], tR = [];
+  for (let k = 0; k <= nSub; k++) {
+    const s = sStations[k], id = `TL${k}`;
+    nodes.push({ id, x: +(s * cosA).toFixed(4), y: 0, z: +(s * sinA).toFixed(4) });
+    tL.push(id);
+    if (k > 0) springs.push({ id: `SL${k}`, node: id, ky: 136.21 }); // Set C ks = 136.21 kN/m
+  }
+  for (let k = 0; k < nSub; k++) {
+    const s = sStations[k], id = `TR${k}`;
+    nodes.push({ id, x: +(span - s * cosA).toFixed(4), y: 0, z: +(s * sinA).toFixed(4) });
+    tR.push(id);
+    if (k > 0) springs.push({ id: `SR${k}`, node: id, ky: 136.21 });
+  }
+  tR.push(tL[nSub]);
+  const bot = [tL[0]];
+  for (let k = 1; k <= 4; k++) { const id = `B${k}`; nodes.push({ id, x: +bxJoints[k].toFixed(4), y: 0, z: 0 }); bot.push(id); }
+  bot.push(tR[0]);
+
+  for (let k = 0; k < nSub; k++) {
+    const eL = `TCL${k + 1}`, eR = `TCR${k + 1}`;
+    elements.push({ id: eL, i: tL[k], j: tL[k + 1], ...TIMBER_TOP });
+    elements.push({ id: eR, i: tR[k], j: tR[k + 1], ...TIMBER_TOP });
+    lcG1.member.push({ elem: eL, qx: 0, qy: 0, qz: -0.68 }, { elem: eR, qx: 0, qy: 0, qz: -0.68 });
+    lcS.member.push({ elem: eL, qx: 0, qy: 0, qz: +(-0.65 * cosA).toFixed(4) }, { elem: eR, qx: 0, qy: 0, qz: +(-0.65 * cosA).toFixed(4) });
+  }
+  for (let k = 0; k < 5; k++) {
+    const eB = `BC${k + 1}`;
+    elements.push({ id: eB, i: bot[k], j: bot[k + 1], ...TIMBER_BOT });
+    lcG2.member.push({ elem: eB, qx: 0, qy: 0, qz: -0.60 });
+  }
+  [[tL[idxT1],bot[1]],[bot[1],tL[idxT2]],[tL[idxT2],bot[2]],[bot[2],tL[nSub]],
+   [tL[nSub],bot[3]],[bot[3],tR[idxT2]],[tR[idxT2],bot[4]],[bot[4],tR[idxT1]]].forEach(([a,b], d) => {
+    elements.push({ id: `D${d + 1}`, i: a, j: b, ...TIMBER_DIAG });
+  });
+  supports.push({ node: tL[0], ux: true, uy: true, uz: true, rx: true, ry: false, rz: false });
+  supports.push({ node: tR[0], ux: false, uy: true, uz: true, rx: true, ry: false, rz: false });
+  supports.push({ node: tL[nSub], ux: false, uy: true, uz: false, rx: false, ry: false, rz: false });
+
+  return {
+    nodes, elements, supports, springs,
+    loadCases: [lcG1, lcG2, lcS],
+    combinations: [
+      { id: "ULS1", name: "ULS-1: 1.35G + 1.50S (Paper Fig. 5 & 7)", factors: { G1: 1.35, G2: 1.35, S: 1.5 } },
+      { id: "SLS",  name: "SLS: 1.00G + 1.00S", factors: { G1: 1.0, G2: 1.0, S: 1.0 } }
+    ]
+  };
+}
+
+/**
+ * Case 1a (Fig. 2 & Fig. 6): Single Top Chord on Winkler Elastic Foundation (Set C: ks=136.21 kN/m, ab=0.406 m)
+ * Paper Eq.(7) Ncr,min = 201.8 kN (alpha = 2.94), Abaqus Case 1a: alpha = 2.92 (Ncr = 200.3 kN).
+ */
+function buildSejkotCase1aTopChord() {
+  const L = 10.15, nSeg = 25, ks = 136.21, Nref = 68.62;
+  const nodes = [], elements = [], supports = [], springs = [];
+  for (let i = 0; i <= nSeg; i++) nodes.push({ id: `N${i}`, x: +(L * i / nSeg).toFixed(4), y: 0, z: 0 });
+  for (let i = 0; i < nSeg; i++) elements.push({ id: `E${i + 1}`, i: `N${i}`, j: `N${i + 1}`, ...TIMBER_TOP });
+  for (let i = 1; i < nSeg; i++) springs.push({ id: `S${i}`, node: `N${i}`, ky: ks });
+  supports.push({ node: "N0", ux: true, uy: true, uz: true, rx: true, ry: false, rz: false });
+  supports.push({ node: `N${nSeg}`, ux: false, uy: true, uz: true, rx: true, ry: false, rz: false });
+  for (let i = 1; i < nSeg; i++) supports.push({ node: `N${i}`, ux: false, uy: false, uz: true, rx: false, ry: false, rz: false });
+  return {
+    nodes, elements, supports, springs,
+    loadCases: [{ id: "N68", name: "Reference Axial N = -68.62 kN", nodal: [{ node: `N${nSeg}`, fx: -Nref, fy: 0, fz: 0, mx: 0, my: 0, mz: 0 }], member: [] }],
+    combinations: []
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 2. BUILT-IN PRESETS
+// ---------------------------------------------------------------------------
+const PRESETS = {
+  sejkotRoof3D: {
+    name: "Sejkot (2020) 3D Roof + Nail Springs (Fig. 3/4/9)",
+    ...buildSejkot3DRoofBuckling({ nTrusses: 10, nSlopeSegs: 12 })
+  },
+  sejkotCase2a: {
+    name: "Sejkot (2020) Single Truss + Batten Springs (Case 2a · Fig. 5/7)",
+    ...buildSejkotCase2aTruss()
+  },
+  sejkotCase1a: {
+    name: "Sejkot (2020) Top Chord on Elastic Springs (Case 1a · Fig. 2/6)",
+    ...buildSejkotCase1aTopChord()
+  },
+  portal3d: {
+    name: "3D Fixed-Base Portal Frame (Wind + Gravity Combos)",
+    nodes: [
+      { id: "N1", x: 0, y: 0, z: 0 }, { id: "N2", x: 6, y: 0, z: 0 },
+      { id: "N3", x: 6, y: 4, z: 0 }, { id: "N4", x: 0, y: 4, z: 0 },
+      { id: "N5", x: 0, y: 0, z: 4 }, { id: "N6", x: 6, y: 0, z: 4 },
+      { id: "N7", x: 6, y: 4, z: 4 }, { id: "N8", x: 0, y: 4, z: 4 },
+      { id: "N9", x: 3, y: 0, z: 4 }, { id: "N10", x: 3, y: 4, z: 4 }
+    ],
+    elements: [
+      { id: "C1", i: "N1", j: "N5", ...STEEL_COL }, { id: "C2", i: "N2", j: "N6", ...STEEL_COL },
+      { id: "C3", i: "N3", j: "N7", ...STEEL_COL }, { id: "C4", i: "N4", j: "N8", ...STEEL_COL },
+      { id: "B1", i: "N5", j: "N9", ...STEEL_BM },  { id: "B2", i: "N9", j: "N6", ...STEEL_BM },
+      { id: "B3", i: "N8", j: "N10", ...STEEL_BM }, { id: "B4", i: "N10", j: "N7", ...STEEL_BM },
+      { id: "B5", i: "N5", j: "N8", ...STEEL_BM },  { id: "B6", i: "N6", j: "N7", ...STEEL_BM },
+      { id: "B7", i: "N9", j: "N10", ...STEEL_BM }
+    ],
+    supports: [
+      { node: "N1", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true },
+      { node: "N2", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true },
+      { node: "N3", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true },
+      { node: "N4", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true }
+    ],
+    springs: [],
+    loadCases: [
+      {
+        id: "G", name: "Gravity Loads",
+        nodal: [{ node: "N9", fx: 0, fy: 0, fz: -40, mx: 0, my: 0, mz: 0 }, { node: "N10", fx: 0, fy: 0, fz: -35, mx: 0, my: 0, mz: 0 }],
+        member: [{ elem: "B1", qx: 0, qy: 0, qz: -8 }, { elem: "B2", qx: 0, qy: 0, qz: -8 }, { elem: "B3", qx: 0, qy: 0, qz: -8 }, { elem: "B4", qx: 0, qy: 0, qz: -8 }]
+      },
+      {
+        id: "W", name: "Lateral Wind (+X/+Y)",
+        nodal: [{ node: "N5", fx: 25, fy: 10, fz: 0, mx: 0, my: 0, mz: 0 }, { node: "N8", fx: 20, fy: 8, fz: 0, mx: 0, my: 0, mz: 10 }],
+        member: []
+      }
+    ],
+    combinations: [
+      { id: "ULS1", name: "ULS-1: 1.35G + 1.50W", factors: { G: 1.35, W: 1.5 } },
+      { id: "ULS2", name: "ULS-2: 1.35G (Gravity)", factors: { G: 1.35, W: 0 } },
+      { id: "SLS",  name: "SLS: 1.00G + 1.00W", factors: { G: 1.0, W: 1.0 } }
+    ]
+  },
+  spatialCantilever: {
+    name: "Spatial Cranked Cantilever (3D L-Z Bent)",
+    nodes: [
+      { id: "N1", x: 0, y: 0, z: 0 }, { id: "N2", x: 0, y: 0, z: 3 },
+      { id: "N3", x: 4, y: 0, z: 3 }, { id: "N4", x: 4, y: 2.5, z: 3 }
+    ],
+    elements: [
+      { id: "E1", i: "N1", j: "N2", ...STEEL_TUBE },
+      { id: "E2", i: "N2", j: "N3", ...STEEL_TUBE },
+      { id: "E3", i: "N3", j: "N4", ...STEEL_TUBE }
+    ],
+    supports: [{ node: "N1", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true }],
+    springs: [],
+    loadCases: [{ id: "LC1", name: "Tip 3D Load + Moment", nodal: [{ node: "N4", fx: 8, fy: -6, fz: -15, mx: 5, my: 0, mz: -4 }], member: [] }],
+    combinations: []
+  },
+  eulerColumn: {
+    name: "Analytical Benchmark: Euler Column (Buckling + Bending)",
+    nodes: Array.from({ length: 9 }, (_, i) => ({ id: `N${i + 1}`, x: 0, y: 0, z: +(4 * i / 8).toFixed(3) })),
+    elements: Array.from({ length: 8 }, (_, i) => ({ id: `E${i + 1}`, i: `N${i + 1}`, j: `N${i + 2}`, E: 2.1e8, G: 8.1e7, A: 0.01, Iy: 8e-5, Iz: 2e-5, J: 2e-5, beta: 0 })),
+    supports: [{ node: "N1", ux: true, uy: true, uz: true, rx: true, ry: true, rz: true }],
+    springs: [],
+    loadCases: [{ id: "P100", name: "Compression P = 100 kN (Pcr = 647.7 kN)", nodal: [{ node: "N9", fx: 1, fy: 0, fz: -100, mx: 0, my: 0, mz: 0 }], member: [] }],
+    combinations: []
+  }
+};
+
+function cloneModelFromPreset(p) {
+  return structuredClone({
+    nodes: p.nodes, elements: p.elements, supports: p.supports,
+    springs: p.springs || [], loadCases: p.loadCases, combinations: p.combinations || []
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 3. APPLICATION STATE
+// ---------------------------------------------------------------------------
+const state = {
+  model: cloneModelFromPreset(PRESETS.sejkotRoof3D),
+  allSolutions: null,
+  activeResultKey: null,
+  solution: null,
+  buckling: null,
+  activeModeIdx: 0,
+  viewMode: "static", // "static" | "buckling"
+  animateMode: false,
+  animPhase: 0,
+  modeScaleMult: 1.0,
+  editLoadCaseId: "G1",
+  activeEditorTab: "nodes",
+  activeResultsTab: "forces",
+  showDeformed: true,
+  defScaleMult: 1.0,
+  autoDefScale: 1.0,
+  activeDiagram: "N",
+  diagScaleMult: 1.0,
+  showLoads: true,
+  showSupports: true,
+  showSprings: true,
+  showLabels: false,
+  showLocalAxes: false,
+  sceneExtent: 20
+};
+
+// ---------------------------------------------------------------------------
+// 4. THREE.JS SCENE SETUP (Right-Handed Z-Up)
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById("three-canvas");
+const viewportWrap = document.getElementById("viewport-wrap");
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 5000);
+camera.up.set(0, 0, 1);
+camera.position.set(22, -20, 14);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.98;
+
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.95);
+dirLight1.position.set(20, -18, 30);
+scene.add(dirLight1);
+const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.42);
+dirLight2.position.set(-20, 22, -10);
+scene.add(dirLight2);
+
+const grpGrid      = new THREE.Group();
+const grpUndeform  = new THREE.Group();
+const grpDeformed  = new THREE.Group();
+const grpDiagram   = new THREE.Group();
+const grpSupports  = new THREE.Group();
+const grpSprings   = new THREE.Group();
+const grpLoads     = new THREE.Group();
+const grpLabels    = new THREE.Group();
+const grpLocalAxes = new THREE.Group();
+scene.add(grpGrid, grpUndeform, grpDeformed, grpDiagram, grpSupports, grpSprings, grpLoads, grpLabels, grpLocalAxes);
+
+let pickables = [], instElemIds = [], instNodeIds = [];
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2(-99, -99);
+let hoveredKey = null;
+
+function disposeGroup(group) {
+  while (group.children.length > 0) {
+    const obj = group.children.pop();
+    obj.traverse?.((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => { m.map?.dispose(); m.dispose(); });
+        else { child.material.map?.dispose(); child.material.dispose(); }
+      }
+    });
+  }
+}
+
+function makeTextSprite(text, { color = "#e2e8f0", bg = "rgba(15,23,42,0.82)", border = "rgba(148,163,184,0.35)", fontSize = 26, scale = 0.42 } = {}) {
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d");
+  const font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.font = font;
+  const padX = 14, padY = 8;
+  c.width = Math.ceil(ctx.measureText(text).width + padX * 2);
+  c.height = Math.ceil(fontSize + padY * 2);
+  ctx.font = font;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(1, 1, c.width - 2, c.height - 2, 8);
+  else ctx.rect(1, 1, c.width - 2, c.height - 2);
+  ctx.fill();
+  if (border) { ctx.strokeStyle = border; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  ctx.fillText(text, c.width / 2, c.height / 2 + 1);
+  const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.scale.set(scale * (c.width / c.height), scale, 1);
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+function getModelBounds() {
+  const box = new THREE.Box3();
+  for (const n of state.model.nodes) box.expandByPoint(new THREE.Vector3(Number(n.x)||0, Number(n.y)||0, Number(n.z)||0));
+  if (box.isEmpty()) box.set(new THREE.Vector3(-2, -2, 0), new THREE.Vector3(2, 2, 2));
+  const size = new THREE.Vector3(), center = new THREE.Vector3();
+  box.getSize(size); box.getCenter(center);
+  return { box, size, center, maxDim: Math.max(size.x, size.y, size.z, 2.0) };
+}
+
+/**
+ * Rainbow colormap matching Sejkot et al. (2020) Fig. 3:
+ * 0.0 -> deep blue, 0.25 -> cyan, 0.5 -> green, 0.75 -> yellow, 1.0 -> red.
+ */
+function setFig3RainbowColor(targetColor, t) {
+  const v = Math.max(0, Math.min(1, t));
+  targetColor.setHSL((1 - v) * 0.66, 0.94, 0.52);
+  return targetColor;
+}
+
+function rebuildGridAndAxes() {
+  disposeGroup(grpGrid);
+  const { box, center, maxDim } = getModelBounds();
+  state.sceneExtent = maxDim;
+  const gridSize = Math.max(10, Math.ceil(maxDim * 1.6 / 2) * 2);
+  const grid = new THREE.GridHelper(gridSize, Math.min(40, Math.max(10, Math.round(gridSize))), 0x334155, 0x1e293b);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.set(Math.round(center.x), Math.round(center.y), box.min.z);
+  grpGrid.add(grid);
+
+  const axisLen = Math.max(1.4, maxDim * 0.18), hl = axisLen * 0.18, hw = axisLen * 0.09;
+  grpGrid.add(
+    new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), axisLen, 0xef4444, hl, hw),
+    new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), axisLen, 0x22c55e, hl, hw),
+    new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), axisLen, 0x3b82f6, hl, hw)
+  );
+  const ls = Math.max(0.28, maxDim * 0.032);
+  const spX = makeTextSprite("X", { color: "#fca5a5", bg: "rgba(127,29,29,0.75)", border: "#ef4444", scale: ls }); spX.position.set(axisLen*1.12, 0, 0);
+  const spY = makeTextSprite("Y", { color: "#86efac", bg: "rgba(20,83,45,0.75)", border: "#22c55e", scale: ls }); spY.position.set(0, axisLen*1.12, 0);
+  const spZ = makeTextSprite("Z", { color: "#93c5fd", bg: "rgba(30,58,138,0.75)", border: "#3b82f6", scale: ls }); spZ.position.set(0, 0, axisLen*1.12);
+  grpGrid.add(spX, spY, spZ);
+}
+
+function rebuildStructureScene() {
+  disposeGroup(grpUndeform);
+  disposeGroup(grpSupports);
+  disposeGroup(grpSprings);
+  disposeGroup(grpLoads);
+  disposeGroup(grpLabels);
+  disposeGroup(grpLocalAxes);
+  pickables = []; instElemIds = []; instNodeIds = [];
+
+  const { maxDim } = getModelBounds();
+  const isLarge = state.model.elements.length > 60;
+  const baseRad = isLarge ? Math.max(0.02, maxDim * 0.002) : Math.max(0.025, maxDim * 0.0075);
+  const nodeRad = baseRad * (isLarge ? 1.5 : 1.85);
+  const labelScale = Math.max(0.22, maxDim * 0.026);
+
+  const nodeMap = new Map();
+  state.model.nodes.forEach((n, idx) => nodeMap.set(String(n.id), { node: n, idx, pos: [Number(n.x)||0, Number(n.y)||0, Number(n.z)||0] }));
+
+  const ghostMode = (state.viewMode === "buckling" && state.buckling) || (state.showDeformed && state.solution);
+
+  // 1) Undeformed Elements (InstancedMesh)
+  const validElems = [];
+  for (const el of state.model.elements) {
+    const ni = nodeMap.get(String(el.i)), nj = nodeMap.get(String(el.j));
+    if (!ni || !nj) continue;
+    const dist = Math.hypot(nj.pos[0]-ni.pos[0], nj.pos[1]-ni.pos[1], nj.pos[2]-ni.pos[2]);
+    if (dist < 1e-6) continue;
+    validElems.push({ el, pi: ni.pos, pj: nj.pos, dist });
+  }
+
+  if (validElems.length > 0) {
+    const cylGeom = new THREE.CylinderGeometry(ghostMode ? baseRad * 0.55 : baseRad, ghostMode ? baseRad * 0.55 : baseRad, 1.0, isLarge ? 6 : 10, 1);
+    const elemMat = new THREE.MeshStandardMaterial({
+      color: ghostMode ? 0x475569 : 0x94a3b8, roughness: 0.48, metalness: 0.3,
+      transparent: !!ghostMode, opacity: ghostMode ? (state.viewMode === "buckling" ? 0.24 : 0.34) : 1.0
+    });
+    const instElems = new THREE.InstancedMesh(cylGeom, elemMat, validElems.length);
+    const dummy = new THREE.Object3D(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    validElems.forEach((item, idx) => {
+      vA.set(...item.pi); vB.set(...item.pj);
+      dir.subVectors(vB, vA).normalize();
+      dummy.position.addVectors(vA, vB).multiplyScalar(0.5);
+      dummy.quaternion.setFromUnitVectors(up, dir);
+      dummy.scale.set(1, item.dist, 1);
+      dummy.updateMatrix();
+      instElems.setMatrixAt(idx, dummy.matrix);
+      instElemIds.push(item.el.id);
+    });
+    instElems.instanceMatrix.needsUpdate = true;
+    instElems.userData = { kind: "instElements" };
+    grpUndeform.add(instElems);
+    pickables.push(instElems);
+  }
+
+  // 2) Nodes (InstancedMesh)
+  if (state.model.nodes.length > 0) {
+    const sphGeom = new THREE.SphereGeometry(nodeRad, isLarge ? 6 : 12, isLarge ? 6 : 12);
+    const nodeMat = new THREE.MeshStandardMaterial({
+      color: ghostMode ? 0x64748b : 0xe2e8f0, roughness: 0.35, transparent: !!ghostMode, opacity: ghostMode ? 0.38 : 1.0
+    });
+    const instNodes = new THREE.InstancedMesh(sphGeom, nodeMat, state.model.nodes.length);
+    const dummy = new THREE.Object3D();
+    state.model.nodes.forEach((n, idx) => {
+      dummy.position.set(Number(n.x)||0, Number(n.y)||0, Number(n.z)||0);
+      dummy.scale.set(1, 1, 1); dummy.quaternion.identity(); dummy.updateMatrix();
+      instNodes.setMatrixAt(idx, dummy.matrix);
+      instNodeIds.push(n.id);
+    });
+    instNodes.instanceMatrix.needsUpdate = true;
+    instNodes.userData = { kind: "instNodes" };
+    grpUndeform.add(instNodes);
+    pickables.push(instNodes);
+  }
+
+  // Labels
+  if (state.showLabels) {
+    let count = 0;
+    for (const [, info] of nodeMap) {
+      if (count++ >= 70) break;
+      const sp = makeTextSprite(String(info.node.id), { color: "#f8fafc", bg: "rgba(15,23,42,0.84)", border: "rgba(56,189,248,0.45)", scale: labelScale * 0.84 });
+      sp.position.set(info.pos[0], info.pos[1], info.pos[2] + nodeRad * 2.5);
+      grpLabels.add(sp);
+    }
+  }
+
+  // Local Axes
+  if (state.showLocalAxes && validElems.length > 0) {
+    const posR = [], posG = [], posB = [];
+    const axL = Math.min(maxDim * 0.06, isLarge ? 0.42 : 0.85);
+    for (const item of validElems) {
+      try {
+        const b = Frame3DKernel.computeElementBasis(item.pi, item.pj, Number(item.el.beta || 0));
+        const mx = 0.5*(item.pi[0]+item.pj[0]), my = 0.5*(item.pi[1]+item.pj[1]), mz = 0.5*(item.pi[2]+item.pj[2]);
+        const len = Math.min(b.L * 0.28, axL);
+        posR.push(mx, my, mz, mx + b.ex[0]*len, my + b.ex[1]*len, mz + b.ex[2]*len);
+        posG.push(mx, my, mz, mx + b.ey[0]*len, my + b.ey[1]*len, mz + b.ey[2]*len);
+        posB.push(mx, my, mz, mx + b.ez[0]*len, my + b.ez[1]*len, mz + b.ez[2]*len);
+      } catch (_) {}
+    }
+    const mkL = (a, c) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: c })); };
+    grpLocalAxes.add(mkL(posR, 0xf87171), mkL(posG, 0x4ade80), mkL(posB, 0x60a5fa));
+  }
+
+  // 3) Supports
+  if (state.showSupports) {
+    const supSize = isLarge ? Math.max(0.15, maxDim * 0.013) : Math.max(0.18, maxDim * 0.04);
+    const fixedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4, transparent: true, opacity: 0.88 });
+    const pinMat   = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, transparent: true, opacity: 0.88 });
+    const rollMat  = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.4, transparent: true, opacity: 0.88 });
+    const boxG = new THREE.BoxGeometry(supSize*1.4, supSize*1.4, supSize*0.52);
+    const coneG = new THREE.ConeGeometry(supSize*0.7, supSize*1.1, 4); coneG.rotateX(Math.PI / 2);
+    const octG = new THREE.OctahedronGeometry(supSize*0.48);
+
+    for (const sup of (state.model.supports || [])) {
+      const info = nodeMap.get(String(sup.node)); if (!info) continue;
+      if (!(sup.ux || sup.uy || sup.uz || sup.rx || sup.ry || sup.rz)) continue;
+      const allRot = sup.rx && sup.ry && sup.rz, allTrn = sup.ux && sup.uy && sup.uz;
+      const mesh = new THREE.Mesh(allTrn && allRot ? boxG : (allTrn ? coneG : octG), allTrn && allRot ? fixedMat : (allTrn ? pinMat : rollMat));
+      mesh.position.set(info.pos[0], info.pos[1], info.pos[2] - supSize * (allTrn && allRot ? 0.3 : 0.55));
+      grpSupports.add(mesh);
+    }
+  }
+
+  // 4) Springs visual indicators (teal coils/diamonds for grounded elastic springs & semi-rigid nail connectors!)
+  if (state.showSprings && (state.model.springs || []).length > 0) {
+    const gSpringPts = [];
+    const cSpringPts = [];
+    const spLen = isLarge ? Math.max(0.22, maxDim * 0.022) : Math.max(0.35, maxDim * 0.055);
+    const zigAmp = spLen * 0.16;
+
+    for (const sp of state.model.springs) {
+      if (sp.node !== undefined && sp.node !== null && sp.node !== "") {
+        const info = nodeMap.get(String(sp.node)); if (!info) continue;
+        const [x, y, z] = info.pos;
+        // Draw crisp zig-zag spring coil along primary spring direction (ky -> Y, kx -> X, kz -> Z)
+        const dir = (sp.ky || 0) > 0 ? [0, -1, 0] : ((sp.kx || 0) > 0 ? [-1, 0, 0] : [0, 0, -1]);
+        const perp = dir[1] !== 0 ? [0, 0, 1] : [0, 1, 0];
+        const segs = 6;
+        let px = x, py = y, pz = z;
+        for (let k = 1; k <= segs; k++) {
+          const t = k / segs;
+          const off = (k === segs) ? 0 : (k % 2 === 1 ? zigAmp : -zigAmp);
+          const nx = x + dir[0]*spLen*t + perp[0]*off;
+          const ny = y + dir[1]*spLen*t + perp[1]*off;
+          const nz = z + dir[2]*spLen*t + perp[2]*off;
+          gSpringPts.push(px, py, pz, nx, ny, nz);
+          px = nx; py = ny; pz = nz;
+        }
+      } else {
+        const ni = nodeMap.get(String(sp.i));
+        if (ni) cSpringPts.push(ni.pos);
+      }
+    }
+    if (gSpringPts.length > 0) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(gSpringPts, 3));
+      grpSprings.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.8 })));
+    }
+    if (cSpringPts.length > 0) {
+      const oct = new THREE.OctahedronGeometry(nodeRad * 1.45);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, wireframe: true });
+      const inst = new THREE.InstancedMesh(oct, mat, cSpringPts.length);
+      const d = new THREE.Object3D();
+      cSpringPts.forEach((p, idx) => { d.position.set(p[0], p[1], p[2]); d.updateMatrix(); inst.setMatrixAt(idx, d.matrix); });
+      inst.instanceMatrix.needsUpdate = true;
+      grpSprings.add(inst);
+    }
+  }
+
+  // 5) Active Loads (hidden in buckling mode to keep eigenmode crystal clear!)
+  if (state.showLoads && state.viewMode === "static" && state.solution?.activeLoads) {
+    const { nodal, member } = state.solution.activeLoads;
+    const baseArrowLen = isLarge ? Math.max(0.55, maxDim * 0.06) : Math.max(0.65, maxDim * 0.18);
+    let maxF = 0, maxM = 0;
+    for (const ld of nodal) {
+      maxF = Math.max(maxF, Math.hypot(ld.fx||0, ld.fy||0, ld.fz||0));
+      maxM = Math.max(maxM, Math.hypot(ld.mx||0, ld.my||0, ld.mz||0));
+    }
+    for (const ld of nodal) {
+      const info = nodeMap.get(String(ld.node)); if (!info) continue;
+      const p = new THREE.Vector3(...info.pos);
+      const fv = new THREE.Vector3(ld.fx||0, ld.fy||0, ld.fz||0), fMag = fv.length();
+      if (fMag > 1e-9 && maxF > 0) {
+        const dir = fv.clone().normalize(), len = baseArrowLen * (0.45 + 0.55 * (fMag / maxF));
+        const origin = p.clone().addScaledVector(dir, -len - nodeRad * 1.2);
+        grpLoads.add(new THREE.ArrowHelper(dir, origin, len, 0xf97316, len*0.24, len*0.13));
+      }
+      const mv = new THREE.Vector3(ld.mx||0, ld.my||0, ld.mz||0), mMag = mv.length();
+      if (mMag > 1e-9 && maxM > 0) {
+        const dir = mv.clone().normalize(), len = baseArrowLen * 0.72 * (0.5 + 0.5 * (mMag / maxM));
+        grpLoads.add(
+          new THREE.ArrowHelper(dir, p, len, 0xe879f9, len*0.24, len*0.13),
+          new THREE.ArrowHelper(dir, p, len*0.76, 0xe879f9, len*0.24, len*0.13)
+        );
+      }
+    }
+    if (member.length > 0) {
+      let maxQ = 0;
+      for (const m of member) maxQ = Math.max(maxQ, Math.hypot(m.qx||0, m.qy||0, m.qz||0));
+      if (maxQ > 1e-9) {
+        const elemLookup = new Map(validElems.map(v => [String(v.el.id), v]));
+        const linePts = [], qLen = baseArrowLen * 0.62, nTicks = isLarge ? 2 : 5;
+        for (const ml of member) {
+          const item = elemLookup.get(String(ml.elem)); if (!item) continue;
+          const qv = new THREE.Vector3(ml.qx||0, ml.qy||0, ml.qz||0), qMag = qv.length();
+          if (qMag < 1e-9) continue;
+          const dir = qv.clone().normalize(), len = qLen * (0.35 + 0.65 * (qMag / maxQ));
+          const pI = new THREE.Vector3(...item.pi), pJ = new THREE.Vector3(...item.pj);
+          const tI = pI.clone().addScaledVector(dir, -len), tJ = pJ.clone().addScaledVector(dir, -len);
+          linePts.push(tI.x, tI.y, tI.z, tJ.x, tJ.y, tJ.z);
+          for (let k = 0; k <= nTicks; k++) {
+            const head = new THREE.Vector3().lerpVectors(pI, pJ, k / nTicks);
+            const tail = head.clone().addScaledVector(dir, -len);
+            linePts.push(tail.x, tail.y, tail.z, head.x, head.y, head.z);
+          }
+        }
+        if (linePts.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(linePts, 3));
+          grpLoads.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: isLarge ? 0.35 : 0.82 })));
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Rebuild either Static Deformed + Internal Force Diagrams OR 3D Buckling Eigenmode (Fig. 3 style!).
+ */
+function rebuildResultsScene(animFactor = 1.0) {
+  disposeGroup(grpDeformed);
+  disposeGroup(grpDiagram);
+
+  const sol = state.solution;
+  if (!sol) { updateLegend(); return; }
+
+  const { maxDim } = getModelBounds();
+  const isLarge = sol.elementResults.length > 60;
+  const baseRad = isLarge ? Math.max(0.02, maxDim * 0.002) : Math.max(0.025, maxDim * 0.0075);
+
+  // ---- BUCKLING MODE VISUALIZATION (Fig. 3 Rainbow Displacement Field!) ----
+  if (state.viewMode === "buckling") {
+    if (!state.buckling || !state.buckling.modes.length) { updateLegend(); return; }
+    const mode = state.buckling.modes[state.activeModeIdx] || state.buckling.modes[0];
+    const amp = maxDim * 0.075 * state.modeScaleMult * animFactor;
+    const c = new THREE.Color();
+
+    if (isLarge) {
+      const nSeg = 8, verts = [], cols = [];
+      sol.elementResults.forEach((er, eIdx) => {
+        const uL = mode.elemModalUL[eIdx];
+        const pts = Frame3DKernel.sampleDeformedElement(er.pi, er.pj, er.R, er.L, uL, amp, nSeg);
+        for (let s = 0; s < nSeg; s++) {
+          const a = pts[s], b = pts[s + 1];
+          verts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+          setFig3RainbowColor(c, a[3]); cols.push(c.r, c.g, c.b);
+          setFig3RainbowColor(c, b[3]); cols.push(c.r, c.g, c.b);
+        }
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+      grpDeformed.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
+    } else {
+      const tubeRad = baseRad * 1.3;
+      sol.elementResults.forEach((er, eIdx) => {
+        const uL = mode.elemModalUL[eIdx];
+        const pts = Frame3DKernel.sampleDeformedElement(er.pi, er.pj, er.R, er.L, uL, amp, 12);
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+        const segs = 14, geom = new THREE.TubeGeometry(curve, segs, tubeRad, 8, false);
+        const posAttr = geom.attributes.position, colors = new Float32Array(posAttr.count * 3), rVerts = 9;
+        for (let i = 0; i <= segs; i++) {
+          const fi = (i / segs) * (pts.length - 1), i0 = Math.floor(fi), i1 = Math.min(pts.length - 1, i0 + 1), t = fi - i0;
+          setFig3RainbowColor(c, pts[i0][3] * (1 - t) + pts[i1][3] * t);
+          for (let r = 0; r < rVerts; r++) {
+            const vi = i * rVerts + r;
+            if (vi < posAttr.count) { colors[vi*3] = c.r; colors[vi*3+1] = c.g; colors[vi*3+2] = c.b; }
+          }
+        }
+        geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        grpDeformed.add(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.15 })));
+      });
+    }
+    updateLegend();
+    return;
+  }
+
+  // ---- STATIC VIEW: Deformed Shape + Internal Force Diagram ----
+  state.autoDefScale = sol.maxDisp > 1e-12 ? (maxDim * 0.09) / sol.maxDisp : 1.0;
+  const effScale = state.autoDefScale * state.defScaleMult;
+
+  if (state.showDeformed) {
+    const maxU = Math.max(sol.maxDisp, 1e-12), c = new THREE.Color();
+    if (isLarge) {
+      const nSeg = 8, verts = [], cols = [];
+      for (const er of sol.elementResults) {
+        const pts = Frame3DKernel.sampleDeformedElement(er.pi, er.pj, er.R, er.L, er.uL, effScale, nSeg, er.qL, er.EI);
+        for (let s = 0; s < nSeg; s++) {
+          const a = pts[s], b = pts[s + 1];
+          verts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+          c.setHSL(0.55 - 0.55 * Math.min(1, a[3] / maxU), 0.92, 0.58); cols.push(c.r, c.g, c.b);
+          c.setHSL(0.55 - 0.55 * Math.min(1, b[3] / maxU), 0.92, 0.58); cols.push(c.r, c.g, c.b);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+      grpDeformed.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
+    } else {
+      const tubeRad = baseRad * 1.15;
+      for (const er of sol.elementResults) {
+        const pts = Frame3DKernel.sampleDeformedElement(er.pi, er.pj, er.R, er.L, er.uL, effScale, 14, er.qL, er.EI);
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+        const segs = 16, geom = new THREE.TubeGeometry(curve, segs, tubeRad, 8, false);
+        const posAttr = geom.attributes.position, colors = new Float32Array(posAttr.count * 3), rVerts = 9;
+        for (let i = 0; i <= segs; i++) {
+          const fi = (i / segs) * (pts.length - 1), i0 = Math.floor(fi), i1 = Math.min(pts.length - 1, i0 + 1), t = fi - i0;
+          c.setHSL(0.55 - 0.55 * Math.min(1, (pts[i0][3]*(1-t)+pts[i1][3]*t)/maxU), 0.92, 0.56);
+          for (let r = 0; r < rVerts; r++) {
+            const vi = i * rVerts + r;
+            if (vi < posAttr.count) { colors[vi*3] = c.r; colors[vi*3+1] = c.g; colors[vi*3+2] = c.b; }
+          }
+        }
+        geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        grpDeformed.add(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2 })));
+      }
+    }
+  }
+
+  const diag = state.activeDiagram;
+  if (diag && diag !== "none") {
+    const ext = sol.extremes[diag];
+    const absMax = Math.max(Math.abs(ext.min), Math.abs(ext.max), 1e-9);
+    const maxOffset = maxDim * (isLarge ? 0.055 : 0.13) * state.diagScaleMult;
+    const scale = maxOffset / absMax;
+    const useEy = (diag === "Mz" || diag === "Vy");
+
+    const posTri = [], negTri = [], posEdge = [], negEdge = [];
+    const pushPiece = (a0, b0, a1, b1, isPos) => {
+      const tri = isPos ? posTri : negTri, edge = isPos ? posEdge : negEdge;
+      tri.push(a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, a0.x, a0.y, a0.z, b1.x, b1.y, b1.z, a1.x, a1.y, a1.z);
+      edge.push(a1.x, a1.y, a1.z, b1.x, b1.y, b1.z);
+    };
+
+    const pI = new THREE.Vector3(), pJ = new THREE.Vector3(), nDir = new THREE.Vector3();
+    const a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), p0 = new THREE.Vector3();
+
+    for (const er of sol.elementResults) {
+      pI.set(...er.pi); pJ.set(...er.pj);
+      nDir.set(...(useEy ? er.ey : er.ez));
+      const samps = er.samples;
+      let elemMaxAbs = 0;
+      for (let s = 0; s < samps.length; s++) elemMaxAbs = Math.max(elemMaxAbs, Math.abs(samps[s][diag]));
+      if (elemMaxAbs < absMax * 1e-4) continue;
+
+      for (let s = 0; s < samps.length - 1; s++) {
+        const sA = samps[s], sB = samps[s + 1], vA = sA[diag], vB = sB[diag];
+        a0.lerpVectors(pI, pJ, sA.xi); b0.lerpVectors(pI, pJ, sB.xi);
+        a1.copy(a0).addScaledVector(nDir, vA * scale); b1.copy(b0).addScaledVector(nDir, vB * scale);
+        if (s === 0 && Math.abs(vA) > absMax * 1e-4) (vA >= 0 ? posEdge : negEdge).push(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z);
+        if (s === samps.length - 2 && Math.abs(vB) > absMax * 1e-4) (vB >= 0 ? posEdge : negEdge).push(b0.x, b0.y, b0.z, b1.x, b1.y, b1.z);
+        if ((vA > 0 && vB < 0) || (vA < 0 && vB > 0)) {
+          p0.lerpVectors(a0, b0, vA / (vA - vB));
+          pushPiece(a0, p0, a1, p0, vA >= 0);
+          pushPiece(p0, b0, p0, b1, vB >= 0);
+        } else pushPiece(a0, b0, a1, b1, (vA + vB) >= 0);
+      }
+    }
+
+    const mkM = (a, col) => { if (!a.length) return; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); grpDiagram.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isLarge ? 0.35 : 0.44, side: THREE.DoubleSide, depthWrite: false }))); };
+    const mkE = (a, col) => { if (!a.length) return; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); grpDiagram.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col }))); };
+    mkM(posTri, 0x3b82f6); mkM(negTri, 0xef4444); mkE(posEdge, 0x60a5fa); mkE(negEdge, 0xf87171);
+  }
+
+  updateLegend();
+}
+
+function updateLegend() {
+  const el = document.getElementById("viewport-legend");
+  if (state.viewMode === "buckling") {
+    if (!state.buckling || !state.buckling.modes.length) {
+      el.innerHTML = `<div class="legend-title"><span>3D Buckling Mode</span></div><div style="color:var(--text-muted)">Click <b>Buckling</b> to compute eigenmodes.</div>`;
+      return;
+    }
+    const m = state.buckling.modes[state.activeModeIdx] || state.buckling.modes[0];
+    el.innerHTML = `
+      <div style="font-size:10px;color:#fbbf24;font-family:var(--font-mono);margin-bottom:3px;">BUCKLING · ${state.buckling.caseId}</div>
+      <div class="legend-title"><span>Mode ${m.index} · α = ${fmtNum(m.alpha, 3)}</span><span style="color:#fbbf24">u [-]</span></div>
+      <div class="legend-bar-rainbow"></div>
+      <div class="legend-scale"><span>0.0</span><span>0.5</span><span>1.0 (peak)</span></div>
+      <div style="margin-top:6px;padding-top:5px;border-top:1px solid var(--border);">
+        <div class="legend-scale"><span>N<sub>cr</sub> = α·|N<sub>max</sub>|:</span><strong style="color:#fcd34d">${fmtNum(m.Ncr, 1)} kN</strong></div>
+        <div class="legend-scale"><span>l<sub>eff,z</sub> [Eq. 10]:</span><strong style="color:#38bdf8">${fmtNum(m.leffZ, 2)} m</strong></div>
+        <div class="legend-scale"><span>Peak node:</span><span>${m.peakNodeId}</span></div>
+        <div class="legend-scale"><span>Residual:</span><span>${fmtSci(m.relRes)}</span></div>
+      </div>
+    `;
+    return;
+  }
+
+  const sol = state.solution;
+  if (!sol) { el.innerHTML = `<div class="legend-title"><span>3D Viewport</span></div>`; return; }
+  let html = `<div style="font-size:10px;color:var(--accent);font-family:var(--font-mono);margin-bottom:3px;">${sol.label || sol.id}</div>`;
+  const diag = state.activeDiagram;
+  if (diag && diag !== "none") {
+    const ext = sol.extremes[diag];
+    const titles = { N: "Axial Force N", Vy: "Shear Vy", Vz: "Shear Vz", T: "Torsion T", My: "Moment My", Mz: "Moment Mz" };
+    html += `
+      <div class="legend-title"><span>${titles[diag]}</span><span style="color:var(--accent)">${ext.unit}</span></div>
+      <div class="legend-bar"></div>
+      <div class="legend-scale"><span style="color:#f87171">${fmtNum(ext.min, 2)}</span><span>0</span><span style="color:#60a5fa">${ext.max>=0?"+":""}${fmtNum(ext.max, 2)}</span></div>
+    `;
+  }
+  if (state.showDeformed) {
+    html += `<div style="margin-top:5px;padding-top:4px;border-top:1px solid var(--border);"><div class="legend-scale"><span>Max |U|:</span><strong style="color:#38bdf8">${fmtNum(sol.maxDisp*1000, 2)} mm</strong></div></div>`;
+  }
+  if ((state.model.springs || []).length > 0) {
+    html += `<div class="legend-row" style="margin-top:4px;"><span class="swatch" style="background:#2dd4bf"></span> Semi-rigid / elastic springs (${state.model.springs.length})</div>`;
+  }
+  el.innerHTML = html;
+}
+
+function setCameraView(mode) {
+  const { center, maxDim } = getModelBounds();
+  const dist = maxDim * 1.45;
+  controls.target.copy(center);
+  if (mode === "xy") camera.position.set(center.x, center.y - 0.001, center.z + dist * 1.25);
+  else if (mode === "xz") camera.position.set(center.x, center.y - dist * 1.25, center.z);
+  else if (mode === "yz") camera.position.set(center.x + dist * 1.25, center.y, center.z);
+  else camera.position.set(center.x + dist * 0.78, center.y - dist * 0.85, center.z + dist * 0.52);
+  controls.update();
+}
+
+function resizeRenderer() {
+  const w = viewportWrap.clientWidth, h = viewportWrap.clientHeight;
+  if (w > 0 && h > 0) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+}
+new ResizeObserver(resizeRenderer).observe(viewportWrap);
+
+// Raycasting Hover HUD
+const hoverHud = document.getElementById("hover-hud");
+canvas.addEventListener("pointermove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  if (hits.length > 0 && state.solution) {
+    const hit = hits[0], ud = hit.object.userData, key = `${ud.kind}:${hit.instanceId}`;
+    if (key === hoveredKey) return;
+    hoveredKey = key;
+    if (ud.kind === "instNodes" && hit.instanceId !== undefined) {
+      const nid = instNodeIds[hit.instanceId];
+      const idx = state.model.nodes.findIndex(x => String(x.id) === String(nid));
+      const d = state.solution.nodalDisplacements[idx], n = state.model.nodes[idx];
+      if (d && n) {
+        let extra = "";
+        if (state.viewMode === "buckling" && state.buckling?.modes[state.activeModeIdx]) {
+          const m = state.buckling.modes[state.activeModeIdx];
+          extra = `<br><span style="color:#fbbf24">Modal |φ| = ${fmtNum(m.nodeMags[idx], 3)} (Mode ${m.index}, α=${fmtNum(m.alpha,3)})</span>`;
+        }
+        hoverHud.innerHTML = `<b style="color:var(--accent)">Node ${n.id}</b> (${n.x}, ${n.y}, ${n.z}) m<br>` +
+          `U = [${fmtNum(d.ux*1000,2)}, ${fmtNum(d.uy*1000,2)}, ${fmtNum(d.uz*1000,2)}] mm (|U|=${fmtNum(d.uMag*1000,2)})` + extra;
+        hoverHud.classList.add("visible"); return;
+      }
+    } else if (ud.kind === "instElements" && hit.instanceId !== undefined) {
+      const eid = instElemIds[hit.instanceId];
+      const er = state.solution.elementResults.find(x => String(x.id) === String(eid));
+      if (er) {
+        const f = er.forces;
+        hoverHud.innerHTML = `<b style="color:var(--accent)">Elem ${er.id}</b> (${er.i}→${er.j}, L=${fmtNum(er.L,2)} m)<br>` +
+          `N=[${fmtNum(f.N[0],2)}, ${fmtNum(f.N[1],2)}] kN · Vz=[${fmtNum(f.Vz[0],2)}, ${fmtNum(f.Vz[1],2)}] kN · T=${fmtNum(f.T[0],2)} kNm<br>` +
+          `My=[${fmtNum(f.My[0],2)}, mid ${fmtNum(f.My[2],2)}, ${fmtNum(f.My[1],2)}] · Mz=[${fmtNum(f.Mz[0],2)}, ${fmtNum(f.Mz[1],2)}] kNm`;
+        hoverHud.classList.add("visible"); return;
+      }
+    }
+  }
+  if (hoveredKey !== null) { hoveredKey = null; hoverHud.classList.remove("visible"); }
+});
+canvas.addEventListener("pointerleave", () => { hoveredKey = null; hoverHud.classList.remove("visible"); });
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (state.viewMode === "buckling" && state.animateMode && state.buckling) {
+    state.animPhase += 0.055;
+    rebuildResultsScene(Math.sin(state.animPhase));
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---------------------------------------------------------------------------
+// 5. FORMATTING HELPERS
+// ---------------------------------------------------------------------------
+function fmtNum(v, d = 3) { if (!Number.isFinite(v)) return "—"; if (Math.abs(v) < Math.pow(10, -(d + 2))) return (0).toFixed(d); return v.toFixed(d); }
+function fmtShort(v) { const a = Math.abs(v); if (a === 0) return "0"; if (a >= 1000 || a < 0.01) return v.toExponential(1); if (a >= 100) return v.toFixed(0); if (a >= 10) return v.toFixed(1); return v.toFixed(2); }
+function fmtSci(v) { if (!Number.isFinite(v)) return "—"; if (Math.abs(v) < 1e-12) return "0.00e+0"; return v.toExponential(2); }
+function clsVal(v, eps = 1e-5) { if (Math.abs(v) <= eps) return "val-zero"; return v > 0 ? "val-pos" : "val-neg"; }
+
+// ---------------------------------------------------------------------------
+// 6. SOLVE, BUCKLING & VIEW MODE PIPELINE
+// ---------------------------------------------------------------------------
+const errBanner = document.getElementById("solver-error");
+const statusToast = document.getElementById("status-toast");
+const comboSelect = document.getElementById("combo-select");
+
+function ensureModelShape() {
+  if (!Array.isArray(state.model.springs)) state.model.springs = [];
+  if (!Array.isArray(state.model.loadCases) || state.model.loadCases.length === 0) {
+    state.model.loadCases = [{
+      id: "LC1", name: "Primary Loads",
+      nodal: Array.isArray(state.model.loads) ? state.model.loads : [],
+      member: Array.isArray(state.model.memberLoads) ? state.model.memberLoads : []
+    }];
+    delete state.model.loads; delete state.model.memberLoads;
+  }
+  if (!Array.isArray(state.model.combinations)) state.model.combinations = [];
+  if (!state.model.loadCases.some(c => c.id === state.editLoadCaseId)) state.editLoadCaseId = state.model.loadCases[0].id;
+}
+
+function populateComboSelector() {
+  comboSelect.innerHTML = "";
+  const all = state.allSolutions;
+  if (!all) return;
+  for (const item of all.order) {
+    const opt = document.createElement("option");
+    opt.value = item.key;
+    opt.textContent = item.kind === "combo" ? `★ ${item.label}` : `LC · ${item.label}`;
+    comboSelect.appendChild(opt);
+  }
+  if (!all.results[state.activeResultKey]) state.activeResultKey = all.order[0]?.key || null;
+  comboSelect.value = state.activeResultKey || "";
+}
+
+function solveAndUpdate({ refitCamera = false, runBucklingNow = false } = {}) {
+  ensureModelShape();
+  errBanner.classList.remove("visible"); errBanner.textContent = "";
+  state.buckling = null;
+
+  try {
+    state.allSolutions = Frame3DKernel.solveAll(state.model);
+    populateComboSelector();
+    state.solution = state.allSolutions.results[state.activeResultKey] || null;
+    const a = state.allSolutions;
+    statusToast.textContent = `Solved ${a.nDOF} DOFs (bw=${a.maxBandwidth}) × ${a.order.length} cases in ${a.totalMs.toFixed(1)} ms`;
+    document.getElementById("solver-stats").textContent =
+      `${state.model.nodes.length} nodes · ${state.model.elements.length} elems · ${state.model.springs.length} springs · ${a.nFreeDOF} free DOFs`;
+  } catch (err) {
+    state.allSolutions = null; state.solution = null;
+    errBanner.textContent = `Solver Error: ${err.message}`;
+    errBanner.classList.add("visible");
+    statusToast.textContent = "Solve failed";
+    document.getElementById("solver-stats").textContent = "Unsolved";
+  }
+
+  rebuildGridAndAxes();
+  if (runBucklingNow && state.allSolutions && state.solution) {
+    runBucklingAnalysis(true);
+  } else {
+    if (state.viewMode === "buckling") setViewMode("static", false);
+    rebuildStructureScene();
+    rebuildResultsScene();
+    renderResultsTables();
+  }
+  syncJsonFromState();
+  if (refitCamera) setCameraView("iso");
+}
+
+function runBucklingAnalysis(switchToBucklingView = true) {
+  if (!state.allSolutions || !state.solution) return;
+  errBanner.classList.remove("visible");
+  statusToast.textContent = "Running 3D Lanczos buckling eigenanalysis…";
+  try {
+    state.buckling = Frame3DKernel.solveBuckling(state.allSolutions.sys, state.solution, 4);
+    state.activeModeIdx = 0;
+    populateBucklingModeSelect();
+    statusToast.textContent = `Buckling solved (${state.buckling.modes.length} modes, α₁=${state.buckling.modes[0].alpha.toFixed(3)}) in ${state.buckling.solveMs.toFixed(0)} ms`;
+    if (switchToBucklingView) {
+      setViewMode("buckling", false);
+      setResultsTab("buckling");
+    }
+    rebuildStructureScene();
+    rebuildResultsScene();
+    renderResultsTables();
+  } catch (err) {
+    state.buckling = null;
+    errBanner.textContent = `Buckling Error: ${err.message}`;
+    errBanner.classList.add("visible");
+    statusToast.textContent = "Buckling failed";
+  }
+}
+
+function populateBucklingModeSelect() {
+  const sel = document.getElementById("buckling-mode-select");
+  sel.innerHTML = "";
+  if (!state.buckling) return;
+  state.buckling.modes.forEach((m, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = `Mode ${m.index}: α = ${m.alpha.toFixed(3)} (leff=${m.leffZ.toFixed(2)} m)`;
+    sel.appendChild(opt);
+  });
+  sel.value = String(state.activeModeIdx);
+}
+
+function setViewMode(mode, triggerBucklingIfMissing = true) {
+  state.viewMode = mode;
+  document.querySelectorAll("#view-mode-pills .pill-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.vmode === mode && mode === "static");
+    b.classList.toggle("active-buckle", b.dataset.vmode === mode && mode === "buckling");
+  });
+  document.getElementById("btn-buckle").classList.toggle("active", mode === "buckling");
+  document.getElementById("static-viz-controls").classList.toggle("hidden", mode !== "static");
+  document.getElementById("buckling-viz-controls").classList.toggle("hidden", mode !== "buckling");
+
+  if (mode === "buckling" && !state.buckling && triggerBucklingIfMissing) {
+    runBucklingAnalysis(true);
+    return;
+  }
+  rebuildStructureScene();
+  rebuildResultsScene();
+}
+
+function switchActiveResult(key) {
+  if (!state.allSolutions || !state.allSolutions.results[key]) return;
+  state.activeResultKey = key;
+  state.solution = state.allSolutions.results[key];
+  state.buckling = null; // Needs re-run for new axial force state N
+  comboSelect.value = key;
+  if (state.viewMode === "buckling") {
+    runBucklingAnalysis(true);
+  } else {
+    rebuildStructureScene();
+    rebuildResultsScene();
+    renderResultsTables();
+    renderCombosTab();
+  }
+}
+
+function setResultsTab(t) {
+  state.activeResultsTab = t;
+  document.querySelectorAll("#results-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.rtab === t));
+  document.querySelectorAll(".results-tab-pane").forEach(p => p.classList.toggle("hidden", p.id !== `rp-${t}`));
+}
+
+// ---------------------------------------------------------------------------
+// 7. RESULTS TABLES & EQUILIBRIUM FOOTER
+// ---------------------------------------------------------------------------
+function renderResultsTables() {
+  const sol = state.solution;
+  const tbDisp = document.getElementById("tbody-res-disp");
+  const tbReact = document.getElementById("tbody-res-react");
+  const tbForces = document.getElementById("tbody-res-forces");
+  const tbBuckle = document.getElementById("tbody-res-buckling");
+  const extGrid = document.getElementById("extremes-grid");
+  const eqFooter = document.getElementById("eq-footer");
+
+  if (!sol) {
+    tbDisp.innerHTML = tbReact.innerHTML = tbForces.innerHTML = tbBuckle.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--text-dim);padding:14px;">No solution available.</td></tr>`;
+    extGrid.innerHTML = "";
+    eqFooter.innerHTML = `<span class="eq-badge fail">NOT SOLVED</span>`;
+    return;
+  }
+
+  const MAX_RES_ROWS = 200;
+
+  // 1) Extremes Cards
+  const env = state.allSolutions?.envelope;
+  const showEnv = env && state.model.combinations.length > 1;
+  extGrid.innerHTML = ["N", "Vy", "Vz", "T", "My", "Mz"].map(k => {
+    const ex = sol.extremes[k], exEnv = showEnv ? env.extremes[k] : null;
+    return `
+      <div class="extreme-card ${state.activeDiagram === k ? "active" : ""}" data-diag="${k}">
+        <div class="extreme-card-head"><span class="extreme-sym">${k}</span><span class="extreme-unit">${ex.unit}</span></div>
+        <div class="extreme-line"><span style="color:var(--text-muted)">Max</span><span class="val-pos">${fmtNum(ex.max, 2)} <small style="color:var(--text-dim)">${ex.maxLoc}</small></span></div>
+        <div class="extreme-line"><span style="color:var(--text-muted)">Min</span><span class="val-neg">${fmtNum(ex.min, 2)} <small style="color:var(--text-dim)">${ex.minLoc}</small></span></div>
+        ${exEnv ? `<div class="extreme-line" style="margin-top:3px;padding-top:3px;border-top:1px dashed var(--border);font-size:9.5px;color:var(--text-dim);"><span>Env</span><span>${fmtNum(exEnv.min,1)}..${fmtNum(exEnv.max,1)}</span></div>` : ""}
+      </div>
+    `;
+  }).join("");
+  extGrid.querySelectorAll(".extreme-card").forEach(c => c.addEventListener("click", () => { setViewMode("static", false); setActiveDiagram(c.dataset.diag); }));
+
+  // 2) Element Forces Table
+  let elemList = sol.elementResults, truncNote = "";
+  if (elemList.length > MAX_RES_ROWS) {
+    const dk = state.activeDiagram !== "none" ? state.activeDiagram : "N";
+    elemList = [...elemList].sort((a, b) => Math.max(...b.samples.map(s => Math.abs(s[dk]))) - Math.max(...a.samples.map(s => Math.abs(s[dk])))).slice(0, MAX_RES_ROWS);
+    truncNote = `<tr><td colspan="11" style="text-align:center;color:#fbbf24;padding:5px;">Top ${MAX_RES_ROWS} of ${sol.elementResults.length} elements sorted by |${dk}| — hover any element in 3D for exact values.</td></tr>`;
+  }
+  tbForces.innerHTML = truncNote + elemList.map(er => {
+    const f = er.forces;
+    const vyMax = er.samples.reduce((m, s) => Math.abs(s.Vy) > Math.abs(m) ? s.Vy : m, 0);
+    const vzMax = er.samples.reduce((m, s) => Math.abs(s.Vz) > Math.abs(m) ? s.Vz : m, 0);
+    return `
+      <tr>
+        <td><b>${er.id}</b></td>
+        <td style="font-family:var(--font-mono);color:var(--text-muted)">${er.i}→${er.j}</td>
+        <td class="num">${fmtNum(er.L, 2)}</td>
+        <td class="num ${clsVal(f.N[0], 1e-3)}">${fmtNum(f.N[0], 2)} / ${fmtNum(f.N[1], 2)}</td>
+        <td class="num ${clsVal(vyMax, 1e-3)}">${fmtNum(vyMax, 2)}</td>
+        <td class="num ${clsVal(vzMax, 1e-3)}">${fmtNum(vzMax, 2)}</td>
+        <td class="num ${clsVal(f.T[0], 1e-3)}">${fmtNum(f.T[0], 2)}</td>
+        <td class="num ${clsVal(f.My[0], 1e-3)}">${fmtNum(f.My[0], 2)}</td>
+        <td class="num ${clsVal(f.My[2], 1e-3)}">${fmtNum(f.My[2], 2)}</td>
+        <td class="num ${clsVal(f.My[1], 1e-3)}">${fmtNum(f.My[1], 2)}</td>
+        <td class="num ${clsVal(f.Mz[0], 1e-3)}">${fmtNum(f.Mz[0], 2)} / ${fmtNum(f.Mz[1], 2)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  // 3) Buckling Modes Table
+  const bSum = document.getElementById("buckling-summary");
+  if (state.buckling && state.buckling.modes.length > 0) {
+    const b = state.buckling, m0 = b.modes[0];
+    bSum.innerHTML = `Solved <b>${b.modes.length}</b> buckling eigenmodes for <b>${b.caseLabel}</b> in <b>${b.solveMs.toFixed(0)} ms</b> (${b.shiftsUsed} adaptive shift${b.shiftsUsed === 1 ? "" : "s"}). ` +
+      `Critical factor <b style="color:#fbbf24">α₁ = ${fmtNum(m0.alpha, 3)}</b> · N<sub>cr</sub> = <b>${fmtNum(m0.Ncr, 1)} kN</b> · Effective buckling length l<sub>eff,z</sub> = <b style="color:#38bdf8">${fmtNum(m0.leffZ, 2)} m</b>.`;
+    tbBuckle.innerHTML = b.modes.map((m, idx) => `
+      <tr class="${idx === state.activeModeIdx && state.viewMode === "buckling" ? "row-active" : ""}">
+        <td><b>Mode ${m.index}</b></td>
+        <td class="num val-warn">${fmtNum(m.alpha, 4)}</td>
+        <td class="num">${fmtNum(m.Ncr, 2)}</td>
+        <td class="num val-pos">${fmtNum(m.leffZ, 3)}</td>
+        <td style="font-family:var(--font-mono);color:var(--text-muted)">${m.govElemId} (N=${fmtNum(-m.maxCompN, 2)})</td>
+        <td style="font-family:var(--font-mono)">${m.peakNodeId}</td>
+        <td class="num" style="color:var(--text-muted)">${fmtSci(m.relRes)}</td>
+        <td><button class="small ${idx === state.activeModeIdx && state.viewMode === "buckling" ? "primary" : ""}" data-plot-mode="${idx}">Plot 3D</button></td>
+      </tr>
+    `).join("");
+    tbBuckle.querySelectorAll("[data-plot-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeModeIdx = Number(btn.dataset.plotMode);
+        document.getElementById("buckling-mode-select").value = String(state.activeModeIdx);
+        setViewMode("buckling", false);
+        renderResultsTables();
+      });
+    });
+  } else {
+    bSum.innerHTML = `Click <b>Buckling</b> in the top bar (or switch View to <b>Buckling</b>) to solve <code>(K + α·K<sub>G</sub>(N))·φ = 0</code> for the active load case.`;
+    tbBuckle.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:14px;">Buckling analysis not yet run for this load case.</td></tr>`;
+  }
+
+  // 4) Displacements Table
+  let dispList = sol.nodalDisplacements, dispNote = "";
+  if (dispList.length > MAX_RES_ROWS) {
+    dispList = [...dispList].sort((a, b) => b.uMag - a.uMag).slice(0, MAX_RES_ROWS);
+    dispNote = `<tr><td colspan="8" style="text-align:center;color:#fbbf24;padding:5px;">Top ${MAX_RES_ROWS} of ${sol.nodalDisplacements.length} nodes sorted by |U|.</td></tr>`;
+  }
+  tbDisp.innerHTML = dispNote + dispList.map(d => `
+    <tr>
+      <td><b>${d.nodeId}</b></td>
+      <td class="num ${clsVal(d.ux*1000,1e-4)}">${fmtNum(d.ux*1000, 3)}</td>
+      <td class="num ${clsVal(d.uy*1000,1e-4)}">${fmtNum(d.uy*1000, 3)}</td>
+      <td class="num ${clsVal(d.uz*1000,1e-4)}">${fmtNum(d.uz*1000, 3)}</td>
+      <td class="num"><b>${fmtNum(d.uMag*1000, 3)}</b></td>
+      <td class="num ${clsVal(d.rx*1000,1e-4)}">${fmtNum(d.rx*1000, 3)}</td>
+      <td class="num ${clsVal(d.ry*1000,1e-4)}">${fmtNum(d.ry*1000, 3)}</td>
+      <td class="num ${clsVal(d.rz*1000,1e-4)}">${fmtNum(d.rz*1000, 3)}</td>
+    </tr>
+  `).join("");
+
+  // 5) Reactions & Grounded Spring Reactions
+  const dofNames = ["Ux", "Uy", "Uz", "Rx", "Ry", "Rz"];
+  tbReact.innerHTML = sol.reactions.slice(0, MAX_RES_ROWS).map(r => {
+    const fixedStr = r.flags.map((f, i) => f ? dofNames[i] : null).filter(Boolean).join(",");
+    const label = [fixedStr, r.hasGroundSpring ? "Spring" : null].filter(Boolean).join(" + ");
+    return `
+      <tr>
+        <td><b>${r.nodeId}</b></td>
+        <td style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);">${label}</td>
+        <td class="num ${clsVal(r.rx,1e-3)}">${fmtNum(r.rx, 2)}</td>
+        <td class="num ${clsVal(r.ry,1e-3)}">${fmtNum(r.ry, 2)}</td>
+        <td class="num ${clsVal(r.rz,1e-3)}">${fmtNum(r.rz, 2)}</td>
+        <td class="num ${clsVal(r.mx,1e-3)}">${fmtNum(r.mx, 2)}</td>
+        <td class="num ${clsVal(r.my,1e-3)}">${fmtNum(r.my, 2)}</td>
+        <td class="num ${clsVal(r.mz,1e-3)}">${fmtNum(r.mz, 2)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  // 6) Equilibrium Footer
+  const eq = sol.equilibrium, labels = ["ΣFx", "ΣFy", "ΣFz", "ΣMx", "ΣMy", "ΣMz"];
+  const itemsHtml = labels.map((lb, i) =>
+    `<span class="eq-item"><strong>${lb}</strong>: F=${fmtNum(eq.applied[i],2)}, R=${fmtNum(eq.reactions[i],2)} <span style="color:var(--text-dim)">(Δ=${fmtSci(eq.residual[i])})</span></span>`
+  ).join("");
+  eqFooter.innerHTML = `
+    <span class="eq-badge ${eq.ok ? "ok" : "fail"}">${eq.ok ? "✓ EQUILIBRIUM OK" : "✕ IMBALANCE"} · max|Δ|=${fmtSci(eq.maxError)}</span>
+    <div class="eq-items">${itemsHtml}</div>
+  `;
+}
+
+// ---------------------------------------------------------------------------
+// 8. SIDEBAR EDITORS
+// ---------------------------------------------------------------------------
+const MAX_EDIT_ROWS = 120;
+
+function renderEditorTables() {
+  ensureModelShape();
+  renderNodesTable();
+  renderElementsTable();
+  renderSupportsTable();
+  renderSpringsTable();
+  renderLoadsTab();
+  renderCombosTab();
+}
+
+function renderNodesTable() {
+  const total = state.model.nodes.length, shown = Math.min(total, MAX_EDIT_ROWS);
+  document.getElementById("title-nodes").textContent = `Nodes (${total})`;
+  const tbody = document.getElementById("tbody-nodes");
+  tbody.innerHTML = state.model.nodes.slice(0, shown).map((n, idx) => `
+    <tr>
+      <td><input type="text" data-idx="${idx}" data-field="id" value="${n.id}" style="min-width:44px;font-weight:700;" /></td>
+      <td><input type="number" step="0.5" data-idx="${idx}" data-field="x" value="${n.x}" /></td>
+      <td><input type="number" step="0.5" data-idx="${idx}" data-field="y" value="${n.y}" /></td>
+      <td><input type="number" step="0.5" data-idx="${idx}" data-field="z" value="${n.z}" /></td>
+      <td><button class="del-btn" data-del-node="${idx}">×</button></td>
+    </tr>
+  `).join("");
+  const tr = document.getElementById("trunc-nodes");
+  tr.classList.toggle("hidden", total <= shown);
+  if (total > shown) tr.textContent = `Showing ${shown} of ${total} nodes. Edit all in JSON tab.`;
+  tbody.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    const idx = Number(inp.dataset.idx), f = inp.dataset.field;
+    if (f === "id") {
+      const oldId = state.model.nodes[idx].id, newId = inp.value.trim() || oldId;
+      state.model.nodes[idx].id = newId;
+      state.model.elements.forEach(e => { if (e.i === oldId) e.i = newId; if (e.j === oldId) e.j = newId; });
+      state.model.supports.forEach(s => { if (s.node === oldId) s.node = newId; });
+      state.model.springs.forEach(s => { if (s.node === oldId) s.node = newId; if (s.i === oldId) s.i = newId; if (s.j === oldId) s.j = newId; });
+      state.model.loadCases.forEach(lc => lc.nodal.forEach(l => { if (l.node === oldId) l.node = newId; }));
+      renderEditorTables();
+    } else state.model.nodes[idx][f] = Number(inp.value) || 0;
+    solveAndUpdate();
+  }));
+  tbody.querySelectorAll("[data-del-node]").forEach(btn => btn.addEventListener("click", () => {
+    const idx = Number(btn.dataset.delNode), nid = state.model.nodes[idx].id;
+    state.model.nodes.splice(idx, 1);
+    state.model.elements = state.model.elements.filter(e => e.i !== nid && e.j !== nid);
+    state.model.supports = state.model.supports.filter(s => s.node !== nid);
+    state.model.springs = state.model.springs.filter(s => s.node !== nid && s.i !== nid && s.j !== nid);
+    state.model.loadCases.forEach(lc => { lc.nodal = lc.nodal.filter(l => l.node !== nid); });
+    renderEditorTables(); solveAndUpdate();
+  }));
+}
+
+function renderElementsTable() {
+  const total = state.model.elements.length, shown = Math.min(total, MAX_EDIT_ROWS);
+  document.getElementById("title-elements").textContent = `Elements (${total})`;
+  const tbody = document.getElementById("tbody-elements");
+  tbody.innerHTML = state.model.elements.slice(0, shown).map((el, idx) => `
+    <tr>
+      <td><input type="text" data-idx="${idx}" data-field="id" value="${el.id}" style="min-width:44px;font-weight:700;" /></td>
+      <td><input type="text" data-idx="${idx}" data-field="i" value="${el.i}" style="min-width:44px;" /></td>
+      <td><input type="text" data-idx="${idx}" data-field="j" value="${el.j}" style="min-width:44px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="E" value="${el.E}" style="min-width:62px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="G" value="${el.G}" style="min-width:58px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="A" value="${el.A}" style="min-width:54px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="Iy" value="${el.Iy}" style="min-width:58px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="Iz" value="${el.Iz}" style="min-width:58px;" /></td>
+      <td><input type="number" step="any" data-idx="${idx}" data-field="J" value="${el.J}" style="min-width:58px;" /></td>
+      <td><input type="number" step="5" data-idx="${idx}" data-field="beta" value="${el.beta || 0}" style="min-width:38px;" /></td>
+      <td><button class="del-btn" data-del-elem="${idx}">×</button></td>
+    </tr>
+  `).join("");
+  const tr = document.getElementById("trunc-elements");
+  tr.classList.toggle("hidden", total <= shown);
+  if (total > shown) tr.textContent = `Showing ${shown} of ${total} elements. Edit all in JSON tab.`;
+  tbody.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    const idx = Number(inp.dataset.idx), f = inp.dataset.field;
+    state.model.elements[idx][f] = (f === "id" || f === "i" || f === "j") ? inp.value.trim() : Number(inp.value);
+    solveAndUpdate();
+  }));
+  tbody.querySelectorAll("[data-del-elem]").forEach(btn => btn.addEventListener("click", () => {
+    state.model.elements.splice(Number(btn.dataset.delElem), 1); renderElementsTable(); solveAndUpdate();
+  }));
+}
+
+function renderSupportsTable() {
+  const total = state.model.supports.length, shown = Math.min(total, MAX_EDIT_ROWS);
+  document.getElementById("title-supports").textContent = `Supports (${total})`;
+  const tbody = document.getElementById("tbody-supports");
+  tbody.innerHTML = state.model.supports.slice(0, shown).map((s, idx) => `
+    <tr>
+      <td><input type="text" data-idx="${idx}" data-field="node" value="${s.node}" style="min-width:48px;font-weight:700;" /></td>
+      ${["ux", "uy", "uz", "rx", "ry", "rz"].map(k => `<td class="chk-cell"><input type="checkbox" data-idx="${idx}" data-field="${k}" ${s[k] ? "checked" : ""} /></td>`).join("")}
+      <td><button class="small" data-sup-preset="fixed" data-idx="${idx}">Fix</button> <button class="small" data-sup-preset="pin" data-idx="${idx}">Pin</button></td>
+      <td><button class="del-btn" data-del-sup="${idx}">×</button></td>
+    </tr>
+  `).join("");
+  const tr = document.getElementById("trunc-supports");
+  tr.classList.toggle("hidden", total <= shown);
+  if (total > shown) tr.textContent = `Showing ${shown} of ${total} supports.`;
+  tbody.querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    const idx = Number(el.dataset.idx), f = el.dataset.field;
+    state.model.supports[idx][f] = el.type === "checkbox" ? el.checked : el.value.trim();
+    solveAndUpdate();
+  }));
+  tbody.querySelectorAll("[data-sup-preset]").forEach(btn => btn.addEventListener("click", () => {
+    const s = state.model.supports[Number(btn.dataset.idx)];
+    if (btn.dataset.supPreset === "fixed") s.ux = s.uy = s.uz = s.rx = s.ry = s.rz = true;
+    else { s.ux = s.uy = s.uz = true; s.rx = s.ry = s.rz = false; }
+    renderSupportsTable(); solveAndUpdate();
+  }));
+  tbody.querySelectorAll("[data-del-sup]").forEach(btn => btn.addEventListener("click", () => {
+    state.model.supports.splice(Number(btn.dataset.delSup), 1); renderSupportsTable(); solveAndUpdate();
+  }));
+}
+
+function renderSpringsTable() {
+  const list = state.model.springs || [];
+  const total = list.length, shown = Math.min(total, MAX_EDIT_ROWS);
+  document.getElementById("title-springs").textContent = `Semi-Rigid Springs (${total})`;
+  const tbody = document.getElementById("tbody-springs");
+  tbody.innerHTML = list.slice(0, shown).map((sp, idx) => {
+    const isG = sp.node !== undefined && sp.node !== null && sp.node !== "";
+    return `
+      <tr>
+        <td style="font-family:var(--font-mono);color:var(--text-muted)">${sp.id || `S${idx + 1}`}</td>
+        <td style="font-size:10.5px;color:${isG ? "#2dd4bf" : "#a78bfa"}">${isG ? "Ground" : "Link"}</td>
+        <td style="font-family:var(--font-mono);font-size:10.5px;">${isG ? sp.node : `${sp.i}↔${sp.j}`}</td>
+        <td><input type="number" step="any" data-sidx="${idx}" data-sf="kx" value="${sp.kx || 0}" style="min-width:52px;" /></td>
+        <td><input type="number" step="any" data-sidx="${idx}" data-sf="ky" value="${sp.ky || 0}" style="min-width:52px;" /></td>
+        <td><input type="number" step="any" data-sidx="${idx}" data-sf="kz" value="${sp.kz || 0}" style="min-width:52px;" /></td>
+        <td><input type="number" step="any" data-sidx="${idx}" data-sf="kry" value="${sp.kry || 0}" style="min-width:44px;" /></td>
+        <td><button class="del-btn" data-del-sp="${idx}">×</button></td>
+      </tr>
+    `;
+  }).join("");
+  const tr = document.getElementById("trunc-springs");
+  tr.classList.toggle("hidden", total <= shown);
+  if (total > shown) tr.textContent = `Showing ${shown} of ${total} springs. Edit all in JSON tab.`;
+  tbody.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    state.model.springs[Number(inp.dataset.sidx)][inp.dataset.sf] = Math.max(0, Number(inp.value) || 0);
+    solveAndUpdate();
+  }));
+  tbody.querySelectorAll("[data-del-sp]").forEach(btn => btn.addEventListener("click", () => {
+    state.model.springs.splice(Number(btn.dataset.delSp), 1); renderSpringsTable(); solveAndUpdate();
+  }));
+}
+
+function renderLoadsTab() {
+  ensureModelShape();
+  const sel = document.getElementById("edit-lc-select");
+  sel.innerHTML = state.model.loadCases.map(lc => `<option value="${lc.id}" ${lc.id === state.editLoadCaseId ? "selected" : ""}>${lc.id}: ${lc.name}</option>`).join("");
+  const lc = state.model.loadCases.find(c => c.id === state.editLoadCaseId) || state.model.loadCases[0];
+  document.getElementById("title-nodal-loads").textContent = `Nodal Loads (${lc.nodal.length})`;
+  document.getElementById("title-member-loads").textContent = `Distributed Loads (${lc.member.length})`;
+
+  const tbN = document.getElementById("tbody-loads"), shownN = Math.min(lc.nodal.length, 80);
+  tbN.innerHTML = lc.nodal.slice(0, shownN).map((ld, idx) => `
+    <tr>
+      <td><input type="text" data-idx="${idx}" data-field="node" value="${ld.node}" style="min-width:46px;font-weight:700;" /></td>
+      ${["fx", "fy", "fz", "mx", "my", "mz"].map(k => `<td><input type="number" step="1" data-idx="${idx}" data-field="${k}" value="${ld[k] || 0}" style="min-width:42px;" /></td>`).join("")}
+      <td><button class="del-btn" data-del-nload="${idx}">×</button></td>
+    </tr>
+  `).join("");
+  tbN.querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    const idx = Number(el.dataset.idx), f = el.dataset.field;
+    lc.nodal[idx][f] = f === "node" ? el.value.trim() : (Number(el.value) || 0);
+    solveAndUpdate();
+  }));
+  tbN.querySelectorAll("[data-del-nload]").forEach(btn => btn.addEventListener("click", () => {
+    lc.nodal.splice(Number(btn.dataset.delNload), 1); renderLoadsTab(); solveAndUpdate();
+  }));
+
+  const tbM = document.getElementById("tbody-mloads"), shownM = Math.min(lc.member.length, 80);
+  tbM.innerHTML = lc.member.slice(0, shownM).map((ml, idx) => `
+    <tr>
+      <td><input type="text" data-idx="${idx}" data-field="elem" value="${ml.elem}" style="min-width:54px;font-weight:700;" /></td>
+      ${["qx", "qy", "qz"].map(k => `<td><input type="number" step="0.1" data-idx="${idx}" data-field="${k}" value="${ml[k] || 0}" style="min-width:52px;" /></td>`).join("")}
+      <td><button class="del-btn" data-del-mload="${idx}">×</button></td>
+    </tr>
+  `).join("");
+  tbM.querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    const idx = Number(el.dataset.idx), f = el.dataset.field;
+    lc.member[idx][f] = f === "elem" ? el.value.trim() : (Number(el.value) || 0);
+    solveAndUpdate();
+  }));
+  tbM.querySelectorAll("[data-del-mload]").forEach(btn => btn.addEventListener("click", () => {
+    lc.member.splice(Number(btn.dataset.delMload), 1); renderLoadsTab(); solveAndUpdate();
+  }));
+  const trL = document.getElementById("trunc-loads");
+  trL.classList.toggle("hidden", !(lc.nodal.length > shownN || lc.member.length > shownM));
+  if (lc.nodal.length > shownN || lc.member.length > shownM) trL.textContent = `Showing ${shownN} nodal / ${shownM} member loads for ${lc.id}.`;
+}
+
+function renderCombosTab() {
+  ensureModelShape();
+  const list = document.getElementById("combos-list");
+  if (state.model.combinations.length === 0) {
+    list.innerHTML = `<div class="helper-note">No combinations defined. Click <b>+ Add Combo</b> to linearly combine load cases.</div>`;
+    return;
+  }
+  list.innerHTML = state.model.combinations.map((cb, idx) => {
+    const key = `combo:${cb.id}`, isAct = state.activeResultKey === key;
+    const factorsHtml = state.model.loadCases.map(lc => `<label class="factor-chip">${lc.id}×<input type="number" step="0.05" data-cidx="${idx}" data-lcid="${lc.id}" value="${cb.factors?.[lc.id] ?? 0}" /></label>`).join("");
+    return `
+      <div class="combo-card ${isAct ? "active" : ""}">
+        <div class="combo-head">
+          <input type="text" data-cidx="${idx}" data-cname="1" value="${cb.name || cb.id}" style="flex:1;font-weight:600;" />
+          <button class="small ${isAct ? "primary" : ""}" data-cview="${key}">${isAct ? "Active" : "View"}</button>
+          <button class="del-btn" data-cdel="${idx}">×</button>
+        </div>
+        <div class="combo-factors">${factorsHtml}</div>
+      </div>
+    `;
+  }).join("");
+  list.querySelectorAll("input[data-lcid]").forEach(inp => inp.addEventListener("change", () => {
+    const cb = state.model.combinations[Number(inp.dataset.cidx)];
+    cb.factors = cb.factors || {}; cb.factors[inp.dataset.lcid] = Number(inp.value) || 0;
+    solveAndUpdate();
+  }));
+  list.querySelectorAll("input[data-cname]").forEach(inp => inp.addEventListener("change", () => {
+    state.model.combinations[Number(inp.dataset.cidx)].name = inp.value; solveAndUpdate();
+  }));
+  list.querySelectorAll("[data-cview]").forEach(btn => btn.addEventListener("click", () => switchActiveResult(btn.dataset.cview)));
+  list.querySelectorAll("[data-cdel]").forEach(btn => btn.addEventListener("click", () => {
+    state.model.combinations.splice(Number(btn.dataset.cdel), 1); renderCombosTab(); solveAndUpdate();
+  }));
+}
+
+const jsonEditor = document.getElementById("json-editor");
+function syncJsonFromState() {
+  if (state.activeEditorTab === "json" && document.activeElement !== jsonEditor) {
+    jsonEditor.value = JSON.stringify(state.model, null, 2);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 9. UI EVENT WIRING
+// ---------------------------------------------------------------------------
+const presetSelect = document.getElementById("preset-select");
+Object.entries(PRESETS).forEach(([key, p]) => {
+  const opt = document.createElement("option");
+  opt.value = key; opt.textContent = p.name;
+  presetSelect.appendChild(opt);
+});
+
+presetSelect.addEventListener("change", () => {
+  const p = PRESETS[presetSelect.value]; if (!p) return;
+  state.model = cloneModelFromPreset(p);
+  state.activeResultKey = null;
+  const isLarge = state.model.elements.length > 60;
+  state.showLabels = !isLarge;
+  document.getElementById("chk-labels").checked = state.showLabels;
+  renderEditorTables();
+  solveAndUpdate({ refitCamera: true, runBucklingNow: state.viewMode === "buckling" });
+});
+
+comboSelect.addEventListener("change", () => switchActiveResult(comboSelect.value));
+document.getElementById("edit-lc-select").addEventListener("change", (e) => { state.editLoadCaseId = e.target.value; renderLoadsTab(); });
+
+document.getElementById("btn-solve").addEventListener("click", () => {
+  if (state.activeEditorTab === "json") document.getElementById("btn-json-apply").click();
+  else solveAndUpdate();
+});
+
+document.getElementById("btn-buckle").addEventListener("click", () => runBucklingAnalysis(true));
+
+document.getElementById("btn-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state.model, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `frame3d_${presetSelect.value || "model"}.json`; a.click(); URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("btn-save-html").addEventListener("click", () => {
+  if (state.activeEditorTab === "json") {
+    try { applyModelObject(JSON.parse(jsonEditor.value)); } catch (e) {
+      errBanner.textContent = `JSON Error before Save HTML: ${e.message}`;
+      errBanner.classList.add("visible");
+      return;
+    }
+  }
+  const presetLabel = presetSelect.options[presetSelect.selectedIndex]?.textContent || "Custom Model";
+  const payload = {
+    savedAt: new Date().toISOString(),
+    name: presetLabel.startsWith("Saved:") ? presetLabel : `Saved: ${presetLabel}`,
+    model: state.model,
+    view: {
+      activeResultKey: state.activeResultKey,
+      viewMode: state.viewMode,
+      activeModeIdx: state.activeModeIdx,
+      activeDiagram: state.activeDiagram,
+      showDeformed: state.showDeformed,
+      defScaleMult: state.defScaleMult,
+      diagScaleMult: state.diagScaleMult,
+      modeScaleMult: state.modeScaleMult,
+      showLoads: state.showLoads,
+      showSupports: state.showSupports,
+      showSprings: state.showSprings,
+      showLabels: state.showLabels,
+      showLocalAxes: state.showLocalAxes,
+      camera: {
+        pos: camera.position.toArray(),
+        target: controls.target.toArray()
+      }
+    }
+  };
+  const safeJson = JSON.stringify(payload).replace(/<\/script/gi, "<\\/script");
+  const outHtml = CLEAN_HTML_TEMPLATE.replace(
+    /(<script id="frame3d-embedded-state" type="application\/json">)[\s\S]*?(<\/script>)/,
+    (_, openTag, closeTag) => `${openTag}${safeJson}${closeTag}`
+  );
+  const blob = new Blob([outHtml], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const slug = (presetSelect.value || "model").replace(/[^a-z0-9_-]+/gi, "_");
+  a.download = `frame3d_${slug}_saved.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  statusToast.textContent = "Saved standalone HTML with filled model & view";
+});
+
+document.getElementById("btn-export-active-json").addEventListener("click", () => {
+  if (!state.solution) return;
+  const flat = {
+    nodes: state.model.nodes, elements: state.model.elements, supports: state.model.supports,
+    springs: state.model.springs, loads: state.solution.activeLoads.nodal, memberLoads: state.solution.activeLoads.member
+  };
+  const blob = new Blob([JSON.stringify(flat, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `frame3d_${state.solution.id || "case"}.json`; a.click(); URL.revokeObjectURL(a.href);
+});
+
+const fileImport = document.getElementById("file-import");
+document.getElementById("btn-import").addEventListener("click", () => fileImport.click());
+fileImport.addEventListener("change", async () => {
+  const file = fileImport.files?.[0]; if (!file) return;
+  try { applyModelObject(JSON.parse(await file.text())); }
+  catch (e) { errBanner.textContent = `Import Error: ${e.message}`; errBanner.classList.add("visible"); }
+  fileImport.value = "";
+});
+
+function applyModelObject(obj) {
+  if (!Array.isArray(obj.nodes) || !Array.isArray(obj.elements)) throw new Error("JSON must contain 'nodes' and 'elements'.");
+  state.model = {
+    nodes: obj.nodes, elements: obj.elements,
+    supports: Array.isArray(obj.supports) ? obj.supports : [],
+    springs: Array.isArray(obj.springs) ? obj.springs : [],
+    ...(Array.isArray(obj.loadCases)
+      ? { loadCases: obj.loadCases, combinations: Array.isArray(obj.combinations) ? obj.combinations : [] }
+      : { loads: Array.isArray(obj.loads) ? obj.loads : [], memberLoads: Array.isArray(obj.memberLoads) ? obj.memberLoads : [] })
+  };
+  state.activeResultKey = null;
+  renderEditorTables();
+  solveAndUpdate({ refitCamera: true });
+}
+
+// Add buttons
+document.getElementById("btn-add-node").addEventListener("click", () => {
+  let k = state.model.nodes.length + 1, id = `N${k}`;
+  while (state.model.nodes.some(x => x.id === id)) id = `N${++k}`;
+  const last = state.model.nodes[state.model.nodes.length - 1] || { x: 0, y: 0, z: 0 };
+  state.model.nodes.push({ id, x: Number(last.x) + 2, y: Number(last.y), z: Number(last.z) });
+  renderEditorTables(); solveAndUpdate();
+});
+document.getElementById("btn-add-elem").addEventListener("click", () => {
+  const nodes = state.model.nodes; if (nodes.length < 2) return;
+  let k = state.model.elements.length + 1, id = `E${k}`;
+  while (state.model.elements.some(x => x.id === id)) id = `E${++k}`;
+  const last = state.model.elements[state.model.elements.length - 1] || STEEL_BM;
+  state.model.elements.push({ id, i: nodes[nodes.length - 2].id, j: nodes[nodes.length - 1].id, E: last.E, G: last.G, A: last.A, Iy: last.Iy, Iz: last.Iz, J: last.J, beta: 0 });
+  renderElementsTable(); solveAndUpdate();
+});
+document.getElementById("btn-add-support").addEventListener("click", () => {
+  if (!state.model.nodes.length) return;
+  const used = new Set(state.model.supports.map(s => s.node));
+  const target = state.model.nodes.find(n => !used.has(n.id)) || state.model.nodes[0];
+  state.model.supports.push({ node: target.id, ux: true, uy: true, uz: true, rx: true, ry: true, rz: true });
+  renderSupportsTable(); solveAndUpdate();
+});
+document.getElementById("btn-add-gspring").addEventListener("click", () => {
+  if (!state.model.nodes.length) return;
+  state.model.springs.push({ id: `SG${state.model.springs.length + 1}`, node: state.model.nodes[state.model.nodes.length - 1].id, kx: 0, ky: 136.21, kz: 0 });
+  renderSpringsTable(); solveAndUpdate();
+});
+document.getElementById("btn-add-cspring").addEventListener("click", () => {
+  if (state.model.nodes.length < 2) return;
+  state.model.springs.push({ id: `SC${state.model.springs.length + 1}`, i: state.model.nodes[0].id, j: state.model.nodes[1].id, kx: 664.12, ky: 664.12, kz: 1e6 });
+  renderSpringsTable(); solveAndUpdate();
+});
+document.getElementById("btn-add-load").addEventListener("click", () => {
+  ensureModelShape(); if (!state.model.nodes.length) return;
+  const lc = state.model.loadCases.find(c => c.id === state.editLoadCaseId) || state.model.loadCases[0];
+  lc.nodal.push({ node: state.model.nodes[state.model.nodes.length - 1].id, fx: 0, fy: 0, fz: -10, mx: 0, my: 0, mz: 0 });
+  renderLoadsTab(); solveAndUpdate();
+});
+document.getElementById("btn-add-mload").addEventListener("click", () => {
+  ensureModelShape(); if (!state.model.elements.length) return;
+  const lc = state.model.loadCases.find(c => c.id === state.editLoadCaseId) || state.model.loadCases[0];
+  lc.member.push({ elem: state.model.elements[0].id, qx: 0, qy: 0, qz: -1.0 });
+  renderLoadsTab(); solveAndUpdate();
+});
+document.getElementById("btn-add-combo").addEventListener("click", () => {
+  ensureModelShape();
+  const k = state.model.combinations.length + 1, factors = {};
+  state.model.loadCases.forEach(lc => { factors[lc.id] = 1.0; });
+  state.model.combinations.push({ id: `C${k}`, name: `Combo ${k}`, factors });
+  renderCombosTab(); solveAndUpdate();
+});
+
+document.getElementById("btn-json-format").addEventListener("click", () => {
+  try { jsonEditor.value = JSON.stringify(JSON.parse(jsonEditor.value), null, 2); errBanner.classList.remove("visible"); }
+  catch (e) { errBanner.textContent = `Invalid JSON: ${e.message}`; errBanner.classList.add("visible"); }
+});
+document.getElementById("btn-json-apply").addEventListener("click", () => {
+  try { applyModelObject(JSON.parse(jsonEditor.value)); }
+  catch (e) { errBanner.textContent = `JSON Apply Error: ${e.message}`; errBanner.classList.add("visible"); }
+});
+
+// Tabs
+document.querySelectorAll("#editor-tabs .tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  const t = btn.dataset.tab; state.activeEditorTab = t;
+  document.querySelectorAll("#editor-tabs .tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".editor-pane").forEach(p => p.classList.toggle("hidden", p.id !== `pane-${t}`));
+  if (t === "json") jsonEditor.value = JSON.stringify(state.model, null, 2);
+}));
+document.querySelectorAll("#results-tabs .tab-btn").forEach(btn => btn.addEventListener("click", () => setResultsTab(btn.dataset.rtab)));
+
+// View Mode & Viz Controls
+document.querySelectorAll("#view-mode-pills .pill-btn").forEach(btn => btn.addEventListener("click", () => setViewMode(btn.dataset.vmode, true)));
+
+document.getElementById("buckling-mode-select").addEventListener("change", (e) => {
+  state.activeModeIdx = Number(e.target.value) || 0;
+  rebuildResultsScene();
+  renderResultsTables();
+});
+
+const sliderMode = document.getElementById("slider-mode-scale"), valMode = document.getElementById("val-mode-scale");
+sliderMode.addEventListener("input", () => {
+  state.modeScaleMult = Number(sliderMode.value);
+  valMode.textContent = `${state.modeScaleMult.toFixed(1)}×`;
+  rebuildResultsScene();
+});
+document.getElementById("chk-animate-mode").addEventListener("change", (e) => {
+  state.animateMode = e.target.checked;
+  if (!state.animateMode) rebuildResultsScene(1.0);
+});
+
+document.getElementById("chk-deformed").addEventListener("change", (e) => { state.showDeformed = e.target.checked; rebuildStructureScene(); rebuildResultsScene(); });
+const sliderDef = document.getElementById("slider-def-scale"), valDef = document.getElementById("val-def-scale");
+sliderDef.addEventListener("input", () => { state.defScaleMult = Number(sliderDef.value); valDef.textContent = `${state.defScaleMult.toFixed(1)}×`; rebuildResultsScene(); });
+
+function setActiveDiagram(diag) {
+  state.activeDiagram = diag;
+  document.querySelectorAll("#diagram-pills .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.diag === diag));
+  document.querySelectorAll("#extremes-grid .extreme-card").forEach(c => c.classList.toggle("active", c.dataset.diag === diag));
+  rebuildResultsScene(); renderResultsTables();
+}
+document.querySelectorAll("#diagram-pills .pill-btn").forEach(btn => btn.addEventListener("click", () => setActiveDiagram(btn.dataset.diag)));
+const sliderDiag = document.getElementById("slider-diag-scale"), valDiag = document.getElementById("val-diag-scale");
+sliderDiag.addEventListener("input", () => { state.diagScaleMult = Number(sliderDiag.value); valDiag.textContent = `${state.diagScaleMult.toFixed(1)}×`; rebuildResultsScene(); });
+
+["loads", "supports", "springs", "labels", "local-axes"].forEach(id => {
+  document.getElementById(`chk-${id}`).addEventListener("change", (e) => {
+    if (id === "loads") state.showLoads = e.target.checked;
+    if (id === "supports") state.showSupports = e.target.checked;
+    if (id === "springs") state.showSprings = e.target.checked;
+    if (id === "labels") state.showLabels = e.target.checked;
+    if (id === "local-axes") state.showLocalAxes = e.target.checked;
+    rebuildStructureScene(); rebuildResultsScene();
+  });
+});
+
+document.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraView(btn.dataset.view)));
+
+const resizer = document.getElementById("h-resizer"), resultsPane = document.getElementById("results-pane");
+let dragging = false;
+resizer.addEventListener("pointerdown", (e) => { dragging = true; resizer.setPointerCapture(e.pointerId); });
+resizer.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  resultsPane.style.height = `${Math.max(135, Math.min(window.innerHeight * 0.65, window.innerHeight - e.clientY))}px`;
+  resizeRenderer();
+});
+resizer.addEventListener("pointerup", () => { dragging = false; });
+
+// ---------------------------------------------------------------------------
+// 10. INITIALIZE (restore embedded saved HTML state if present!)
+// ---------------------------------------------------------------------------
+function loadEmbeddedStateIfPresent() {
+  const el = document.getElementById("frame3d-embedded-state");
+  if (!el) return false;
+  try {
+    const saved = JSON.parse(el.textContent || "null");
+    if (!saved || !saved.model || !Array.isArray(saved.model.nodes)) return false;
+
+    const savedName = saved.name || "Saved Model";
+    PRESETS.__saved = { name: savedName, ...saved.model };
+    const opt = document.createElement("option");
+    opt.value = "__saved";
+    opt.textContent = savedName;
+    presetSelect.insertBefore(opt, presetSelect.firstChild);
+    presetSelect.value = "__saved";
+
+    state.model = cloneModelFromPreset(PRESETS.__saved);
+    const v = saved.view || {};
+    if (v.activeResultKey) state.activeResultKey = v.activeResultKey;
+    if (typeof v.activeDiagram === "string") state.activeDiagram = v.activeDiagram;
+    if (typeof v.showDeformed === "boolean") state.showDeformed = v.showDeformed;
+    if (typeof v.defScaleMult === "number") state.defScaleMult = v.defScaleMult;
+    if (typeof v.diagScaleMult === "number") state.diagScaleMult = v.diagScaleMult;
+    if (typeof v.modeScaleMult === "number") state.modeScaleMult = v.modeScaleMult;
+    if (typeof v.showLoads === "boolean") state.showLoads = v.showLoads;
+    if (typeof v.showSupports === "boolean") state.showSupports = v.showSupports;
+    if (typeof v.showSprings === "boolean") state.showSprings = v.showSprings;
+    if (typeof v.showLabels === "boolean") state.showLabels = v.showLabels;
+    if (typeof v.showLocalAxes === "boolean") state.showLocalAxes = v.showLocalAxes;
+
+    // Sync UI controls to restored view state
+    document.getElementById("chk-deformed").checked = state.showDeformed;
+    sliderDef.value = String(state.defScaleMult); valDef.textContent = `${state.defScaleMult.toFixed(1)}×`;
+    sliderDiag.value = String(state.diagScaleMult); valDiag.textContent = `${state.diagScaleMult.toFixed(1)}×`;
+    sliderMode.value = String(state.modeScaleMult); valMode.textContent = `${state.modeScaleMult.toFixed(1)}×`;
+    document.getElementById("chk-loads").checked = state.showLoads;
+    document.getElementById("chk-supports").checked = state.showSupports;
+    document.getElementById("chk-springs").checked = state.showSprings;
+    document.getElementById("chk-labels").checked = state.showLabels;
+    document.getElementById("chk-local-axes").checked = state.showLocalAxes;
+    document.querySelectorAll("#diagram-pills .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.diag === state.activeDiagram));
+
+    renderEditorTables();
+    resizeRenderer();
+    const wantBuckling = v.viewMode === "buckling";
+    solveAndUpdate({ refitCamera: !v.camera, runBucklingNow: wantBuckling });
+    if (wantBuckling && typeof v.activeModeIdx === "number" && state.buckling?.modes[v.activeModeIdx]) {
+      state.activeModeIdx = v.activeModeIdx;
+      document.getElementById("buckling-mode-select").value = String(state.activeModeIdx);
+      rebuildResultsScene();
+      renderResultsTables();
+    }
+    if (v.camera?.pos?.length === 3 && v.camera?.target?.length === 3) {
+      camera.position.set(...v.camera.pos);
+      controls.target.set(...v.camera.target);
+      controls.update();
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+if (!loadEmbeddedStateIfPresent()) {
+  renderEditorTables();
+  resizeRenderer();
+  solveAndUpdate({ refitCamera: true, runBucklingNow: false });
+}
+</script>
+</body>
+</html>
