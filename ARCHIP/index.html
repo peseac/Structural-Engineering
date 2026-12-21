@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHIP – Structural Engineering – Teaching materials</title>
+<style>
+  :root { --teal:#00554c; --coral:#f78f65; --peach:#fef1eb; --ink:#1d2733; --mute:#5f6b7a; --line:#e3d6cf; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--peach); line-height:1.5; }
+  header { background:var(--teal); color:#fff; padding:36px 20px 30px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  header h1 { font-size:1.9rem; font-weight:600; }
+  header p { opacity:.9; margin-top:6px; max-width:720px; }
+  header .bar { width:64px; height:5px; background:var(--coral); margin:14px 0 0; border-radius:3px; }
+  main { padding:28px 20px 40px; }
+  h2.week { font-size:1.05rem; color:var(--teal); text-transform:uppercase; letter-spacing:.06em; margin:22px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:16px; }
+  a.card { display:block; background:#fff; border:1px solid var(--line); border-left:5px solid var(--teal); border-radius:8px; padding:16px 18px; text-decoration:none; color:inherit; transition:transform .12s, box-shadow .12s; }
+  a.card:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,85,76,.15); }
+  a.card.check { border-left-color:var(--coral); }
+  .tag { display:inline-block; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:10px; background:#e6f0ee; color:var(--teal); }
+  a.card.check .tag { background:#fde3d8; color:#a14a26; }
+  a.card h3 { font-size:1.08rem; margin:8px 0 4px; }
+  a.card p { font-size:.9rem; color:var(--mute); }
+  a.card .file { font-family:Consolas, monospace; font-size:.75rem; color:var(--mute); margin-top:8px; word-break:break-all; }
+  .note { margin-top:30px; font-size:.85rem; color:var(--mute); }
+  footer { text-align:center; font-size:.8rem; color:var(--mute); padding:0 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Structural Engineering · ARCHIP</h1>
+    <p>Lecture presentations and homework answer checks (single-file HTML, work offline after download).</p>
+    <div class="bar"></div>
+  </div>
+</header>
+<main class="wrap">
+
+  <h2 class="week">Week 01 · Introduction</h2>
+  <div class="grid">
+    <a class="card" href="Structural_Engineering/01_Introduction_2026.html" target="_blank">
+      <span class="tag">Lecture</span>
+      <h3>01 · Introduction</h3>
+      <p>Slides: arrow keys / space to move, M = slide menu, F = fullscreen, P = print.</p>
+      <div class="file">01_Introduction_2026.html</div>
+    </a>
+    <a class="card check" href="Structural_Engineering/01_HWK_Stored_material_check_2026.html" target="_blank">
+      <span class="tag">Homework check</span>
+      <h3>HWK01 · Stored material on subsoil</h3>
+      <p>Answer check with 3D view, FreeCAD macro and IFC export.</p>
+      <div class="file">01_HWK_Stored_material_check_2026.html</div>
+    </a>
+  </div>
+
+  <h2 class="week">Week 02 · Safety factors</h2>
+  <div class="grid">
+    <a class="card" href="Structural_Engineering/02_Safety_factors_2026.html" target="_blank">
+      <span class="tag">Lecture</span>
+      <h3>02 · Safety factors</h3>
+      <p>Partial factors, 3D load transfer and the FreeCAD workflow step by step.</p>
+      <div class="file">02_Safety_factors_2026.html</div>
+    </a>
+    <a class="card check" href="Structural_Engineering/02_HWK_Safety_factors_and_FreeCAD_check_2026.html" target="_blank">
+      <span class="tag">Homework check</span>
+      <h3>HWK02 · Safety factors and FreeCAD model</h3>
+      <p>Design values, block design and FreeCAD stress check.</p>
+      <div class="file">02_HWK_Safety_factors_and_FreeCAD_check_2026.html</div>
+    </a>
+  </div>
+
+  <h2 class="week">Final test</h2>
+  <div class="grid">
+    <a class="card check" href="Structural_Engineering/13_FINAL_TEST_check_2026.html" target="_blank">
+      <span class="tag">Answer check</span>
+      <h3>Final test · Timber pergola</h3>
+      <p>Answer check for the final test.</p>
+      <div class="file">13_FINAL_TEST_check_2026.html</div>
+    </a>
+  </div>
+
+  <p class="note">Assignments are listed by ID only (Student 01, Student 02, …). Formulas use <code>tex-svg.js</code> (MathJax) from the same folder, or from a CDN when opened on its own.</p>
+</main>
+<footer>&copy; 2026 Structural Engineering · ARCHIP Prague</footer>
+</body>
+</html>

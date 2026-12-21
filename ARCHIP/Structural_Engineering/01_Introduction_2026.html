@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Introduction — Structural Engineering (Part 1)</title>
+<style>
+:root{
+  --teal:#00554c; --teal2:#0b7a6d; --teal3:#5fb3a6; --tealbg:#e6f1ef;
+  --coral:#f78f65; --coral2:#e46c3f; --peach:#fef1eb; --ink:#1b2a28; --mute:#5d6f6c;
+  --line:#d5e2df; --ok:#2e9e6b; --bad:#d8453b;
+  --font:"Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Cambria Math","Cambria","STIX Two Math","Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1c1a;font-family:var(--font);color:var(--ink);overflow:hidden}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:50% 50%;background:#fff;box-shadow:0 20px 80px rgba(0,0,0,.45);overflow:hidden}
+.slide{position:absolute;inset:0;padding:64px 88px 70px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s;background:#fff;display:flex;flex-direction:column}
+.slide.active{opacity:1;visibility:visible}
+.slide header{margin-bottom:26px;position:relative}
+.kicker{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral2);font-weight:700;margin-bottom:8px}
+.slide h2{font-size:50px;line-height:1.08;margin:0;color:var(--teal);font-weight:700;letter-spacing:-.01em}
+.slide h2 small{font-size:28px;color:var(--mute);font-weight:500;margin-left:14px}
+.slide header:after{content:"";display:block;width:84px;height:5px;background:var(--coral);border-radius:3px;margin-top:16px}
+.body{flex:1;display:flex;gap:48px;min-height:0;position:relative}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.lead{font-size:27px;line-height:1.45;color:var(--ink)}
+.lead b{color:var(--teal)}
+.muted{color:var(--mute)}
+.small{font-size:19px}
+.src{position:absolute;left:88px;bottom:26px;font-size:13.5px;color:#8a9a97;max-width:1100px}
+.src a{color:#8a9a97}
+.foot{position:absolute;right:88px;bottom:24px;font-size:15px;color:#9aaba8;display:flex;gap:18px;align-items:center}
+.foot .pg{font-weight:700;color:var(--teal)}
+ul.clean{list-style:none;margin:0;padding:0}
+ul.clean li{position:relative;padding-left:30px;margin:10px 0;font-size:25px;line-height:1.38}
+ul.clean li:before{content:"";position:absolute;left:4px;top:.55em;width:11px;height:11px;border-radius:50%;background:var(--coral)}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px 26px;box-shadow:0 6px 22px rgba(0,85,76,.07)}
+.card.tint{background:var(--peach);border-color:#f9d9c9}
+.card.teal{background:var(--teal);color:#fff;border-color:var(--teal)}
+.card h3{margin:0 0 8px;font-size:24px;color:var(--teal)}
+.card.teal h3{color:#fff}
+.pill{display:inline-block;padding:4px 14px;border-radius:999px;background:var(--tealbg);color:var(--teal);font-weight:700;font-size:16px}
+.pill.coral{background:#fde3d7;color:var(--coral2)}
+/* math */
+.m{font-family:var(--serif);font-style:italic}
+.eq{font-family:var(--serif);font-size:29px;line-height:1.55;white-space:nowrap}
+.eq .u{font-style:normal}
+.eq b{font-family:var(--font);font-style:normal;color:var(--teal);font-weight:800}
+.eq i{font-style:italic}
+.eq sub,.eq sup{font-size:.62em;font-style:normal}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 6px 2px}
+.frac>span:last-child{padding:2px 6px 0}
+.eqbox{background:#f6faf9;border-left:5px solid var(--teal);border-radius:0 14px 14px 0;padding:14px 22px}
+.eqbox.coral{border-left-color:var(--coral);background:#fff8f4}
+.hl{background:linear-gradient(transparent 58%,#fde3d7 58%);padding:0 3px}
+/* reveal animation */
+.slide .rise{opacity:0;transform:translateY(18px)}
+.slide.active .rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*110ms + 120ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.step{transition:opacity .4s, transform .4s}
+.step.hidden{opacity:.0;transform:translateX(-14px)}
+/* controls */
+#ui{position:fixed;right:16px;top:12px;display:flex;gap:8px;z-index:20;opacity:.25;transition:opacity .3s}
+#ui:hover{opacity:1}
+#ui button{font:600 14px var(--font);background:#ffffff;color:var(--teal);border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+#progress{position:fixed;left:0;bottom:0;height:4px;background:var(--coral);z-index:20;transition:width .4s}
+#menu{position:fixed;inset:0;background:rgba(10,25,23,.92);z-index:30;display:none;padding:50px;overflow:auto}
+#menu.open{display:block}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;max-width:1400px;margin:auto}
+#menu a{display:block;padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:17px}
+#menu a:hover,#menu a.cur{background:var(--coral);color:#1b2a28}
+#menu a span{opacity:.6;margin-right:10px;font-weight:700}
+#hint{position:fixed;left:16px;bottom:14px;color:#c9d8d5;font-size:13px;z-index:20;opacity:.5}
+/* svg text defaults */
+svg text{font-family:var(--font)}
+svg .mt{font-family:var(--serif);font-style:italic}
+input[type=range]{accent-color:var(--teal);width:100%}
+/* print: one slide per page */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff;height:auto}
+  #deck{position:static;transform:none!important;box-shadow:none;width:1600px;height:auto;overflow:visible}
+  .slide{position:relative;opacity:1!important;visibility:visible!important;width:1600px;height:900px;page-break-after:always;break-after:page}
+  .slide .rise{opacity:1!important;transform:none!important;animation:none!important}
+  .step.hidden{opacity:1!important;transform:none!important}
+  #ui,#progress,#menu,#hint,.noprint{display:none!important}
+}
+
+/* ---- slide specific ---- */
+.title{background:radial-gradient(1200px 700px at 78% 40%,#0d6b60 0%,#00463f 45%,#002b27 100%);color:#fff;padding:0}
+.title header:after{display:none}
+.title .tbox{position:absolute;left:110px;top:200px;width:820px;z-index:2}
+.title h1{font-size:92px;line-height:1.02;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+.title h1 span{color:var(--coral)}
+.title .sub{font-size:34px;color:#cfe7e2;margin-top:18px;font-weight:500}
+.title .bar{width:120px;height:6px;background:var(--coral);border-radius:3px;margin:38px 0 30px}
+.title .who{font-size:26px;color:#fff}
+.title .mail{font-size:20px;color:#9fd0c7;margin-top:6px}
+.title svg.bg{position:absolute;right:-40px;top:40px;width:900px;height:820px;z-index:1}
+.title .foot{color:#9fd0c7}.title .foot .pg{color:#fff}
+
+.stages{display:flex;flex-direction:column;gap:14px;flex:1}
+.stage{display:flex;gap:20px;align-items:center;padding:16px 22px;border-radius:16px;background:#f6faf9;border:1.5px solid var(--line)}
+.stage .n{flex:none;width:54px;height:54px;border-radius:14px;background:var(--teal);color:#fff;font-weight:800;font-size:24px;display:grid;place-items:center}
+.stage:nth-child(even) .n{background:var(--coral)}
+.stage h4{margin:0;font-size:25px;color:var(--teal)}
+.stage p{margin:3px 0 0;font-size:19px;color:var(--mute)}
+
+.succ{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1}
+.succ .t{display:flex;flex-direction:column;justify-content:center;border-radius:20px;padding:24px 34px;background:#f6faf9;border:1.5px solid var(--line);position:relative;overflow:hidden}
+.succ .t .L{position:absolute;right:20px;bottom:-40px;font-size:230px;font-weight:900;color:rgba(0,85,76,.07);line-height:1}
+.succ .t h4{margin:0 0 10px;font-size:40px;color:var(--teal)}
+.succ .t h4 em{font-style:normal;color:var(--coral2);font-size:54px}
+.succ .t p{margin:0;font-size:25px;line-height:1.4;color:#334}
+
+/* 3D slide */
+#lt-wrap{position:relative;flex:1;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#f4f9f8 0%,#e3efec 60%,#d7e6e2 100%);border:1.5px solid var(--line)}
+#lt-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#lt-labels{position:absolute;inset:0;pointer-events:none}
+#lt-labels span{position:absolute;transform:translate(-50%,-50%);font-size:15px;font-weight:700;color:var(--teal);background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;transition:opacity .4s}
+#lt-card{position:absolute;left:18px;bottom:18px;width:470px;background:rgba(255,255,255,.94);border-radius:16px;padding:18px 22px;box-shadow:0 10px 30px rgba(0,60,50,.15);border-left:6px solid var(--coral)}
+#lt-card h3{margin:0 0 6px;font-size:24px;color:var(--teal)}
+#lt-card p{margin:0;font-size:18.5px;line-height:1.45}
+#lt-card .eq{font-size:24px;margin-top:6px;display:block}
+#lt-help{position:absolute;right:16px;bottom:14px;font-size:13.5px;color:var(--mute);background:rgba(255,255,255,.7);padding:5px 10px;border-radius:8px}
+.ltlist{width:300px;flex:none;display:flex;flex-direction:column;gap:10px}
+.ltlist button{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;padding:13px 18px;border-radius:14px;font-size:24px;font-weight:600;color:var(--ink);background:#f6faf9;border:1.5px solid var(--line);transition:all .25s}
+.ltlist button i{font-style:normal;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--tealbg);color:var(--teal);font-size:15px;font-weight:800}
+.ltlist button.on{background:var(--teal);color:#fff;border-color:var(--teal);transform:translateX(8px)}
+.ltlist button.on i{background:var(--coral);color:#fff}
+.ltlist .path{font-size:19px;color:var(--coral2);background:#fff8f4;border-color:#f9d9c9}
+.ltlist .path.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.toggle{font-size:16px;color:var(--mute);display:flex;gap:8px;align-items:center;margin-top:6px}
+
+/* distributions */
+.dist{flex:1;min-width:0}
+.dist svg{width:100%;height:100%}
+.dside{width:420px;flex:none}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:18px}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend i{display:inline-block;width:26px;height:6px;border-radius:3px}
+.bigstat{font-size:46px;font-weight:800;color:var(--teal);line-height:1}
+.bigstat small{font-size:20px;color:var(--mute);font-weight:600}
+
+/* eurocodes */
+.ecgrid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:18px;flex:1}
+.ec{border-radius:18px;padding:22px 22px 24px;background:#f6faf9;border:1.5px solid var(--line);position:relative;display:flex;flex-direction:column;justify-content:flex-end}
+.ec .num{font-size:18px;font-weight:800;color:var(--mute);letter-spacing:.06em}
+.ec .big{font-size:76px;font-weight:900;color:var(--teal);line-height:1.05}
+.ec .nm{font-size:22px;line-height:1.3;margin-top:6px}
+.ec.use{background:var(--teal);border-color:var(--teal);color:#fff}
+.ec.use .big,.ec.use .num{color:#fff}
+.ec.use:after{content:"used today";position:absolute;right:12px;top:12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;background:var(--coral);color:#fff;padding:3px 8px;border-radius:6px}
+
+.book{border-radius:6px 18px 18px 6px;background:#fff;border:1.5px solid var(--line);box-shadow:8px 8px 0 #e9f2f0,16px 16px 0 #dbe9e6;padding:26px 28px;position:relative;flex:1}
+.book .tag{position:absolute;right:-14px;top:28px;font-size:38px!important;background:var(--coral);color:#fff;font-weight:800;padding:10px 16px;border-radius:10px 0 0 10px;font-size:30px;box-shadow:0 4px 10px rgba(0,0,0,.1)}
+.book .ecn{font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--coral2);font-weight:800}
+.book h3{font-size:44px;margin:14px 0 14px;color:var(--teal);max-width:330px}
+.book .tbl{position:absolute;left:28px;right:28px;bottom:28px;height:150px;border-radius:10px;background:repeating-linear-gradient(180deg,#f2f7f6 0 24px,#fff 24px 30px);border:1.5px solid #e3ecea}
+.book .tbl:before{content:"";position:absolute;left:0;right:0;top:0;height:30px;background:#00554c;border-radius:9px 9px 0 0;opacity:.85}
+.book .tbl:after{content:"";position:absolute;top:30px;bottom:0;left:38%;border-left:1.5px solid #dbe6e4}
+.book p{font-size:25px;line-height:1.4;margin:0}
+
+.chips{display:flex;gap:18px;flex-wrap:wrap}
+.chip{flex:1;min-width:200px;border-radius:20px;background:var(--teal);color:#fff;padding:28px 30px}
+.chip .k{font-family:var(--serif);font-style:italic;font-size:42px}
+.chip .k sub{font-size:.6em;font-style:normal}
+.chip .v{font-size:64px;font-weight:800;margin-top:2px}
+.chip .v small{font-size:20px;font-weight:600;opacity:.8}
+.chip .d{font-size:19px;opacity:.85}
+.chip.c{background:var(--coral)}
+
+.calc{display:grid;grid-template-columns:auto 1fr auto;gap:10px 16px;align-items:center;font-size:19px}
+.calc output{font-weight:800;color:var(--teal);min-width:110px;text-align:right}
+.seg{display:inline-flex;border-radius:10px;overflow:hidden;border:1.5px solid var(--line)}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;font-size:16px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--teal);color:#fff}
+/* ---- FreeCAD mock window ---- */
+.fcrow{display:flex;gap:34px;flex:1;min-height:0}
+.fcside{width:430px;flex:none;display:flex;flex-direction:column;gap:14px}
+.crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:17px;font-weight:700}
+.crumb span{background:var(--tealbg);color:var(--teal);padding:5px 11px;border-radius:8px}
+.crumb span.wb{background:var(--coral);color:#fff}
+.crumb b{color:var(--mute);font-weight:400}
+.fcside ol{margin:0;padding-left:0;list-style:none;counter-reset:k}
+.fcside ol li{counter-increment:k;position:relative;padding-left:40px;margin:9px 0;font-size:20.5px;line-height:1.38}
+.fcside ol li:before{content:counter(k);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:8px;background:var(--teal);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center}
+.fcside code,.fcwin code{font-family:Consolas,"Cascadia Mono",Menlo,monospace;background:#fff1ea;color:#c44f22;padding:1px 6px;border-radius:5px;font-size:.92em}
+.why{background:#f6faf9;border-left:5px solid var(--coral);border-radius:0 12px 12px 0;padding:12px 16px;font-size:17.5px;line-height:1.42;color:#334}
+.why b{color:var(--teal)}
+.fcwin{flex:1;min-width:0;border-radius:12px;overflow:hidden;border:1px solid #c9cfd3;box-shadow:0 18px 44px rgba(0,40,35,.18);display:flex;flex-direction:column;background:#f0f0f0;font-family:"Segoe UI",Arial,sans-serif;color:#222}
+.fc-title{height:30px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:#333;border-bottom:1px solid #e2e2e2}
+.fc-title .lg{width:16px;height:16px;border-radius:3px;background:linear-gradient(135deg,#d6352f,#a8201b);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center}
+.fc-title .wc{margin-left:auto;letter-spacing:14px;color:#777}
+.fc-menu{height:26px;background:#fbfbfb;display:flex;align-items:center;gap:2px;padding:0 6px;font-size:13px}
+.fc-menu span{padding:2px 8px;border-radius:4px}
+.fc-menu span.on{background:var(--coral);color:#fff;font-weight:700}
+.fc-tool{height:38px;background:#f7f7f7;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:5px;padding:0 8px}
+.fc-tool .wbsel{font-size:12.5px;border:1px solid #bbb;border-radius:4px;padding:3px 26px 3px 8px;background:#fff;margin-right:8px;position:relative}
+.fc-tool .wbsel:after{content:"▾";position:absolute;right:7px;color:#666}
+.fc-tool i{width:20px;height:20px;border-radius:4px;display:inline-block;opacity:.85}
+.fc-tool i.on{outline:3px solid var(--coral);outline-offset:2px;opacity:1}
+.fc-main{flex:1;display:flex;min-height:0}
+.fc-left{width:300px;flex:none;background:#fafafa;border-right:1px solid #d6d6d6;display:flex;flex-direction:column;font-size:13px}
+.fc-tabs{display:flex;gap:2px;padding:4px 4px 0;border-bottom:1px solid #ddd}
+.fc-tabs span{padding:3px 10px;border:1px solid #ddd;border-bottom:0;border-radius:4px 4px 0 0;background:#eee;color:#555}
+.fc-tabs span.on{background:#fff;color:#111;font-weight:700}
+.fc-tree{padding:6px 4px}
+.fc-tree div{padding:2px 6px;border-radius:3px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fc-tree div i{width:13px;height:13px;border-radius:3px;flex:none}
+.fc-tree div.sel{background:#cbe4fb}
+.fc-tree div.new{background:#fde3d7;font-weight:700}
+.fc-tree div.dim{color:#9a9a9a}
+.fc-panel{padding:8px 8px;display:flex;flex-direction:column;gap:6px}
+.fc-panel .hd{background:linear-gradient(#f4f4f4,#e7e7e7);border:1px solid #d4d4d4;border-radius:4px;padding:4px 8px;font-weight:700;color:#333}
+.fc-panel .btns{display:flex;gap:6px;justify-content:center}
+.fc-panel .btns span{border:1px solid #bbb;border-radius:4px;padding:2px 16px;background:#fff}
+.fc-panel .btns span.on{border-color:#2f7cd6;background:#e3efff}
+.fc-f{display:flex;align-items:center;gap:6px}
+.fc-f label{flex:1;color:#333}
+.fc-f .in{width:150px;border:1px solid #b9b9b9;border-radius:3px;background:#fff;padding:2px 6px;font-size:12.5px;color:#222;text-align:left}
+.fc-f .in.hl{border:2px solid var(--coral);background:#fff6f1;font-weight:700}
+.fc-f .in.off{color:#aaa;background:#f1f1f1}
+.fc-cb{display:flex;align-items:center;gap:6px;color:#333}
+.fc-cb b{width:13px;height:13px;border:1px solid #888;border-radius:2px;background:#fff;display:grid;place-items:center;font-size:11px;color:#fff}
+.fc-cb b.on{background:#2f7cd6;border-color:#2f7cd6}
+.fc-cb.hl{background:#fff1ea;border-radius:4px;outline:2px solid var(--coral);padding:1px 4px}
+.fc-props{margin-top:auto;border-top:1px solid #ddd;font-size:12.5px}
+.fc-props div{display:flex;border-bottom:1px solid #eee}
+.fc-props div span{padding:2px 6px}
+.fc-props div span:first-child{width:42%;color:#444;border-right:1px solid #eee}
+.fc-props div.grp{background:#e9e9e9;font-weight:700}
+.fc-props div.hl span:last-child{background:#fff1ea;outline:2px solid var(--coral);outline-offset:-2px;font-weight:700}
+.fc-log{background:#fff;border:1px solid #ccc;border-radius:3px;padding:4px 6px;font-family:Consolas,monospace;font-size:11.5px;color:#444;line-height:1.45}
+.fc-log .ok{color:#1d8f3a;font-weight:700}
+.fc-view{flex:1;position:relative;background:linear-gradient(#f6f7f8,#e9ecee)}
+.fc-view svg{position:absolute;inset:0;width:100%;height:100%}
+.fc-status{height:22px;background:#f3f3f3;border-top:1px solid #ddd;font-size:12px;color:#666;display:flex;align-items:center;padding:0 10px}
+.fc-call{position:absolute;background:var(--coral);color:#fff;font:700 14px var(--font);padding:5px 11px;border-radius:9px;box-shadow:0 4px 12px rgba(0,0,0,.15);white-space:nowrap}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1}
+.flow a{all:unset;cursor:pointer;border-radius:18px;padding:22px 24px;background:#f6faf9;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;position:relative;transition:transform .2s,box-shadow .2s}
+.flow a:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(0,85,76,.12)}
+.flow a .n{font-size:15px;font-weight:800;color:var(--coral2);letter-spacing:.1em}
+.flow a h4{margin:0;font-size:28px;color:var(--teal)}
+.flow a p{margin:0;font-size:18px;color:var(--mute);line-height:1.35}
+.flow a svg{width:100%;height:120px;margin-top:auto}
+.cmpt{border-collapse:collapse;font-size:18px;width:100%}
+.cmpt th,.cmpt td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+.cmpt th:first-child,.cmpt td:first-child{text-align:left}
+.cmpt th{color:var(--mute);font-weight:600;font-size:15px}
+.cmpt td b{color:var(--teal)}
+
+.hbar{transform-box:fill-box;transform-origin:50% 100%}
+.hbarx{transform-box:fill-box;transform-origin:0 50%}
+.slide.active .hbar{animation:growY .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 250ms)}
+.slide.active .hbarx{animation:growX .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 300ms)}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes growX{from{transform:scaleX(0)}}
+.draw{stroke-dasharray:1 0}
+.slide.active .draw{stroke-dasharray:1;animation:draw 1.3s ease both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media print{.hbar,.hbarx,.draw{animation:none!important}.draw{stroke-dasharray:none!important}}
+
+/* ---- Lecture 01 additions (same tokens as Lecture 02) ---- */
+.place{display:flex;flex-direction:column;gap:2px;padding:14px 20px;border-radius:14px;background:#f6faf9;border:1.5px solid var(--line)}
+.place b{font-size:24px;color:var(--teal)}
+.place span{font-size:19px;color:var(--mute)}
+ul.clean.onteal li{color:#fff}
+ul.clean.onteal li:before{background:var(--coral)}
+
+.aims{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1}
+.aim{border-radius:20px;padding:28px 30px;background:#f6faf9;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px}
+.aim svg{width:120px;height:120px}
+.aim h4{margin:0;font-size:34px;line-height:1.2;color:var(--teal)}
+.aim.key{background:var(--teal);border-color:var(--teal)}
+.aim.key h4{color:#fff}
+.aim.key svg path,.aim.key svg rect{stroke:none}
+
+.rules{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;flex:1}
+.rule{border-radius:20px;padding:26px 24px;background:#f6faf9;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.rule .ic{width:64px;height:64px;border-radius:16px;background:var(--teal);color:#fff;font-size:32px;display:grid;place-items:center;font-weight:800}
+.rule:nth-child(even) .ic{background:var(--coral)}
+.rule h4{margin:8px 0 0;font-size:28px;color:var(--teal)}
+.rule p{margin:0;font-size:22px;line-height:1.35;color:#334}
+
+.units4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;flex:1}
+.unit{border-radius:20px;padding:26px;background:#f6faf9;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.unit svg{width:200px;height:150px}
+.unit .q{font-size:30px;font-weight:700;color:var(--teal)}
+.unit .u{font-size:27px;color:var(--ink)}
+.unit .u b{color:var(--coral2)}
+
+.mathrow{display:flex;align-items:center;gap:30px}
+.mathrow .mh{width:170px;flex:none;font-size:30px;font-weight:700;color:var(--teal)}
+.mathrow .eqbox{flex:1}
+.mathrow .ex{width:330px;flex:none;font-family:var(--serif);font-size:29px;color:var(--mute)}
+.kbd{font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-style:normal;background:#eef1f1;border:1px solid #d5dcdb;border-radius:8px;padding:1px 12px;font-size:.8em;color:#1b2a28}
+
+.web{flex:1;border-radius:16px;overflow:hidden;border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(0,85,76,.08);display:flex;flex-direction:column;background:#fff}
+.web .bar{height:44px;background:#eef4f3;display:flex;align-items:center;gap:8px;padding:0 16px}
+.web .bar i{width:12px;height:12px;border-radius:50%;background:#cbd8d5}
+.web .bar span{margin-left:10px;flex:1;background:#fff;border-radius:8px;padding:5px 12px;font-size:17px;color:var(--teal);font-weight:700}
+.web .pg{padding:26px 28px;display:flex;flex-direction:column;gap:10px;flex:1}
+.web .pg svg{width:100%;height:170px}
+.web .pg h3{margin:10px 0 0;font-size:30px;color:var(--teal);line-height:1.2}
+.web .pg p{margin:0;font-size:21px;color:var(--mute);line-height:1.35}
+
+.booklist{display:flex;flex-direction:column;gap:12px}
+.booklist div{display:flex;flex-direction:column;padding:10px 0 10px 20px;border-left:5px solid var(--coral)}
+.booklist div:nth-child(even){border-left-color:var(--teal3)}
+.booklist b{font-size:25px;color:var(--teal)}
+.booklist span{font-size:19px;color:var(--mute)}
+
+.abc{font-size:60px;font-weight:900;color:var(--coral)}
+
+.qwin{flex:1;min-width:0;border-radius:12px;overflow:hidden;border:1px solid #c9cfd3;box-shadow:0 18px 44px rgba(0,40,35,.18);display:flex;flex-direction:column;background:#fff;align-self:center}
+.qbody{padding:22px 26px;display:flex;flex-direction:column;gap:14px;background:#fbfcfc}
+.qline{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 20px;border:1px solid #dfe5e4;border-radius:10px;background:#fff;font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+.qline .qin{font-size:25px;color:#334}
+.qline .qout{font-size:29px;font-weight:700;color:var(--teal);white-space:nowrap}
+.qline.cur{border:2px solid var(--coral);background:#fff8f4}
+
+.plats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1}
+.plat{border-radius:20px;padding:28px;background:#f6faf9;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.plat svg{width:170px;height:140px}
+.plat h4{margin:6px 0 0;font-size:34px;color:var(--teal)}
+.plat p{margin:0;font-size:21px;color:var(--mute)}
+
+.proto{flex:1;border-radius:16px;background:#fff;border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(0,85,76,.08);padding:20px 28px;display:flex;flex-direction:column;gap:4px;background-image:linear-gradient(#eef4f3 1px,transparent 1px),linear-gradient(90deg,#eef4f3 1px,transparent 1px);background-size:22px 22px}
+.proto .ph{font-size:19px;font-weight:800;color:var(--coral2);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
+.proto .ph small{text-transform:none;letter-spacing:0;color:var(--mute);font-weight:600}
+.proto .pr{display:flex;justify-content:space-between;gap:20px;font-size:19px;padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.85)}
+.proto .pr span:first-child{color:var(--mute)}
+.proto .pr span:last-child{font-family:var(--serif);font-size:21px}
+.proto .pr.key{background:var(--tealbg);font-weight:700}
+.proto .okc{font-family:var(--font);color:var(--ok);margin-left:8px}
+.proto .pnote{margin-top:10px;font-size:17px;color:var(--mute);line-height:1.4}
+
+#ovList button{font-size:26px}
+#ovArt .el{transition:opacity .35s}
+#ovArt.pick .el{opacity:.22}
+#ovArt.pick .el.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide title" data-title="Structural Engineering (Part 1)">
+  <svg class="bg" id="titleArt" viewBox="0 0 900 820"></svg>
+  <div class="tbox">
+    <div class="kicker rise" style="--i:0;color:#f9b393">Lecture 01 · Spring 2027</div>
+    <h1 class="rise" style="--i:1">Structural<br>Engineering <span>(Part&nbsp;1)</span></h1>
+    <div class="sub rise" style="--i:2">Introduction, units and the first homework</div>
+    <div class="bar rise" style="--i:3"></div>
+    <div class="who rise" style="--i:4">Petr Sejkot</div>
+    <div class="mail rise" style="--i:5">petr.sejkot@archip.eu</div>
+  </div>
+</section>
+
+<!-- 2 LECTURER -->
+<section class="slide" data-title="An introduction of the lecturer">
+  <header><div class="kicker">Introduction</div><h2>An introduction of the lecturer</h2></header>
+  <div class="body" style="gap:28px">
+    <div class="col" style="flex:1">
+      <div class="kicker rise" style="--i:0;color:var(--teal)">Professional practice</div>
+      <div class="place rise" style="--i:1"><b>ILF</b><span>Prague</span></div>
+      <div class="place rise" style="--i:2"><b>Pragoprojekt</b><span>Prague</span></div>
+      <div class="kicker rise" style="--i:3;color:var(--teal);margin-top:18px">Currently</div>
+      <div class="place rise" style="--i:4"><b>ARCHIP</b><span>Structural Engineering + Technical Coordination</span></div>
+    </div>
+    <div class="col" style="flex:1.15">
+      <div class="kicker rise" style="--i:1;color:var(--teal)">Universities abroad</div>
+      <svg class="rise" style="--i:2" viewBox="0 0 620 250" width="100%" id="worldArt"></svg>
+      <div class="place rise" style="--i:3"><b>Linnaeus University (LNU)</b><span>Sweden</span></div>
+      <div class="place rise" style="--i:4"><b>University of Northern British Columbia (UNBC)</b><span>Canada</span></div>
+      <div class="place rise" style="--i:5"><b>San Diego State University (SDSU)</b><span>California</span></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="kicker rise" style="--i:2;color:var(--teal)">Czech Technical University (CTU) in Prague</div>
+      <div class="card teal rise" style="--i:3">
+        <ul class="clean onteal">
+          <li>Faculty of Civil Engineering</li>
+          <li>Klokner Institute</li>
+          <li>Faculty of Architecture</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 COURSE AIM -->
+<section class="slide" data-title="Course aim">
+  <header><div class="kicker">Course</div><h2>Course Aim</h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <p class="lead rise" style="--i:0">Architects have to understand engineers using <span class="hl">“strange” terms</span>. An architect should be able to design structures that are:</p>
+    <div class="aims">
+      <div class="aim rise" style="--i:1"><svg viewBox="0 0 120 120"><path d="M20 96 Q60 6 100 96" fill="none" stroke="#5fb3a6" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="42" r="10" fill="#f78f65"/></svg><h4>Aesthetically pleasing</h4></div>
+      <div class="aim rise" style="--i:2"><svg viewBox="0 0 120 120"><rect x="18" y="40" width="84" height="58" rx="6" fill="none" stroke="#5fb3a6" stroke-width="8"/><path d="M12 44 L60 12 L108 44" fill="none" stroke="#5fb3a6" stroke-width="8" stroke-linejoin="round"/><rect x="50" y="66" width="20" height="32" fill="#f78f65"/></svg><h4>Useful and practical</h4></div>
+      <div class="aim key rise" style="--i:3"><svg viewBox="0 0 120 120"><g stroke="#fff" stroke-width="6" stroke-linecap="round"><line x1="30" y1="8" x2="30" y2="34"/><line x1="60" y1="8" x2="60" y2="34"/><line x1="90" y1="8" x2="90" y2="34"/></g><g fill="#fff"><path d="M22 32 L38 32 L30 44z"/><path d="M52 32 L68 32 L60 44z"/><path d="M82 32 L98 32 L90 44z"/></g><rect x="18" y="50" width="84" height="26" rx="4" fill="#fff"/><rect x="28" y="76" width="14" height="30" fill="#fff"/><rect x="78" y="76" width="14" height="30" fill="#fff"/></svg><h4>ABLE TO WITHSTAND ALL EXTERNAL LOADS</h4></div>
+    </div>
+    <p class="lead small muted rise" style="--i:4">Great architects (e.g. Leonardo da Vinci, Gustave Eiffel) were also skilled engineers.</p>
+  </div>
+</section>
+
+<!-- 4 COURSE OVERVIEW -->
+<section class="slide" data-title="Course overview">
+  <header><div class="kicker">Course</div><h2>Course Overview</h2></header>
+  <div class="body" style="gap:36px">
+    <div class="col" style="width:430px;flex:none">
+      <div class="ltlist" id="ovList" style="width:100%">
+        <button data-k="beam" class="on"><i>1</i>Beams</button>
+        <button data-k="slab"><i>2</i>Slabs</button>
+        <button data-k="foot"><i>3</i>Footings</button>
+        <button data-k="col"><i>4</i>Columns</button>
+      </div>
+      <p class="lead small rise" style="--i:1;margin-top:10px"><b>Approach:</b> You will try to learn the “strange” language used by structural engineers by solving simple engineering tasks.</p>
+      <div class="muted noprint" style="font-size:15px">Click a structural element, or → / Space to step through them.</div>
+    </div>
+    <div class="dist rise" style="--i:0"><svg id="ovArt" viewBox="0 0 980 640"></svg></div>
+  </div>
+</section>
+
+<!-- 5 EVALUATION CRITERIA -->
+<section class="slide" data-title="Course evaluation criteria">
+  <header><div class="kicker">Course</div><h2>Course Evaluation Criteria</h2></header>
+  <div class="body" style="flex-direction:column;gap:26px">
+    <p class="lead rise" style="--i:0">Please note the following:</p>
+    <div class="rules">
+      <div class="rule rise" style="--i:1"><div class="ic">⏱</div><h4>Attendance</h4><p>Be punctual and stay for the entire lesson</p></div>
+      <div class="rule rise" style="--i:2"><div class="ic">✋</div><h4>Class participation</h4><p>Stay focused and engaged</p></div>
+      <div class="rule rise" style="--i:3"><div class="ic">✎</div><h4>Homework</h4><p>Submit on time</p></div>
+      <div class="rule rise" style="--i:4"><div class="ic">▶</div><h4>Presentations</h4><p>Do not postpone</p></div>
+      <div class="rule rise" style="--i:5"><div class="ic">✓</div><h4>Mid-term tests</h4><p>Do not skip</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 EVALUATION BREAKDOWN -->
+<section class="slide" data-title="Course evaluation breakdown">
+  <header><div class="kicker">Course</div><h2>Course Evaluation Breakdown</h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <p class="lead rise" style="--i:0">The final grade consists of:</p>
+    <svg class="rise" style="--i:1" viewBox="0 0 1420 250" width="100%" id="ptsArt"></svg>
+    <div style="display:flex;gap:24px">
+      <div class="card tint rise" style="--i:2;flex:1"><h3>Extra homework and active participation</h3><div class="bigstat" style="color:#e46c3f">unlimited</div></div>
+      <div class="card rise" style="--i:3;flex:1"><h3>Points earned directly correlate to the final grade</h3><div class="bigstat">100 – 91 <small>points:</small> A <small>…</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 SI UNITS -->
+<section class="slide" data-title="Course prerequisites – SI units">
+  <header><div class="kicker">Course prerequisites</div><h2>SI units</h2></header>
+  <div class="body" style="flex-direction:column;gap:24px">
+    <p class="lead rise" style="--i:0">Especially important are:</p>
+    <div class="units4">
+      <div class="unit rise" style="--i:1"><svg viewBox="0 0 160 120"><rect x="10" y="44" width="140" height="34" rx="5" fill="#f9d36b" stroke="#c9a227" stroke-width="3"/><g stroke="#7a6212" stroke-width="2.5"><line x1="24" y1="44" x2="24" y2="62"/><line x1="38" y1="44" x2="38" y2="54"/><line x1="52" y1="44" x2="52" y2="54"/><line x1="66" y1="44" x2="66" y2="62"/><line x1="80" y1="44" x2="80" y2="54"/><line x1="94" y1="44" x2="94" y2="54"/><line x1="108" y1="44" x2="108" y2="62"/><line x1="122" y1="44" x2="122" y2="54"/><line x1="136" y1="44" x2="136" y2="54"/></g></svg><div class="q">Length</div><div class="u">meter <b>(m)</b></div></div>
+      <div class="unit rise" style="--i:2"><svg viewBox="0 0 160 120"><circle cx="80" cy="60" r="48" fill="#fff" stroke="#00554c" stroke-width="6"/><g stroke="#00554c" stroke-width="3"><line x1="80" y1="16" x2="80" y2="24"/><line x1="80" y1="96" x2="80" y2="104"/><line x1="36" y1="60" x2="44" y2="60"/><line x1="116" y1="60" x2="124" y2="60"/></g><line x1="80" y1="60" x2="80" y2="30" stroke="#1b2a28" stroke-width="5" stroke-linecap="round"/><line x1="80" y1="60" x2="104" y2="72" stroke="#f78f65" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="60" r="5" fill="#1b2a28"/></svg><div class="q">Time</div><div class="u">second <b>(s)</b></div></div>
+      <div class="unit rise" style="--i:3"><svg viewBox="0 0 160 120"><rect x="68" y="10" width="24" height="82" rx="12" fill="#fff" stroke="#00554c" stroke-width="5"/><circle cx="80" cy="96" r="18" fill="#f78f65" stroke="#00554c" stroke-width="5"/><rect x="75" y="40" width="10" height="52" fill="#f78f65"/><g stroke="#00554c" stroke-width="3"><line x1="96" y1="24" x2="106" y2="24"/><line x1="96" y1="40" x2="106" y2="40"/><line x1="96" y1="56" x2="106" y2="56"/><line x1="96" y1="72" x2="106" y2="72"/></g></svg><div class="q">Temperature</div><div class="u">Kelvin <b>(K)</b></div></div>
+      <div class="unit rise" style="--i:4"><svg viewBox="0 0 160 120"><rect x="22" y="70" width="116" height="36" rx="8" fill="#5fb3a6"/><rect x="40" y="76" width="80" height="20" rx="4" fill="#e6f1ef"/><text x="80" y="92" text-anchor="middle" font-size="16" font-weight="800" fill="#00554c">1.000</text><rect x="30" y="58" width="100" height="10" rx="4" fill="#00554c"/><path d="M54 58 L62 24 L98 24 L106 58z" fill="#f78f65"/><text x="80" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">kg</text></svg><div class="q">Mass</div><div class="u">kilogram <b>(kg)</b></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 MATH -->
+<section class="slide" data-title="Course prerequisites – Math">
+  <header><div class="kicker">Course prerequisites</div><h2>Math <small>powers and roots</small></h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <div class="mathrow rise" style="--i:0">
+      <div class="mh">Powers</div>
+      <div class="eqbox"><div class="eq" style="font-size:44px"><span class="frac"><span>1</span><span><i>x</i><sup>2</sup></span></span> = <i>x</i><sup>−2</sup> = <span class="kbd">1/x^2</span> = <span class="kbd">x^(−2)</span></div></div>
+      <div class="ex">e.g. <span class="frac"><span>1</span><span>10<sup>2</sup></span></span> = 10<sup>−2</sup> = 0.01</div>
+    </div>
+    <div class="mathrow rise" style="--i:1">
+      <div class="mh">Roots</div>
+      <div class="eqbox coral"><div class="eq" style="font-size:44px">√<span style="text-decoration:overline"><i>x</i></span> = <i>x</i><sup>1/2</sup> = <i>x</i><sup>0.5</sup> = <span class="kbd">x^0.5</span></div></div>
+      <div class="ex">e.g. √<span style="text-decoration:overline">9</span> = 9<sup>0.5</sup> = 3</div>
+    </div>
+    <p class="lead small muted rise" style="--i:2">The grey boxes show how to type it into a calculator or a spreadsheet.</p>
+  </div>
+</section>
+
+<!-- 9 PREFIXES MULTIPLES -->
+<section class="slide" data-title="Prefixes of SI units – multiples">
+  <header><div class="kicker">Course prerequisites · SI units</div><h2>Prefixes of SI units <small>multiples</small></h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <p class="lead rise" style="--i:0">Especially important are:</p>
+    <svg class="rise" style="--i:1" viewBox="0 0 1420 330" width="100%" id="prefMul"></svg>
+  </div>
+</section>
+
+<!-- 10 PREFIXES SUBMULTIPLES -->
+<section class="slide" data-title="Prefixes of SI units – submultiples">
+  <header><div class="kicker">Course prerequisites · SI units</div><h2>Prefixes of SI units <small>submultiples</small></h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <p class="lead rise" style="--i:0">Especially important are:</p>
+    <svg class="rise" style="--i:1" viewBox="0 0 1420 330" width="100%" id="prefSub"></svg>
+  </div>
+</section>
+
+<!-- 11 POWERS OF SI UNITS -->
+<section class="slide steps" data-title="Powers of SI units">
+  <header><div class="kicker">Course prerequisites · SI units</div><h2>Powers of SI units</h2></header>
+  <div class="body">
+    <div class="col" style="flex:1;justify-content:center">
+      <p class="lead rise" style="--i:0">A cubic millimeter (mm³) is actually <b>(mm)³</b>.</p>
+      <div class="eqbox" style="padding:22px 30px">
+        <div class="eq step">1 <span class="u">m</span> = 1000 <span class="u">mm</span> = 10<sup>3</sup> <span class="u">mm</span></div>
+        <div class="eq step">1 <span class="u">m³</span> = (1000 <span class="u">mm</span>)³ = <b>1 000 000 000 mm³</b> = 10<sup>9</sup> <span class="u">mm³</span></div>
+        <div class="eq step">The milli symbol “m” can be replaced by the factor 0.001 = 10<sup>−3</sup>:</div>
+        <div class="eq step" style="font-size:36px"><span style="background:#fde3d7;border-radius:12px;padding:4px 18px">1 <span class="u">mm³</span> = (0.001 <span class="u">m</span>)³ = 0.000 000 001 <span class="u">m³</span> = 10<sup>−9</sup> <span class="u">m³</span></span></div>
+      </div>
+      <div class="muted small noprint" style="font-size:15px">→ / Space reveals the next line.</div>
+    </div>
+    <svg class="rise" style="--i:1;width:560px;flex:none" viewBox="0 0 560 600" id="cubeArt"></svg>
+  </div>
+</section>
+
+<!-- 12 DERIVED SI UNITS -->
+<section class="slide" data-title="Derived SI units">
+  <header><div class="kicker">Course prerequisites · SI units</div><h2>Derived SI units</h2></header>
+  <div class="body" style="flex-direction:column;gap:24px">
+    <p class="lead rise" style="--i:0">Especially important are:</p>
+    <div style="display:flex;gap:24px">
+      <div class="chip rise" style="--i:1;flex:1"><div class="d">Force</div><div class="k">F = m · a</div><div class="v">N <small>Newton</small></div><div class="d">[N] = [kg] · [m] · [s]<sup>−2</sup></div></div>
+      <div class="chip c rise" style="--i:2;flex:1"><div class="d">Pressure</div><div class="k">σ = F / A</div><div class="v">Pa <small>Pascal</small></div><div class="d">[Pa] = [N] · [m]<sup>−2</sup></div></div>
+    </div>
+    <div style="display:flex;gap:24px">
+      <div class="card rise" style="--i:3;flex:1"><h3>Stress</h3><p class="lead small" style="margin:0">The quantity of force that acts on a unit of area <span class="pill">Pa</span></p></div>
+      <div class="card rise" style="--i:4;flex:1"><h3>Strength</h3><p class="lead small" style="margin:0">The ability to withstand an applied stress <span class="pill">Pa</span></p></div>
+    </div>
+  </div>
+  <div class="src">See more at: https://www.nist.gov/pml/owm/metric-si-prefixes</div>
+</section>
+
+<!-- 13 WORD PROBLEM -->
+<section class="slide" data-title="Solutions of word problems">
+  <header><div class="kicker">Solutions of word problems</div><h2>Example of solution by hand calculation</h2></header>
+  <div class="body">
+    <div class="col" style="flex:1">
+      <p class="lead rise" style="--i:0"><b>Task:</b> A man weighs 100 kg. What is the force he exerts on the floor?</p>
+      <ul class="clean rise" style="--i:1"><li>Gravitational acceleration indicates the intensity of a gravitational field. At the surface of the Earth, it is approximately <b>10 m·s⁻²</b>.</li></ul>
+      <div class="eqbox rise" style="--i:2"><div class="eq"><i>F</i> = <i>m</i> · <i>a</i> = 100 <span class="u">kg</span> · 10 <span class="u">m·s⁻²</span> = 1000 <span class="u">N</span> = <b>1 kN</b></div></div>
+      <div class="card teal rise" style="--i:3"><div style="font-size:19px;opacity:.85;letter-spacing:.1em;text-transform:uppercase">To remember</div><div style="font-size:34px;font-weight:800">One standardized person “weighs” one kilonewton.</div></div>
+    </div>
+    <svg class="rise" style="--i:2;width:470px;flex:none" viewBox="0 0 470 600" id="manArt"></svg>
+  </div>
+</section>
+
+<!-- 14 LITERATURE ONLINE -->
+<section class="slide" data-title="Recommended literature – online resources">
+  <header><div class="kicker">Course</div><h2>Recommended literature <small>online resources</small></h2></header>
+  <div class="body" style="gap:28px;align-items:stretch">
+    <div class="web rise" style="--i:0"><div class="bar"><i></i><i></i><i></i><span>engineeringstatics.org</span></div><div class="pg"><svg viewBox="0 0 300 150"><g stroke="#5fb3a6" stroke-width="5" fill="none"><path d="M20 120 L80 40 L140 120 L200 40 L260 120"/><line x1="20" y1="120" x2="260" y2="120"/><line x1="80" y1="40" x2="200" y2="40"/></g><g fill="#f78f65"><circle cx="20" cy="120" r="7"/><circle cx="80" cy="40" r="7"/><circle cx="140" cy="120" r="7"/><circle cx="200" cy="40" r="7"/><circle cx="260" cy="120" r="7"/></g></svg><h3>Engineering Statics: Open &amp; Interactive</h3><p>Baker and Haynes</p></div></div>
+    <div class="web rise" style="--i:1"><div class="bar"><i></i><i></i><i></i><span>efficientengineer.com</span></div><div class="pg"><svg viewBox="0 0 300 150"><rect x="40" y="20" width="220" height="110" rx="12" fill="#e6f1ef"/><path d="M135 50 L175 75 L135 100z" fill="#f78f65"/></svg><h3>The Efficient Engineer</h3><p>Videos explaining engineering concepts</p></div></div>
+    <div class="web rise" style="--i:2"><div class="bar"><i></i><i></i><i></i><span>learnaboutstructures.com</span></div><div class="pg"><svg viewBox="0 0 300 150"><path d="M10 130 Q150 -10 290 130" fill="none" stroke="#5fb3a6" stroke-width="7"/><line x1="10" y1="96" x2="290" y2="96" stroke="#00554c" stroke-width="6"/><g stroke="#00554c" stroke-width="3"><line x1="60" y1="96" x2="60" y2="64"/><line x1="100" y1="96" x2="100" y2="42"/><line x1="150" y1="96" x2="150" y2="34"/><line x1="200" y1="96" x2="200" y2="42"/><line x1="240" y1="96" x2="240" y2="64"/></g></svg><h3>Learn About Structures</h3><p>Resources for Structural Engineers and Engineering Students by Jeffrey Erochko</p></div></div>
+  </div>
+</section>
+
+<!-- 15 LITERATURE READINGS -->
+<section class="slide" data-title="Recommended literature – readings">
+  <header><div class="kicker">Course</div><h2>Recommended literature <small>readings</small></h2></header>
+  <div class="body" style="gap:40px">
+    <svg class="rise" style="--i:0;width:380px;flex:none" viewBox="0 0 380 600" id="shelfArt"></svg>
+    <div class="col" style="flex:1;justify-content:center">
+      <div class="booklist">
+        <div class="rise" style="--i:1"><b>Structural Engineering Handbook</b><span>E. Gaylord, C. Gaylord, J. Stallmayer · McGraw-Hill, 1996</span></div>
+        <div class="rise" style="--i:2"><b>Timber Construction Manual</b><span>Herzog, Natterer, Schweitzer, Volz, Winter · Birkhäuser-Publishers for Architecture, 2012</span></div>
+        <div class="rise" style="--i:3"><b>Masonry Construction Manual</b><span>Pfeifer, Ramcke, Achtziger, Zilch · Birkhäuser-Publishers for Architecture, 2001</span></div>
+        <div class="rise" style="--i:4"><b>Steel Construction Manual</b><span>Schulz, Sobek, Habermann · Birkhäuser-Publishers for Architecture, 2012</span></div>
+        <div class="rise" style="--i:5"><b>Concrete Construction Manual</b><span>Kind-Barkauskas, Kauhsen, Polonyi, Brandt · Birkhäuser-Publishers for Architecture, 2002</span></div>
+        <div class="rise" style="--i:6"><b>Energy Manual – Sustainable Architecture</b><span>Hegger, Fuchs, Stark, Zeumer · Birkhäuser-Publishers for Architecture, 2007</span></div>
+        <div class="rise" style="--i:7"><b>Building Construction Illustrated</b><span>Francis D.K. Ching · John Wiley &amp; Sons, Inc., NY, USA</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 WORKSHOP -->
+<section class="slide" data-title="Workshop – 1st homework">
+  <header><div class="kicker">Workshop</div><h2>Submit as the 1<sup style="font-size:.55em">st</sup> Homework</h2></header>
+  <div class="body" style="flex-direction:column;gap:38px;justify-content:center">
+    <div class="lead rise" style="--i:0;max-width:1300px;font-size:30px"><b>Task:</b> Calculate the <span class="hl">minimum area</span> required to store <span class="hl">10 m³</span> of building material.</div>
+    <div>
+      <div class="kicker rise" style="--i:1;color:var(--teal)">Instructions</div>
+      <div class="chips">
+        <div class="chip c rise" style="--i:2"><div class="k">ρ</div><div class="v" style="font-size:40px">density</div><div class="d">of your material: steel, concrete, timber or glass</div></div>
+        <div class="chip rise" style="--i:3"><div class="k">c<sub>u</sub></div><div class="v" style="font-size:40px">strength</div><div class="d">of your soil type: sand, clay or rock</div></div>
+        <div class="chip rise" style="--i:4;background:var(--teal2)"><div class="k">A</div><div class="v" style="font-size:40px">area</div><div class="d">then calculate the minimum area</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="kicker rise" style="--i:5;color:var(--teal)">Submission requirements</div>
+      <div style="display:flex;gap:24px">
+        <div class="card rise" style="--i:6;flex:1;display:flex;gap:20px;align-items:center"><div class="abc">a)</div><div><h3 style="font-size:30px">By hand</h3><div style="font-size:23px">upload a protocol <b>(.pdf)</b></div></div></div>
+        <div class="card rise" style="--i:7;flex:1;display:flex;gap:20px;align-items:center"><div class="abc">b)</div><div><h3 style="font-size:30px">By software</h3><div style="font-size:23px">upload a source file <b>(.FCStd)</b></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 DENSITY -->
+<section class="slide" data-title="Volumetric mass density">
+  <header><div class="kicker">Workshop · Input values</div><h2>Volumetric mass density <small>ρ</small></h2></header>
+  <div class="body">
+    <div class="col" style="width:420px;flex:none">
+      <p class="lead rise" style="--i:0"><b>Eurocode 1, Annex A</b></p>
+      <p class="lead small muted rise" style="--i:1">Density = mass of one cubic metre. Steel is about ten times heavier than timber.</p>
+      <div class="card tint rise" style="--i:2"><div class="muted small">Example from the IS: aluminium</div><div class="bigstat" style="color:#e46c3f">2700 <small>kg·m⁻³</small></div></div>
+    </div>
+    <div class="dist rise" style="--i:1"><svg id="densArt" viewBox="0 0 980 600"></svg></div>
+  </div>
+</section>
+
+<!-- 18 SOIL -->
+<section class="slide" data-title="Soil strength">
+  <header><div class="kicker">Workshop · Input values</div><h2>Soil strength <small>c<sub>u</sub></small></h2></header>
+  <div class="body">
+    <div class="col" style="width:420px;flex:none">
+      <p class="lead rise" style="--i:0"><b>Eurocode 8, Table 3.1</b></p>
+      <p class="lead small muted rise" style="--i:1">From loose soil to rock, the strength grows about forty times.</p>
+      <div class="card tint rise" style="--i:2"><div class="muted small">Example from the IS: soft clay</div><div class="bigstat" style="color:#e46c3f">95 <small>kPa</small></div></div>
+    </div>
+    <div class="dist rise" style="--i:1"><svg id="soilArt" viewBox="0 0 980 600"></svg></div>
+  </div>
+</section>
+
+<!-- 19 HAND CALCULATION -->
+<section class="slide" data-title="Solution by hand calculations">
+  <header><div class="kicker">Workshop · Method A</div><h2>Solution by hand calculations</h2></header>
+  <div class="body">
+    <div class="col" style="flex:1">
+      <p class="lead small rise" style="--i:0"><b>Task:</b> 100 kg of sand stands on a 1 m × 1 m tile. What is the pressure it exerts on the ground?</p>
+      <div class="eqbox rise" style="--i:1">
+        <div class="eq" style="font-size:26px"><b>Force:</b> <i>F</i> = <i>m</i> · <i>a</i> = 100 <span class="u">kg</span> · 10 <span class="u">m·s⁻²</span> = 1000 <span class="u">N</span> = 1 <span class="u">kN</span></div>
+        <div class="eq" style="font-size:26px"><b>Pressure:</b> <i>σ</i> = <i>F</i> / <i>A</i> = 1000 <span class="u">N</span> / (1 <span class="u">m</span> · 1 <span class="u">m</span>) = 1000 <span class="u">Pa</span> = 1 <span class="u">kPa</span></div>
+      </div>
+      <div class="card rise" style="--i:2">
+        <h3>Try it</h3>
+        <div class="calc">
+          <span>Mass <span class="m">m</span></span><input type="range" id="s19m" min="10" max="1000" step="10" value="100"><output id="s19mo"></output>
+          <span>Tile side <span class="m">a</span></span><input type="range" id="s19a" min="0.2" max="2" step="0.1" value="1"><output id="s19ao"></output>
+        </div>
+        <div class="eq" style="font-size:26px;margin-top:10px" id="s19out"></div>
+      </div>
+      <div class="lead small rise" style="--i:3"><span class="pill coral" style="font-size:19px">To remember</span> One kN·m⁻² is one kilopascal (kPa).</div>
+    </div>
+    <svg class="rise" style="--i:2;width:500px;flex:none" viewBox="0 0 500 600" id="sandArt"></svg>
+  </div>
+</section>
+
+<!-- 20 DESIGN THE BLOCK -->
+<section class="slide" data-title="From pressure to the design of the block">
+  <header><div class="kicker">Workshop · Method A</div><h2>From pressure to the design <small>example from the IS</small></h2></header>
+  <div class="body">
+    <div class="col" style="width:560px;flex:none">
+      <p class="lead small rise" style="--i:0">Store <b>10 m³</b> of <b>aluminium</b> (ρ = 2700 kg·m⁻³) on <b>soft clay</b> (<span class="m">c</span><sub>u</sub> = 95 kPa). Choose the height <span class="m">h</span>, the square base follows from the volume.</p>
+      <div class="card rise" style="--i:1">
+        <div class="calc"><span>Height <span class="m">h</span></span><input type="range" id="s20h" min="0.5" max="5" step="0.05" value="2"><output id="s20ho"></output></div>
+        <table class="cmpt" style="margin-top:12px" id="s20tab"></table>
+      </div>
+      <div class="eqbox rise" style="--i:2"><div class="eq" style="font-size:26px"><i>σ</i> = <span class="frac"><span><i>F</i></span><span><i>A</i></span></span> = <span class="frac"><span><i>ρ</i> · <i>V</i> · <i>g</i></span><span><i>A</i></span></span> = <i>ρ</i> · <i>g</i> · <i>h</i> &emsp;<span class="u" style="font-size:19px;color:#5d6f6c;font-family:var(--font)">the area cancels out</span></div></div>
+    </div>
+    <svg class="rise" style="--i:1;flex:1" viewBox="0 0 900 620" id="s20svg"></svg>
+  </div>
+</section>
+
+<!-- 21 QALCULATE -->
+<section class="slide" data-title="Calculator Qalculate! – works with units">
+  <header><div class="kicker">Workshop · Method A · Tools</div><h2>Calculator Qalculate! <small>works with units</small></h2></header>
+  <div class="body" style="gap:40px">
+    <div class="col" style="width:440px;flex:none">
+      <ul class="clean rise" style="--i:0">
+        <li>Free and open-source</li>
+        <li>Type the units together with the numbers</li>
+        <li>Write <code class="kbd">to kN</code> or <code class="kbd">to kPa</code> to convert the result</li>
+      </ul>
+      <div class="why rise" style="--i:1"><b>Why it helps:</b> a wrong unit in the result shows a mistake at once, e.g. kg instead of N means a missing <span class="m">g</span>.</div>
+    </div>
+    <div class="qwin rise" style="--i:1">
+      <div class="fc-title"><span class="lg" style="background:linear-gradient(135deg,#3a7bd5,#2457a6)">Q</span>Qalculate!<span class="wc">–□✕</span></div>
+      <div class="qbody">
+        <div class="qline"><span class="qin">100 kg × 10 m/s^2 to kN</span><span class="qout">= 1 kN</span></div>
+        <div class="qline"><span class="qin">1000 N / (1 m × 1 m) to kPa</span><span class="qout">= 1 kPa</span></div>
+        <div class="qline"><span class="qin">2700 kg/m^3 × 10 m^3 × 10 m/s^2 to kN</span><span class="qout">= 270 kN</span></div>
+        <div class="qline cur"><span class="qin">270 kN / (95 kPa)</span><span class="qout">≈ 2.842 m²</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="src">Source: https://qalculate.github.io/</div>
+</section>
+
+<!-- 22 FREECAD -->
+<section class="slide" data-title="Solution by software (FreeCAD)">
+  <header><div class="kicker">Workshop · Method B</div><h2>Solution by software <small>FreeCAD</small></h2></header>
+  <div class="body" style="flex-direction:column;gap:30px">
+    <p class="lead rise" style="--i:0">Free and open-source, for all platforms. Install <b>FreeCAD 1.0.2 or newer</b>.</p>
+    <div class="plats">
+      <div class="plat rise" style="--i:1"><svg viewBox="0 0 120 100"><rect x="14" y="14" width="92" height="62" rx="6" fill="#00554c"/><rect x="22" y="22" width="76" height="46" fill="#e6f1ef"/><rect x="44" y="76" width="32" height="10" fill="#00554c"/><rect x="34" y="86" width="52" height="6" rx="3" fill="#00554c"/></svg><h4>Windows</h4><p>installer or portable</p></div>
+      <div class="plat rise" style="--i:2"><svg viewBox="0 0 120 100"><rect x="18" y="16" width="84" height="56" rx="6" fill="#00554c"/><rect x="25" y="23" width="70" height="42" fill="#e6f1ef"/><path d="M8 78 h104 l-8 10 h-88z" fill="#00554c"/></svg><h4>Mac</h4><p>Apple Silicon or Intel</p></div>
+      <div class="plat rise" style="--i:3"><svg viewBox="0 0 120 100"><rect x="14" y="14" width="92" height="62" rx="6" fill="#00554c"/><rect x="22" y="22" width="76" height="46" fill="#1b2a28"/><text x="30" y="52" font-family="Consolas,monospace" font-size="18" fill="#5fb3a6">$ _</text><rect x="44" y="76" width="32" height="10" fill="#00554c"/><rect x="34" y="86" width="52" height="6" rx="3" fill="#00554c"/></svg><h4>Linux</h4><p>AppImage</p></div>
+    </div>
+    <div class="lead small muted rise" style="--i:4">Download from <b style="color:var(--teal)">freecad.org</b> → Download.</div>
+  </div>
+  <div class="src">Source: freecad.org</div>
+</section>
+
+<!-- 23 BIM -->
+<section class="slide" data-title="BIM approach">
+  <header><div class="kicker">Workshop · Method B</div><h2>BIM approach <small>Building Information Modelling</small></h2></header>
+  <div class="body">
+    <div class="col" style="width:470px;flex:none;justify-content:center">
+      <ul class="clean rise" style="--i:0">
+        <li><b>Objects</b> in 3D space</li>
+        <li><b>Various information</b> attached to each object</li>
+        <li><b>Easy to share</b> between architects, engineers and builders</li>
+      </ul>
+    </div>
+    <svg class="rise" style="--i:1;flex:1" viewBox="0 0 900 620" id="bimArt"></svg>
+  </div>
+</section>
+
+<!-- 24 FEM -->
+<section class="slide" data-title="FEM / FEA">
+  <header><div class="kicker">Workshop · Method B</div><h2>FEM / FEA <small>Finite Element Modelling / Analysis</small></h2></header>
+  <div class="body" style="gap:28px">
+    <div class="card rise" style="--i:0;flex:1;display:flex;flex-direction:column"><h3>1 · Mesh from elements</h3><svg id="fem1" viewBox="0 0 440 420" style="flex:1;width:100%"></svg></div>
+    <div class="card rise" style="--i:1;flex:1;display:flex;flex-direction:column"><h3>2 · Plot deformed shape</h3><svg id="fem2" viewBox="0 0 440 420" style="flex:1;width:100%"></svg></div>
+    <div class="card rise" style="--i:2;flex:1;display:flex;flex-direction:column"><h3>3 · Plot stress</h3><svg id="fem3" viewBox="0 0 440 420" style="flex:1;width:100%"></svg></div>
+  </div>
+</section>
+
+<!-- 25 FREECAD OVERVIEW -->
+<section class="slide" id="fc-overview" data-title="FreeCAD – workflow overview">
+  <header><div class="kicker">Workshop · Method B · FreeCAD</div><h2>FreeCAD instructions <small>the workflow</small></h2></header>
+  <div class="body" style="flex-direction:column;gap:18px">
+    <div class="flow">
+      <a class="rise" style="--i:0" data-go="fc-1"><div class="n">STEP 1 · PART</div><h4>Geometry</h4><p>Box from the hand calculation</p><svg data-mini="geom"></svg></a>
+      <a class="rise" style="--i:1" data-go="fc-2"><div class="n">STEP 2 · FEM</div><h4>Material</h4><p>Analysis + material, density ρ</p><svg data-mini="mat"></svg></a>
+      <a class="rise" style="--i:2" data-go="fc-3"><div class="n">STEP 3 · FEM</div><h4>Supports</h4><p>Base face + two vertices</p><svg data-mini="sup"></svg></a>
+      <a class="rise" style="--i:3" data-go="fc-4"><div class="n">STEP 4 · FEM</div><h4>Self-weight</h4><p>Gravity against the z-axis</p><svg data-mini="load"></svg></a>
+      <a class="rise" style="--i:4" data-go="fc-5"><div class="n">STEP 5 · FEM</div><h4>Mesh</h4><p>Netgen, second order</p><svg data-mini="mesh"></svg></a>
+      <a class="rise" style="--i:5" data-go="fc-6"><div class="n">STEP 6 · FEM</div><h4>Solve</h4><p>CalculiX, static analysis</p><svg data-mini="solve"></svg></a>
+      <a class="rise" style="--i:6" data-go="fc-7"><div class="n">STEP 7 · FEM</div><h4>Results</h4><p>von Mises stress</p><svg data-mini="res"></svg></a>
+      <a class="rise" style="--i:7" data-go="fc-8"><div class="n">STEP 8 · FEM</div><h4>In detail</h4><p>σ<sub>zz</sub> along the height</p><svg data-mini="line"></svg></a>
+    </div>
+    <div class="small muted rise" style="--i:8">Worked example from the IS: aluminium block 1.70 × 1.70 × 3.50 m on soft clay. Click a step to jump to it.</div>
+  </div>
+</section>
+
+<!-- 26..33 FREECAD STEPS -->
+<section class="slide" id="fc-1" data-title="FreeCAD 1 – Geometry">
+  <header><div class="kicker">FreeCAD · Step 1 / 8</div><h2>Geometry <small>steps 1–3</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">Part</span><b>›</b><span>Part</span><b>›</b><span>Create primitives…</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Start FreeCAD and create a <b>new</b> project.</li>
+        <li>Go to the <b>Part</b> workbench and choose <b>Create primitives…</b> → <b>Box</b>.</li>
+        <li>Enter the dimensions from the hand calculation: <b>Length</b> <code>1700 mm</code>, <b>Width</b> <code>1700 mm</code>, <b>Height</b> <code>3500 mm</code>. <b>Create</b>, then <b>Close</b>.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Use your own design.</b> FreeCAD works in <b>millimetres</b>: 1.70 m = 1700 mm.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="geom"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-2" data-title="FreeCAD 2 – Analysis and material">
+  <header><div class="kicker">FreeCAD · Step 2 / 8</div><h2>Analysis and material <small>steps 4–6</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Model</span><b>›</b><span>Analysis container</span></div>
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Model</span><b>›</b><span>Materials</span><b>›</b><span>Material for solid</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Switch to the <b>FEM</b> workbench and create an <b>Analysis</b>.</li>
+        <li>Add <b>Material for solid</b>, tick <b>use this task panel</b> and check the <b>Density</b>: <code>2700 kg/m^3</code>.</li>
+        <li>Assign the material to your shape: <b>Add</b> → click the box → <b>Box:Solid1</b>.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Only the density matters here:</b> the self-weight comes from it. Young’s modulus and Poisson’s ratio change the deformation, not the stresses.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="mat"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-3" data-title="FreeCAD 3 – Supports">
+  <header><div class="kicker">FreeCAD · Step 3 / 8</div><h2>Supports <small>three displacement constraints</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Model</span><b>›</b><span>Mechanical constraints</span><b>›</b><span>Constraint displacement</span></div>
+      <ol class="rise" style="--i:1">
+        <li><b>Prevent falling down:</b> base face (Box:Face5), <b>Displacement z = 0</b>.</li>
+        <li><b>Prevent horizontal sliding:</b> vertex at (0, 0, 0), <b>Displacement x and y = 0</b>.</li>
+        <li><b>Prevent rotation about the z-axis:</b> vertex at (1700, 0, 0), <b>Displacement y = 0</b>.</li>
+        <li><b>Check</b> the three constraints: click each one in the tree, the arrows show the fixed directions.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Just enough, not more:</b> the block cannot move away, but the base can still expand sideways, like a block standing on the soil.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="sup"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-4" data-title="FreeCAD 4 – Self-weight">
+  <header><div class="kicker">FreeCAD · Step 4 / 8</div><h2>Self-weight <small>step 8</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Model</span><b>›</b><span>Mechanical constraints</span><b>›</b><span>Constraint self weight</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Add the <b>Constraint self weight</b>.</li>
+        <li>Check its direction: <b>Gravity direction (0, 0, −1)</b>, i.e. against the z-axis.</li>
+        <li>The gravity is <b>9806.65 mm/s²</b> = 9.81 m/s².</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Where does the weight act?</b> In every part of the block. The arrow is only its resultant <span class="m">F</span><sub>g</sub>, drawn at the centre of gravity (CG), half-way up the block.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="load"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-5" data-title="FreeCAD 5 – Mesh">
+  <header><div class="kicker">FreeCAD · Step 5 / 8</div><h2>Mesh <small>step 9</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Mesh</span><b>›</b><span>FEM mesh from shape by Netgen</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Select the box and create the <b>Netgen</b> mesh.</li>
+        <li><b>Max. size</b> <code>200 mm</code>, <b>Fineness</b> Moderate.</li>
+        <li>Tick <b>Second order</b>.</li>
+        <li><b>Apply</b>, then <b>OK</b>.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Aim for about 10 elements per edge.</b> With 200 mm the 1700 mm edge gets 9 elements (10 corner nodes); second-order elements add a node in the middle of each, so the stress is reproduced accurately.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="mesh"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-6" data-title="FreeCAD 6 – Solve">
+  <header><div class="kicker">FreeCAD · Step 6 / 8</div><h2>Run the solver <small>step 10</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>double-click SolverCcxTools</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Analysis type <b>Static</b>.</li>
+        <li><b>Write .inp file</b>.</li>
+        <li><b>Run CalculiX</b> and wait for “CalculiX done without error!”. The results <b>CCX_Results</b> are added to the tree.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Error message?</b> Usually a missing material, a missing support (the block can move) or a load without a reference.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="solve"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-7" data-title="FreeCAD 7 – Results">
+  <header><div class="kicker">FreeCAD · Step 7 / 8</div><h2>Plot your results <small>step 11</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>double-click CCX_Results</span><b>›</b><span>Show result</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Choose <b>von Mises stress</b>.</li>
+        <li>Read the <b>Max.</b> value: the largest stress, at the base.</li>
+        <li>Check the agreement with the hand calculation: <span class="m">σ</span> = <span class="m">ρ</span> · <span class="m">g</span> · <span class="m">h</span>.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Expected:</b> 2700 · 9.807 · 3.50 = <b>92.67 kPa</b>. The hand calculation with 10 m/s² gives 94.50 kPa – FreeCAD uses the exact gravity 9.807 m/s².</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="res"></div>
+  </div>
+</section>
+
+<section class="slide" id="fc-8" data-title="FreeCAD 8 – Results in more detail">
+  <header><div class="kicker">FreeCAD · Step 8 / 8</div><h2>Analyse your results in more detail <small>step 12</small></h2></header>
+  <div class="body fcrow">
+    <div class="fcside">
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Results</span><b>›</b><span>Post pipeline from result</span></div>
+      <div class="crumb rise" style="--i:0"><span class="wb">FEM</span><b>›</b><span>Results</span><b>›</b><span>Line clip filter</span></div>
+      <ol class="rise" style="--i:1">
+        <li>Create the <b>pipeline</b> and show the field <b>Stress zz component</b>.</li>
+        <li>Add a <b>Line clip filter</b> from (0, 0, 0) to (0, 0, 3500) mm, resolution 100.</li>
+        <li>Plot the data along the line: the stress grows linearly from the top to the base.</li>
+      </ol>
+      <div class="why rise" style="--i:2"><b>Minus = compression.</b> FreeCAD shows stress in Pa: −9.267e+04 Pa = −92.67 kPa.</div>
+    </div>
+    <div class="fcwin rise" style="--i:1" data-fc="line"></div>
+  </div>
+</section>
+
+<!-- 34 CHECK -->
+<section class="slide" id="fc-chk" data-title="Check – FEM vs. hand calculation">
+  <header><div class="kicker">Workshop · Conclusions</div><h2>Check: FEM vs. hand calculation</h2></header>
+  <div class="body">
+    <div class="dist" style="flex:1.25"><svg id="cmp-svg" viewBox="0 0 900 600"></svg></div>
+    <div class="col" style="width:500px;flex:none">
+      <div class="card rise" style="--i:0">
+        <table class="cmpt">
+          <tr><th>σ<sub>zz</sub> [kPa]</th><th>hand</th><th>FEM</th><th>diff.</th></tr>
+          <tr><td>top</td><td><b>0</b></td><td>0</td><td>0</td></tr>
+          <tr><td>base</td><td><b>−94.50</b></td><td>−92.67</td><td>1.9 %</td></tr>
+        </table>
+        <div class="eq" style="font-size:21px;margin-top:10px">base: <i>σ</i> = −<i>ρ</i> · <i>g</i> · <i>h</i> &emsp; limit: <i>c</i><sub>u</sub> = 95 kPa</div>
+      </div>
+      <div class="why rise" style="--i:1;font-size:19px"><b>Why the difference?</b> Only the gravity: 10 m/s² by hand, 9.81 m/s² in FreeCAD. 9.81 / 10 = 0.98, i.e. about 2 % less – not an error.</div>
+      <div class="why rise" style="--i:2;font-size:19px;border-left-color:var(--teal)"><b>For your conclusions:</b> hand calculation = fast and transparent, FEM = also shows where the stress is and how it changes.</div>
+    </div>
+  </div>
+  <div class="src">Both lines: the worked example from the IS (aluminium 2700 kg·m⁻³, h = 3.50 m). FEM line: the value a correct model with sliding supports gives.</div>
+</section>
+
+<!-- 35 EXAMPLE FROM THE IS -->
+<section class="slide" data-title="Example from the IS">
+  <header><div class="kicker">Workshop · Worked example</div><h2>Example from the IS</h2></header>
+  <div class="body" style="gap:36px">
+    <div class="col" style="width:400px;flex:none">
+      <div class="card rise" style="--i:0"><div class="muted small">Materials</div><div class="lead small" style="margin:4px 0 0">Aluminium <b>2700 kg·m⁻³</b><br>Soft clay <b>95 kPa</b></div></div>
+      <div class="card rise" style="--i:1"><div class="muted small">Dimensions</div><div class="bigstat" style="font-size:38px">170 × 170 × 350 <small>cm</small></div></div>
+      <div class="card teal rise" style="--i:2"><div style="font-size:19px;opacity:.85">Foundation pressure</div><div class="bigstat" style="color:#fff">94.5 <small style="color:#cfe7e2">kPa expected</small></div></div>
+    </div>
+    <div class="proto rise" style="--i:1">
+      <div class="ph">Minimal area of the foundation</div>
+      <div class="pr"><span>Building material volume</span><span><i>V</i><sub>0</sub> = 10 m³</span></div>
+      <div class="pr"><span>Material density</span><span><i>ρ</i> = 2700 kg·m⁻³</span></div>
+      <div class="pr"><span>Subsoil resistance</span><span><i>c</i><sub>u</sub> = 95 kPa = 95 000 Pa</span></div>
+      <div class="pr"><span>Gravitational force</span><span><i>F</i><sub>g</sub> = <i>ρ</i> · <i>V</i><sub>0</sub> · 10 m·s⁻² = 270 000 N</span></div>
+      <div class="pr key"><span>Minimal foundation area</span><span><i>A</i><sub>min</sub> = <i>F</i><sub>g</sub> / <i>c</i><sub>u</sub> = 2.842 m²</span></div>
+      <div class="ph">Designed dimensions <small>(designer’s choice)</small></div>
+      <div class="pr"><span>Foundation edge length</span><span><i>a</i> = 1.700 m &nbsp;≥ √<i>A</i><sub>min</sub> = 1.686 m</span></div>
+      <div class="pr"><span>Height</span><span><i>h</i> = 3.500 m &nbsp;≤ <i>V</i><sub>0</sub> / <i>A</i><sub>min</sub> = 3.519 m</span></div>
+      <div class="ph">Design checks</div>
+      <div class="pr"><span>Volume check</span><span><i>V</i> = <i>h</i> · <i>a</i>² = 10.115 m³ ≥ 10 m³ <b class="okc">OK</b></span></div>
+      <div class="pr"><span>Stress check</span><span><i>σ</i> = <i>ρ</i> · <i>h</i> · 10 m·s⁻² = 94 500 Pa &lt; 95 000 Pa <b class="okc">OK</b></span></div>
+      <div class="pr key"><span>Stress to strength</span><span><i>σ</i> / <i>c</i><sub>u</sub> = 99.47 %</span></div>
+      <div class="pnote">Safe and economical: volume between 10 and 11 m³, stress between 85 and 100 % of the soil strength. This design does not include safety factors yet – they follow in the 2<sup>nd</sup> lecture.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 36 PRESENTATION OF HOMEWORK -->
+<section class="slide" data-title="Presentation of Homework – instructions">
+  <header><div class="kicker">Homework</div><h2>Presentation of Homework</h2></header>
+  <div class="body">
+    <div class="col" style="width:470px;flex:none">
+      <div class="card tint rise" style="--i:0">
+        <svg viewBox="0 0 420 210" width="100%" height="200">
+          <rect x="40" y="18" width="150" height="190" rx="12" fill="#fff" stroke="#f78f65" stroke-width="3"/>
+          <path d="M150 18 v40 h40" fill="#fde3d7" stroke="#f78f65" stroke-width="3"/>
+          <text x="115" y="110" text-anchor="middle" font-size="34" font-weight="800" fill="#e46c3f">PDF</text>
+          <rect x="70" y="135" width="90" height="8" rx="4" fill="#f9d9c9"/><rect x="70" y="153" width="70" height="8" rx="4" fill="#f9d9c9"/><rect x="70" y="171" width="80" height="8" rx="4" fill="#f9d9c9"/>
+          <path d="M215 112 h80" stroke="#00554c" stroke-width="6" stroke-linecap="round"/><path d="M280 94 l22 18 -22 18" fill="none" stroke="#00554c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="315" y="60" width="96" height="104" rx="16" fill="#00554c"/>
+          <text x="363" y="124" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">IS</text>
+        </svg>
+      </div>
+      <p class="lead rise" style="--i:1">Each student uploads the presentation <b>(PDF)</b> in the <b>IS</b>.</p>
+      <p class="lead rise muted small" style="--i:2">The presentation should follow the five parts on the right, in this order.</p>
+    </div>
+    <div class="stages">
+      <div class="stage rise" style="--i:1"><div class="n">1</div><div><h4>Introduction</h4><p>Task definition</p></div></div>
+      <div class="stage rise" style="--i:2"><div class="n">2</div><div><h4>Methods used</h4><p>e.g. hand calculations, FEM</p></div></div>
+      <div class="stage rise" style="--i:3"><div class="n">3</div><div><h4>Designed values + description</h4><p>Why were they chosen?</p></div></div>
+      <div class="stage rise" style="--i:4"><div class="n">4</div><div><h4>Design checks</h4><p>Stress vs. strength · Force vs. capacity</p></div></div>
+      <div class="stage rise" style="--i:5"><div class="n">5</div><div><h4>Conclusions</h4><p>Compare hand calculations and FEM: pros and cons of each method from your point of view…</p></div></div>
+    </div>
+  </div>
+</section>
+</div><!-- /deck -->
+<div id="progress"></div>
+<div id="hint">← → navigate · F fullscreen · M slides · P print / PDF</div>
+<div id="ui"><button id="b-prev">◀</button><button id="b-menu">☰ Slides</button><button id="b-fs">⛶</button><button id="b-next">▶</button></div>
+<div id="menu"><div class="grid"></div></div>
+
+<script>
+/* ================= Deck engine ================= */
+(function(){
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll('.slide')];
+const hooks={};               // index -> {enter(dir),leave(),next(),prev()}
+window.DECK={hooks,slides};
+let cur=-1;
+slides.forEach((s,i)=>{
+  const f=document.createElement('div');f.className='foot';
+  f.innerHTML=(i?'<span>Structural Engineering 1 · Introduction</span>':'')+'<span class="pg">'+(i+1)+' / '+slides.length+'</span>';
+  s.appendChild(f);
+});
+function fit(){
+  const s=Math.min(innerWidth/1600,innerHeight/900);
+  deck.style.transform='translate(-50%,-50%) scale('+s+')';
+  window.DECK.scale=s;
+  window.dispatchEvent(new Event('deckfit'));
+}
+addEventListener('resize',fit);fit();
+function go(i,dir){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  if(i===cur)return;
+  const old=cur;
+  if(old>=0){slides[old].classList.remove('active');hooks[old]&&hooks[old].leave&&hooks[old].leave();}
+  cur=i;
+  void slides[i].offsetWidth;
+  slides[i].classList.add('active');
+  hooks[i]&&hooks[i].enter&&hooks[i].enter(dir==null?(i>old?1:-1):dir);
+  document.getElementById('progress').style.width=((i+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(i+1));
+  [...document.querySelectorAll('#menu a')].forEach((a,k)=>a.classList.toggle('cur',k===i));
+}
+function next(){const h=hooks[cur];if(h&&h.next&&h.next())return;go(cur+1,1);}
+function prev(){const h=hooks[cur];if(h&&h.prev&&h.prev())return;go(cur-1,-1);}
+window.DECK.go=go;
+// menu
+const grid=document.querySelector('#menu .grid');
+slides.forEach((s,i)=>{const a=document.createElement('a');a.href='#';a.innerHTML='<span>'+(i+1)+'</span>'+s.dataset.title;a.onclick=e=>{e.preventDefault();menu(false);go(i);};grid.appendChild(a);});
+function menu(o){document.getElementById('menu').classList.toggle('open',o);}
+document.getElementById('menu').addEventListener('click',e=>{if(e.target.id==='menu')menu(false);});
+document.getElementById('b-menu').onclick=()=>menu(true);
+document.getElementById('b-next').onclick=next;
+document.getElementById('b-prev').onclick=prev;
+function fs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();}
+document.getElementById('b-fs').onclick=fs;
+addEventListener('keydown',e=>{
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA')&&!['PageDown','PageUp','Escape'].includes(e.key)){return;}
+  if(document.getElementById('menu').classList.contains('open')){if(e.key==='Escape'||e.key==='m'||e.key==='M')menu(false);return;}
+  switch(e.key){
+    case 'ArrowRight':case 'PageDown':case ' ':case 'Enter':e.preventDefault();next();break;
+    case 'ArrowLeft':case 'PageUp':case 'Backspace':e.preventDefault();prev();break;
+    case 'Home':go(0);break;case 'End':go(slides.length-1);break;
+    case 'f':case 'F':fs();break;
+    case 'm':case 'M':menu(true);break;
+    case 'p':case 'P':window.print();break;
+  }
+});
+// swipe
+let tx=null;
+deck.addEventListener('touchstart',e=>{if(e.target.closest('canvas,input,button'))return;tx=e.touches[0].clientX;},{passive:true});
+deck.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?next:prev)();});
+window.DECK.start=function(){const n=parseInt(location.hash.slice(1));go(isNaN(n)?0:n-1);};
+})();
+
+/* ================= helpers ================= */
+const SVGNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)rich(e,text);if(parent)parent.appendChild(e);return e;}
+function rich(e,text){text=String(text);e.textContent='';if(text.indexOf('_')<0){e.textContent=text;return;}
+  const re=/_([A-Za-z0-9,]+)/g;let last=0,m;
+  while((m=re.exec(text))){if(m.index>last)e.appendChild(document.createTextNode(text.slice(last,m.index)));
+    const t=document.createElementNS(SVGNS,'tspan');t.setAttribute('font-size','70%');t.setAttribute('dy','0.3em');t.textContent=m[1];e.appendChild(t);
+    const z=document.createElementNS(SVGNS,'tspan');z.setAttribute('dy','-0.3em');z.textContent='\u200b';e.appendChild(z);last=re.lastIndex;}
+  if(last<text.length)e.appendChild(document.createTextNode(text.slice(last)));}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function npdf(x,m,s){return Math.exp(-.5*((x-m)/s)**2)/(s*Math.sqrt(2*Math.PI));}
+function erfc(x){const z=Math.abs(x),t=1/(1+.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));return x>=0?r:2-r;}
+function Phi(x){return .5*erfc(-x/Math.SQRT2);}
+function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;}
+function fmt(x,d){return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/,/g,' ');}
+
+/* ================= Lecture 01 drawings and widgets ================= */
+const C_T='#00554c',C_T2='#0b7a6d',C_T3='#5fb3a6',C_C='#f78f65',C_C2='#e46c3f',C_M='#5d6f6c',C_INK='#1b2a28',C_OK='#2e9e6b',C_BAD='#d8453b';
+function isoP(cx,cy,s){return (x,y,z)=>[cx+(x-y)*.866*s, cy-(x+y)*.5*s-z*s];}
+function poly(svg,P,pts,attrs){return el('polygon',Object.assign({points:pts.map(p=>P(...p).map(v=>v.toFixed(1)).join(',')).join(' ')},attrs),svg);}
+function isoBox(svg,P,b,cols,attrs){ // b=[x0,x1,y0,y1,z0,z1]; visible faces: x=x0, y=y0, top
+  const [x0,x1,y0,y1,z0,z1]=b;const a=Object.assign({stroke:C_T,'stroke-width':1.6,'stroke-linejoin':'round'},attrs||{});
+  const g=el('g',{},svg);
+  poly(g,P,[[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],Object.assign({fill:cols[1]},a));
+  poly(g,P,[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],Object.assign({fill:cols[2]},a));
+  poly(g,P,[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],Object.assign({fill:cols[0]},a));
+  return g;}
+function arrowDown(svg,x,y1,y2,col,w){el('line',{x1:x,y1:y1,x2:x,y2:y2-(w*2.2),stroke:col,'stroke-width':w,'stroke-linecap':'round'},svg);el('path',{d:`M${x-w*1.6} ${y2-w*2.6} L${x} ${y2} L${x+w*1.6} ${y2-w*2.6}z`,fill:col},svg);}
+function arrowUp(svg,x,y1,y2,col,w){el('line',{x1:x,y1:y1,x2:x,y2:y2+(w*2.2),stroke:col,'stroke-width':w,'stroke-linecap':'round'},svg);el('path',{d:`M${x-w*1.6} ${y2+w*2.6} L${x} ${y2} L${x+w*1.6} ${y2+w*2.6}z`,fill:col},svg);}
+function cgSymbol(svg,x,y,r){el('circle',{cx:x,cy:y,r:r+2.5,fill:'#fff'},svg);el('path',{d:`M${x} ${y} L${x} ${y-r} A${r} ${r} 0 0 1 ${x+r} ${y} Z M${x} ${y} L${x} ${y+r} A${r} ${r} 0 0 1 ${x-r} ${y} Z`,fill:C_INK},svg);el('circle',{cx:x,cy:y,r:r,fill:'none',stroke:C_INK,'stroke-width':1.8},svg);}
+const RB=t=>{t=Math.max(0,Math.min(1,t));const st=[[0,[0,0,255]],[.25,[0,200,255]],[.5,[0,220,0]],[.75,[255,240,0]],[1,[255,0,0]]];for(let i=1;i<st.length;i++)if(t<=st[i][0]){const a=st[i-1],b=st[i],f=(t-a[0])/(b[0]-a[0]);return'rgb('+a[1].map((v,k)=>Math.round(v+(b[1][k]-v)*f)).join(',')+')';}return'rgb(255,0,0)';};
+
+/* ---- Title art: the stored block on the subsoil ---- */
+(function(){
+  const svg=document.getElementById('titleArt');
+  const s=72,cx=470,cy=560;
+  const P=(x,y,z)=>[cx+(x-z)*0.866*s, cy-y*s+(x+z)*0.5*s];
+  const L=(a,b,st)=>{const p=P(...a),q=P(...b);const l=el('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:st.c||'#7fc7ba','stroke-width':st.w||2,opacity:st.o||1,pathLength:1,class:'draw','stroke-linecap':'round'},svg);l.style.animationDelay=(st.d||0)+'s';return l;};
+  function box(x0,x1,y0,y1,z0,z1,st){const v=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(e=>L(v[e[0]],v[e[1]],st));}
+  for(let i=-4;i<=4;i++)L([i,0,-4],[i,0,4],{c:'#2f7f73',w:1,o:.35});
+  for(let j=-4;j<=4;j++)L([-4,0,j],[4,0,j],{c:'#2f7f73',w:1,o:.35});
+  // soil layers under the ground
+  [[-.9,'#2f7f73'],[-1.8,'#2f7f73']].forEach(([y,c],k)=>{L([-4,y,4],[4,y,4],{c,w:1,o:.3,d:.1});L([4,y,4],[4,y,-4],{c,w:1,o:.3,d:.1});});
+  box(-.85,.85,0,3.5,-.85,.85,{c:'#ffffff',w:2.4,d:.4});
+  // centre of gravity + resultant
+  const g=P(0,1.75,0);const cg=el('g',{class:'rise'},svg);cg.style.setProperty('--i',12);
+  cgSymbol(cg,g[0],g[1],11);
+  // soil reaction (pressure) under the base
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const x=i*.55,z=j*.55;L([x,-1.2,z],[x,-.12,z],{c:'#f78f65',w:3,d:1.2+(i+j+2)*.06});
+    const t=P(x,-.08,z);const h=el('path',{d:`M${t[0]-6} ${t[1]+11} L${t[0]} ${t[1]} L${t[0]+6} ${t[1]+11}`,fill:'none',stroke:'#f78f65','stroke-width':3,pathLength:1,class:'draw','stroke-linejoin':'round'},svg);h.style.animationDelay=(1.5+(i+j+2)*.06)+'s';}
+})();
+
+/* ---- Lecturer: places on a latitude/longitude grid ---- */
+(function(){
+  const svg=document.getElementById('worldArt');const X=lon=>70+(lon+135)/165*480,Y=lat=>220-(lat-25)/40*180;
+  for(let lon=-130;lon<=30;lon+=10)for(let lat=25;lat<=65;lat+=5)el('circle',{cx:X(lon),cy:Y(lat),r:1.6,fill:'#cfe0dc'},svg);
+  const home=[14.4,50.1];const pl=[['UNBC · Canada',-122.8,53.9],['SDSU · California',-117.2,32.7],['LNU · Sweden',14.8,56.9]];
+  pl.forEach(([n,lon,lat],k)=>{const x1=X(home[0]),y1=Y(home[1]),x2=X(lon),y2=Y(lat);const mx=(x1+x2)/2,my=Math.min(y1,y2)-60-k*12;
+    const p=el('path',{d:`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`,fill:'none',stroke:C_C,'stroke-width':2.5,'stroke-dasharray':'6 6'},svg);
+    el('circle',{cx:x2,cy:y2,r:8,fill:C_C,stroke:'#fff','stroke-width':2.5},svg);
+    el('text',{x:x2+(lon>0?-6:0),y:y2+(lon>0?-16:30),'font-size':19,'font-weight':700,fill:C_C2,'text-anchor':lon>0?'end':'middle'},svg,n);});
+  el('circle',{cx:X(home[0]),cy:Y(home[1]),r:10,fill:C_T,stroke:'#fff','stroke-width':3},svg);
+  el('text',{x:X(home[0]),y:Y(home[1])+32,'font-size':19,'font-weight':800,fill:C_T,'text-anchor':'middle'},svg,'Prague');
+})();
+
+/* ---- Course overview: a frame building ---- */
+(function(){
+  const svg=document.getElementById('ovArt');const P=isoP(440,560,46);
+  const xs=[0,4.5,9],ys=[0,5],lev=[3.3,6.6];
+  const add=(k,fn)=>{const g=el('g',{class:'el','data-k':k},svg);fn(g);return g;};
+  // ground
+  poly(svg,P,[[-2,-2,0],[11,-2,0],[11,7,0],[-2,7,0]],{fill:'#efe3d3',stroke:'#c9b391','stroke-width':1.5});
+  const C={foot:['#cfd6da','#b3bcc1','#99a3a9'],col:['#cfe3df','#9cc9c1','#7fb3aa'],beam:['#f9d9c9','#f6b496','#ef9a76'],slab:['#e6f1ef','#cfe3df','#b7d4ce']};
+  const order=[];
+  xs.forEach(x=>ys.forEach(y=>order.push(['foot',[x-.7,x+.7,y-.7,y+.7,-.6,0]])));
+  lev.forEach((zt,li)=>{const zb=li?lev[li-1]+.3:0;
+    xs.forEach(x=>ys.forEach(y=>order.push(['col',[x-.2,x+.2,y-.2,y+.2,zb,zt-.45]])));
+    ys.forEach(y=>order.push(['beam',[-.2,9.2,y-.2,y+.2,zt-.45,zt]]));
+    xs.forEach(x=>order.push(['beam',[x-.2,x+.2,-.2,5.2,zt-.45,zt]]));
+    order.push(['slab',[-.6,9.6,-.6,5.6,zt,zt+.3]]);
+  });
+  // painter: per level as listed, within a level far (large x+y) first
+  const groups=[];let cur=[];order.forEach(o=>{cur.push(o);if(o[0]==='slab'){groups.push(cur);cur=[];}});
+  groups.forEach((gr,gi)=>{const sl=gr.pop();const fo=gi===0?gr.filter(o=>o[0]==='foot'):[];const rest=gr.filter(o=>o[0]!=='foot');
+    fo.concat(rest.sort((a,b)=>(b[1][0]+b[1][2])-(a[1][0]+a[1][2]))).forEach(([k,b])=>add(k,g=>isoBox(g,P,b,C[k],{'stroke-width':1.2})));
+    add('slab',g=>isoBox(g,P,sl[1],C.slab,{'stroke-width':1.4,'fill-opacity':.92}));});
+  // labels (shown for the picked element)
+  const lab=(k,pt,txt,dx,dy)=>{const g=el('g',{class:'lab','data-k':k},svg);const p=P(...pt);el('line',{x1:p[0],y1:p[1],x2:p[0]+dx,y2:p[1]+dy,stroke:C_C2,'stroke-width':2.5},g);el('circle',{cx:p[0],cy:p[1],r:6,fill:C_C2},g);
+    el('text',{x:p[0]+dx+(dx>0?10:-10),y:p[1]+dy+8,'font-size':28,'font-weight':800,fill:C_C2,'text-anchor':dx>0?'start':'end'},g,txt);};
+  lab('beam',[6.8,0,6.4],'Beam',150,-60);lab('slab',[2.5,1,6.9],'Slab',-150,-70);lab('foot',[0,0,-.3],'Footing',-120,40);lab('col',[0,0,1.8],'Column',-150,-10);
+  const items=[...document.querySelectorAll('#ovList button')];
+  function pick(k){svg.classList.add('pick');svg.querySelectorAll('.el').forEach(e=>e.classList.toggle('on',e.dataset.k===k));svg.querySelectorAll('.lab').forEach(e=>e.style.display=e.dataset.k===k?'':'none');items.forEach(b=>b.classList.toggle('on',b.dataset.k===k));}
+  items.forEach(b=>b.onclick=()=>pick(b.dataset.k));
+  const idx=DECK.slides.indexOf(svg.closest('.slide'));let n=0;const keys=items.map(b=>b.dataset.k);
+  DECK.hooks[idx]={enter(dir){n=dir<0?keys.length-1:0;pick(keys[n]);},next(){if(n<keys.length-1){pick(keys[++n]);return true;}return false;},prev(){if(n>0){pick(keys[--n]);return true;}return false;}};
+  pick('beam');
+})();
+
+/* ---- Evaluation breakdown: 100 points ---- */
+(function(){
+  const svg=document.getElementById('ptsArt');const W=1420,s=W/100;let x=0;
+  const parts=[[40,'Final exam',C_T],[20,'Mid-term tests',C_T2],[10,'Active participation',C_T3],[24,'Required homework',C_C2],[6,'Required presentation',C_C]];
+  parts.forEach(([v,n,c],i)=>{const r=el('rect',{x:x*s,y:70,width:v*s-4,height:90,rx:10,fill:c,class:'hbarx'},svg);r.style.setProperty('--d',(i*180)+'ms');
+    el('text',{x:x*s+16,y:128,'font-size':v>8?36:26,'font-weight':800,fill:'#fff'},svg,v);
+    const last=i===parts.length-1;el('text',{x:last?W:x*s+4,y:i%2?205:50,'font-size':22,'font-weight':700,fill:c,'text-anchor':last?'end':'start'},svg,n);x+=v;});
+  el('text',{x:W,y:242,'text-anchor':'end','font-size':20,fill:C_M},svg,'max. 100 points');
+})();
+
+/* ---- Prefixes ---- */
+function ladder(svg,nodes,ops){
+  const W=1420,y=120,n=nodes.length,dx=(W-320)/(n-1);
+  nodes.forEach((d,i)=>{const x=160+i*dx;const base=i===0;
+    el('circle',{cx:x,cy:y,r:62,fill:base?'#fff':(i%2?C_T:C_C),stroke:base?C_T:'none','stroke-width':3},svg);
+    el('text',{x,y:y+(base?10:16),'text-anchor':'middle','font-size':base?32:50,'font-weight':800,fill:base?C_T:'#fff'},svg,d[0]);
+    el('text',{x,y:y+100,'text-anchor':'middle','font-size':26,'font-weight':700,fill:C_INK},svg,d[1]);
+    el('text',{x,y:y+134,'text-anchor':'middle','font-size':23,fill:C_M},svg,d[2]);
+    el('text',{x,y:y+174,'text-anchor':'middle','font-size':23,fill:C_T,'font-weight':700},svg,d[3]);
+    if(i<n-1){const x1=x+72,x2=x+dx-72;el('line',{x1,y1:y,x2:x2-10,y2:y,stroke:'#cfe0dc','stroke-width':5},svg);el('path',{d:`M${x2-14} ${y-10} L${x2} ${y} L${x2-14} ${y+10}z`,fill:'#cfe0dc'},svg);
+      el('text',{x:(x1+x2)/2,y:y-16,'text-anchor':'middle','font-size':22,'font-weight':800,fill:C_C2},svg,ops[i]);}
+  });
+}
+ladder(document.getElementById('prefMul'),[['1 m','Meter','factor 1','m'],['k','Kilo','1 000 = 10³','Kilometer (km)'],['M','Mega','1 000 000 = 10⁶','Megameter (Mm)'],['G','Giga','1 000 000 000 = 10⁹','Gigameter (Gm)']],['× 1000','× 1000','× 1000']);
+ladder(document.getElementById('prefSub'),[['1 m','Meter','factor 1','m'],['c','Centi','0.01 = 10⁻²','Centimeter (cm)'],['m','Milli','0.001 = 10⁻³','Millimeter (mm)'],['μ','Micro','0.000001 = 10⁻⁶','Micrometer (μm)']],['÷ 100','÷ 10','÷ 1000']);
+
+/* ---- Powers of units: the 1 m cube ---- */
+(function(){
+  const svg=document.getElementById('cubeArt');const P=isoP(280,470,190);
+  isoBox(svg,P,[0,1,0,1,0,1],['#e6f1ef','#cfe3df','#b7d4ce'],{'stroke-width':2.5});
+  const g=el('g',{opacity:.35},svg);for(let k=1;k<10;k++){const t=k/10;[[[0,t,0],[0,t,1]],[[0,0,t],[0,1,t]],[[t,0,0],[t,0,1]],[[0,0,t],[1,0,t]],[[t,0,1],[t,1,1]],[[0,t,1],[1,t,1]]].forEach(([a,b])=>{const p=P(...a),q=P(...b);el('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:C_T,'stroke-width':1},g);});}
+  isoBox(svg,P,[0,.1,0,.1,.9,1],['#fde3d7','#f9b393','#f78f65'],{stroke:C_C2,'stroke-width':2});
+  const p=P(.05,0,.95);el('line',{x1:p[0],y1:p[1],x2:p[0]-150,y2:p[1]-110,stroke:C_C2,'stroke-width':2},svg);
+  el('text',{x:p[0]-160,y:p[1]-118,'font-size':22,'font-weight':800,fill:C_C2,'text-anchor':'middle'},svg,'1 mm³');
+  const t=(pt,txt,dx,dy,rot)=>{const q=P(...pt);el('text',{x:q[0]+dx,y:q[1]+dy,'font-size':24,'font-weight':700,fill:C_T,'text-anchor':'middle',transform:rot?`rotate(${rot} ${q[0]+dx} ${q[1]+dy})`:''},svg,txt);};
+  t([.5,0,0],'1 m = 1000 mm',50,40,-30);t([0,.5,0],'1 m',-40,40,30);t([1,0,.5],'1 m',40,0,0);
+  el('text',{x:280,y:560,'text-anchor':'middle','font-size':22,fill:C_M},svg,'1000 × 1000 × 1000 cubes of 1 mm³');
+})();
+
+/* ---- Word problem: the man ---- */
+(function(){
+  const svg=document.getElementById('manArt');
+  el('rect',{x:30,y:470,width:410,height:28,rx:6,fill:'#cfe3df',stroke:C_T,'stroke-width':2},svg);
+  el('rect',{x:30,y:498,width:410,height:70,fill:'url(#hatchL1)'},svg);
+  const d=el('defs',{},svg);const pt=el('pattern',{id:'hatchL1',width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},d);el('line',{x1:0,y1:0,x2:0,y2:12,stroke:'#b7d4ce','stroke-width':3},pt);
+  // person
+  const c=C_T3;el('circle',{cx:200,cy:110,r:34,fill:c},svg);
+  el('path',{d:'M150 160 Q200 145 250 160 L262 300 L232 300 L228 220 L222 300 L178 300 L172 220 L168 300 L138 300z',fill:c},svg);
+  el('rect',{x:176,y:296,width:22,height:172,rx:9,fill:c},svg);el('rect',{x:202,y:296,width:22,height:172,rx:9,fill:c},svg);
+  cgSymbol(svg,200,250,12);
+  arrowDown(svg,330,180,460,C_C,9);
+  el('text',{x:350,y:300,'font-size':38,'font-weight':800,fill:C_C2},svg,'F');
+  el('text',{x:350,y:340,'font-size':26,'font-weight':700,fill:C_C2},svg,'= 1 kN');
+  el('text',{x:200,y:40,'text-anchor':'middle','font-size':26,'font-weight':700,fill:C_T},svg,'m = 100 kg');
+})();
+
+/* ---- Bookshelf ---- */
+(function(){
+  const svg=document.getElementById('shelfArt');const names=['Structural Eng. Handbook','Timber','Masonry','Steel','Concrete','Energy Manual','Building Constr. Illustrated'];
+  const cols=[C_T,C_C,C_T3,C_T2,'#9aa3a8',C_C2,C_T];let x=20;
+  names.forEach((n,i)=>{const w=[52,44,44,46,44,42,56][i],h=[440,400,380,410,390,360,430][i];const y=540-h;
+    el('rect',{x,y,width:w-4,height:h,rx:5,fill:cols[i]},svg);el('rect',{x:x+4,y:y+14,width:w-12,height:6,fill:'rgba(255,255,255,.5)'},svg);
+    el('text',{x:x+w/2+5,y:y+h-20,'font-size':19,'font-weight':700,fill:'#fff',transform:`rotate(-90 ${x+w/2+5} ${y+h-20})`},svg,n);x+=w+4;});
+  el('rect',{x:0,y:540,width:380,height:18,rx:4,fill:'#c9b391'},svg);
+})();
+
+/* ---- Density ranges ---- */
+(function(){
+  const svg=document.getElementById('densArt');const ml=230,mr=40,W=980,X=v=>ml+v/8500*(W-ml-mr);
+  const rows=[['Steel',7800,7900,'#8d9ea3'],['Concrete',2500,2600,'#b9bcbd'],['Glass',2400,2600,'#8fd3e8'],['Timber',400,900,'#d29b5c']];
+  for(let v=0;v<=8000;v+=1000){el('line',{x1:X(v),x2:X(v),y1:30,y2:520,stroke:'#e6eeec'},svg);el('text',{x:X(v),y:552,'text-anchor':'middle','font-size':18,fill:C_M},svg,fmt(v,0));}
+  el('text',{x:(ml+W-mr)/2,y:590,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'ρ [kg·m⁻³]');
+  el('line',{x1:X(2700),x2:X(2700),y1:30,y2:520,stroke:C_C2,'stroke-width':3,'stroke-dasharray':'8 6'},svg);
+  rows.forEach(([n,a,b,c],i)=>{const y=70+i*112;
+    el('rect',{x:20,y:y-28,width:56,height:56,rx:10,fill:c},svg);
+    el('text',{x:92,y:y+9,'font-size':26,'font-weight':700,fill:C_INK},svg,n);
+    const r=el('rect',{x:X(a),y:y-20,width:Math.max(10,X(b)-X(a)),height:40,rx:8,fill:i%2?C_C:C_T,class:'hbarx'},svg);r.style.setProperty('--d',(i*150)+'ms');
+    const lx=X(b)+14>W-200?X(a)-14:X(b)+14;el('text',{x:lx,y:y+9,'stroke':'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':22,'font-weight':800,fill:i%2?C_C2:C_T,'text-anchor':lx<X(a)?'end':'start'},svg,a+' – '+b);});
+  el('text',{x:X(2700)+10,y:28,'font-size':19,'font-weight':800,fill:C_C2},svg,'aluminium 2700');
+})();
+
+/* ---- Soil strength ---- */
+(function(){
+  const svg=document.getElementById('soilArt');const ml=90,mr=40,W=980,X=v=>ml+v/1000*(W-ml-mr);
+  const d=el('defs',{},svg);
+  const pat=(id,draw)=>{const p=el('pattern',{id,width:40,height:40,patternUnits:'userSpaceOnUse'},d);draw(p);};
+  pat('sD',p=>{el('rect',{width:40,height:40,fill:'#efe3d3'},p);[[6,8],[22,14],[34,30],[12,30],[28,4]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:2,fill:'#c9b391'},p));});
+  pat('sC',p=>{el('rect',{width:40,height:40,fill:'#e3cfa9'},p);[[6,8],[22,14],[34,30],[12,30],[28,4],[18,24],[4,20],[30,18]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:3,fill:'#bf9d66'},p));});
+  pat('sB',p=>{el('rect',{width:40,height:40,fill:'#d8c3a5'},p);el('ellipse',{cx:10,cy:10,rx:8,ry:6,fill:'#a98a5f'},p);el('ellipse',{cx:30,cy:26,rx:9,ry:7,fill:'#b89a6e'},p);el('ellipse',{cx:12,cy:32,rx:6,ry:4,fill:'#9b7c52'},p);});
+  pat('sA',p=>{el('rect',{width:40,height:40,fill:'#9aa3a8'},p);el('path',{d:'M0 14 L18 10 L40 18 M8 40 L14 24 L40 30',stroke:'#6f7a80','stroke-width':2,fill:'none'},p);});
+  const rows=[['D',20,'Deposits of loose-to-medium cohesionless soil','sD'],['C',70,'Dense or medium dense sand, gravel or stiff clay','sC'],['B',250,'Very dense sand, gravel or very stiff clay','sB'],['A',800,'Rock or other rock-like formation','sA']];
+  for(let v=0;v<=1000;v+=100){el('line',{x1:X(v),x2:X(v),y1:30,y2:520,stroke:'#e6eeec'},svg);el('text',{x:X(v),y:552,'text-anchor':'middle','font-size':18,fill:C_M},svg,v);}
+  el('text',{x:(ml+W-mr)/2,y:590,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'c_u [kPa]');
+  el('line',{x1:X(95),x2:X(95),y1:30,y2:520,stroke:C_C2,'stroke-width':3,'stroke-dasharray':'8 6'},svg);
+  rows.forEach(([n,v,txt,p],i)=>{const y=80+i*118;
+    el('rect',{x:10,y:y-34,width:64,height:68,rx:10,fill:`url(#${p})`,stroke:'#8b7457','stroke-width':1.5},svg);
+    el('text',{x:42,y:y+12,'text-anchor':'middle','font-size':30,'font-weight':900,fill:'#fff',stroke:'#5b4a33','stroke-width':4,'paint-order':'stroke'},svg,n);
+    const r=el('rect',{x:X(0),y:y-34,width:Math.max(8,X(v)-X(0)),height:30,rx:7,fill:i%2?C_C:C_T,class:'hbarx'},svg);r.style.setProperty('--d',(i*150)+'ms');
+    el('text',{x:X(v)+12,y:y-11,'stroke':'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':24,'font-weight':800,fill:i%2?C_C2:C_T},svg,v+' kPa');
+    el('text',{x:X(0)+8,y:y+26,'stroke':'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':19,fill:C_M},svg,txt);});
+  el('text',{x:X(95)+10,y:28,'font-size':19,'font-weight':800,fill:C_C2},svg,'soft clay 95');
+})();
+
+/* ---- Hand calculation: sand on a tile ---- */
+(function(){
+  const svg=document.getElementById('sandArt');const P=isoP(250,380,120);
+  el('rect',{x:0,y:395,width:500,height:200,fill:'#efe3d3'},svg);
+  isoBox(svg,P,[-.5,.5,-.5,.5,0,.08],['#e6f1ef','#cfe3df','#b7d4ce'],{'stroke-width':2});
+  // sand heap
+  const a=P(-.42,-.42,.08),b=P(.42,-.42,.08),c=P(.42,.42,.08),top=P(0,0,.75);
+  el('path',{d:`M${P(-.42,.42,.08).join(' ')} L${a.join(' ')} L${b.join(' ')} L${c.join(' ')} Q${top[0]+60} ${top[1]+30} ${top[0]} ${top[1]} Q${top[0]-70} ${top[1]+40} ${P(-.42,.42,.08).join(' ')}z`,fill:'#e7c98f',stroke:'#b8955a','stroke-width':2},svg);
+  const r=rng(5);for(let i=0;i<60;i++){const x=top[0]-80+r()*160,y=top[1]+20+r()*90;el('circle',{cx:x,cy:y,r:1.8,fill:'#b8955a'},svg);}
+  arrowDown(svg,top[0],40,top[1]-8,C_C,9);
+  el('text',{x:top[0]-20,y:62,'font-size':25,'font-weight':800,fill:C_C2,'text-anchor':'end'},svg,'External force');el('text',{x:top[0]-20,y:92,'font-size':25,'font-weight':800,fill:C_C2,'text-anchor':'end'},svg,'(load)');
+  el('text',{x:top[0]-20,y:124,'font-size':24,fill:C_C2,'text-anchor':'end'},svg,'F = 1 kN').id='s19F';
+  for(let k=-2;k<=2;k++){const q=P(k*.2,-.5,0);arrowUp(svg,q[0],q[1]+90,q[1]+6,C_T,4);}
+  el('text',{x:250,y:548,'text-anchor':'middle','font-size':24,'font-weight':800,fill:C_T},svg,'Internal force (stress)');el('text',{x:250,y:578,'text-anchor':'middle','font-size':24,fill:C_T},svg,'σ = 1 kPa').id='s19S';
+  el('text',{x:495,y:P(.5,-.5,0)[1]+44,'text-anchor':'end','font-size':20,fill:C_M},svg,'1 m × 1 m').id='s19T';
+  // calculator
+  const m=document.getElementById('s19m'),aa=document.getElementById('s19a');
+  function upd(){const M=+m.value,A=+aa.value,F=M*10,s=F/(A*A);
+    document.getElementById('s19mo').textContent=fmt(M,0)+' kg';document.getElementById('s19ao').textContent=fmt(A,1)+' m';
+    const nz=v=>fmt(v,3).replace(/\.?0+$/,'');document.getElementById('s19F').textContent='F = '+nz(F/1000)+' kN';document.getElementById('s19S').textContent='σ = '+nz(s/1000)+' kPa';document.getElementById('s19T').textContent=fmt(A,1)+' m × '+fmt(A,1)+' m';
+    document.getElementById('s19out').innerHTML=`<i>F</i> = ${fmt(F/1000,2)} <span class="u">kN</span> &emsp; <i>σ</i> = <i>F</i> / <i>a</i>² = <b>${fmt(s/1000,3)} kPa</b>`;}
+  m.oninput=upd;aa.oninput=upd;upd();
+})();
+
+/* ---- From pressure to design: height slider ---- */
+(function(){
+  const svg=document.getElementById('s20svg');const rho=2700,g=10,V=10,cu=95000,hmax=cu/(rho*g);
+  const inp=document.getElementById('s20h');
+  function draw(){
+    const h=+inp.value,A=V/h,a=Math.sqrt(A),s=rho*g*h,ok=s<=cu;
+    document.getElementById('s20ho').textContent=fmt(h,2)+' m';
+    document.getElementById('s20tab').innerHTML=`<tr><td>base area <i class="m">A</i> = <i class="m">V</i> / <i class="m">h</i></td><td><b>${fmt(A,2)} m²</b></td></tr><tr><td>edge <i class="m">a</i> = √<i class="m">A</i></td><td><b>${fmt(a,2)} m</b></td></tr><tr><td>pressure <i class="m">σ</i> = <i class="m">ρ g h</i></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/1000,1)} kPa</b></td></tr><tr><td>σ / <i class="m">c</i><sub>u</sub></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/cu*100,1)} %</b></td></tr>`;
+    svg.innerHTML='';
+    const P=isoP(300,500,46);
+    poly(svg,P,[[-3.3,-3.3,0],[3.3,-3.3,0],[3.3,3.3,0],[-3.3,3.3,0]],{fill:'#efe3d3',stroke:'#c9b391','stroke-width':1.5});
+    isoBox(svg,P,[-a/2,a/2,-a/2,a/2,0,h],['#eceff3','#d9dde3','#b4bcc6'],{'stroke-width':2});
+    el('text',{x:P(-a/2,a/2,h/2)[0]-14,y:P(-a/2,a/2,h/2)[1],'text-anchor':'end','font-size':22,'font-weight':700,fill:C_T},svg,'h = '+fmt(h,2)+' m');
+    el('text',{x:P(a/2,-a/2,0)[0]+10,y:P(a/2,-a/2,0)[1]+26,'font-size':20,fill:C_M},svg,'a = '+fmt(a,2)+' m');
+    // bars
+    const bx=620,base=540,sc=380/140000;
+    const bar=(x,v,col,lab,val)=>{el('rect',{x,y:base-v*sc,width:90,height:v*sc,rx:8,fill:col},svg);el('text',{x:x+45,y:base-v*sc-14,'text-anchor':'middle','font-size':22,'font-weight':800,fill:col},svg,val);el('text',{x:x+45,y:base+30,'text-anchor':'middle','font-size':20,'font-weight':700,fill:C_INK},svg,lab);};
+    bar(bx,s,ok?C_OK:C_BAD,'σ',fmt(s/1000,1)+' kPa');bar(bx+130,cu,C_T,'c_u','95 kPa');
+    el('line',{x1:bx-20,x2:bx+240,y1:base-cu*sc,y2:base-cu*sc,stroke:C_T,'stroke-dasharray':'6 6','stroke-width':2},svg);
+    el('line',{x1:bx-20,x2:bx+240,y1:base,y2:base,stroke:C_INK,'stroke-width':2},svg);
+    el('text',{x:bx+110,y:44,'text-anchor':'middle','font-size':24,'font-weight':800,fill:ok?C_OK:C_BAD},svg,ok?'SAFE':'THE SOIL FAILS');
+    el('text',{x:bx+110,y:74,'text-anchor':'middle','font-size':19,fill:C_M},svg,'largest height h_max = '+fmt(hmax,2)+' m');
+  }
+  inp.oninput=draw;draw();
+})();
+
+/* ---- BIM ---- */
+(function(){
+  const svg=document.getElementById('bimArt');const P=isoP(380,520,34);
+  poly(svg,P,[[-1,-1,0],[13,-1,0],[13,9,0],[-1,9,0]],{fill:'#efe3d3',stroke:'#c9b391','stroke-width':1.5});
+  isoBox(svg,P,[0,12,0,8,0,.4],['#cfd6da','#b3bcc1','#99a3a9'],{'stroke-width':1.2});
+  isoBox(svg,P,[0,12,7.7,8,.4,6],['#e6f1ef','#cfe3df','#b7d4ce'],{'stroke-width':1.2});
+  isoBox(svg,P,[11.7,12,0,7.7,.4,6],['#e6f1ef','#cfe3df','#b7d4ce'],{'stroke-width':1.2});
+  isoBox(svg,P,[0,.3,0,7.7,.4,6],['#e6f1ef','#cfe3df','#b7d4ce'],{'stroke-width':1.2});
+  poly(svg,P,[[0,2.5,2],[0,5.5,2],[0,5.5,4.5],[0,2.5,4.5]],{fill:'#bfe3f2',stroke:C_T,'stroke-width':1.5});
+  isoBox(svg,P,[0,12,0,8,6,6.4],['#fde3d7','#f9b393','#f78f65'],{stroke:C_C2,'stroke-width':1.5});
+  const tag=(pt,x,y,title,lines)=>{const p=P(...pt);el('line',{x1:p[0],y1:p[1],x2:x,y2:y,stroke:C_C2,'stroke-width':2},svg);el('circle',{cx:p[0],cy:p[1],r:6,fill:C_C2},svg);
+    const h=34+lines.length*26;el('rect',{x:x-4,y:y-24,width:250,height:h,rx:12,fill:'#fff',stroke:'#d5e2df','stroke-width':2},svg);
+    el('text',{x:x+12,y:y+2,'font-size':20,'font-weight':800,fill:C_T},svg,title);lines.forEach((l,i)=>el('text',{x:x+12,y:y+30+i*26,'font-size':18,fill:C_M},svg,l));};
+  tag([6,0,6.4],640,60,'Roof slab',['material: timber','thickness: 400 mm','load: snow']);
+  tag([0,4,3.2],20,90,'Window',['size: 3.0 × 2.5 m','supplier, price']);
+  tag([12,4,3],650,330,'Wall',['material: brick','thickness: 300 mm','fire resistance']);
+})();
+
+/* ---- FEM: cantilever ---- */
+(function(){
+  const nx=12,ny=3,x0=60,x1=410,yc=210,hh=70,Lb=x1-x0;
+  function beam(svg,mode){
+    el('rect',{x:20,y:110,width:40,height:200,fill:'url(#fhatch)'},svg);
+    const d=el('defs',{},svg);const pt=el('pattern',{id:'fhatch',width:10,height:10,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},d);el('rect',{width:10,height:10,fill:'#e6f1ef'},pt);el('line',{x1:0,y1:0,x2:0,y2:10,stroke:C_T3,'stroke-width':3},pt);
+    el('line',{x1:60,y1:110,x2:60,y2:310,stroke:C_T,'stroke-width':3},svg);
+    const defl=x=>{const t=(x-x0)/Lb;return mode>=2?110*t*t*(3-t)/2:0;};
+    const node=(i,j)=>{const x=x0+Lb*i/nx,y=yc-hh/2+hh*j/ny;const t=(x-x0)/Lb;const rot=mode>=2?Math.atan(110*3*t*(2-t)/2/Lb):0;return[x-(y-yc)*Math.sin(rot),y+defl(x)];};
+    if(mode>=2){el('rect',{x:x0,y:yc-hh/2,width:Lb,height:hh,fill:'none',stroke:'#9aa3a8','stroke-width':2,'stroke-dasharray':'7 6'},svg);}
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const a=node(i,j),b=node(i+1,j),c=node(i+1,j+1),e=node(i,j+1);
+      let fill=mode===1?'#e6f1ef':'#cfe3df';
+      if(mode===3){const xm=x0+Lb*(i+.5)/nx,ym=(j+.5)/ny-.5;const sv=(x1-xm)/Lb*ym*2;fill=RB(.5+sv*.5);}
+      [[a,b,c],[a,c,e]].forEach(tr=>el('polygon',{points:tr.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill,stroke:mode===3?'rgba(0,0,0,.25)':C_T,'stroke-width':mode===3?.6:1},svg));}
+    if(mode>=2){const e=node(nx,ny);arrowDown(svg,e[0],e[1]-150-defl(x1)+40,e[1]-hh-2,C_C,6);}
+    if(mode===1){arrowDown(svg,x1,60,yc-hh/2-4,C_C,6);el('text',{x:x1-14,y:80,'text-anchor':'end','font-size':22,'font-weight':800,fill:C_C2},svg,'F');}
+    if(mode===3){el('text',{x:x0+8,y:110,'font-size':19,'font-weight':700,fill:'#d8453b'},svg,'tension');el('text',{x:x0+8,y:390,'font-size':19,'font-weight':700,fill:'#1c3fb5'},svg,'compression');}
+    if(mode===2){el('text',{x:x0+8,y:390,'font-size':19,fill:C_M},svg,'deformation exaggerated');}
+  }
+  beam(document.getElementById('fem1'),1);beam(document.getElementById('fem2'),2);beam(document.getElementById('fem3'),3);
+})();
+
+/* ================= FreeCAD mock windows ================= */
+(function(){
+  const L=1700,Wd=1700,H=3500,SIG=92673;
+  function iso(svg,o){
+    const vw=o.vw||800,vh=o.vh||520;svg.setAttribute('viewBox',`0 0 ${vw} ${vh}`);
+    const s=o.s||.08,cx=o.cx||vw*.5,cy=o.cy||vh*.92;
+    const P=(x,y,z)=>[cx+(x-y)*.866*s,cy-(x+y)*.5*s-z*s];
+    const pts=a=>a.map(p=>P(...p).map(v=>v.toFixed(1)).join(',')).join(' ');
+    const m=o.mode;
+    const col={geom:['#d8fbfb','#bfe0fb','#a9d3f6'],fem:['#c9cdd1','#a7adb2','#8d9398']}[m==='geom'?'geom':'fem'];
+    const r=rng(17);
+    if(o.hidden||o.base){el('polyline',{points:pts([[0,Wd,0],[L,Wd,0],[L,0,0]]),fill:'none',stroke:'#7a8288','stroke-dasharray':'5 5','stroke-width':1.2},svg);}
+    if(o.base){el('polygon',{points:pts([[0,0,0],[L,0,0],[L,Wd,0],[0,Wd,0]]),fill:'rgba(30,190,60,.30)',stroke:'#1aa33a','stroke-width':2.5},svg);}
+    const faces=[{f:(u,v)=>[0,Wd*(1-u),H*v],c:col[1],nu:7,nv:14},{f:(u,v)=>[L*u,0,H*v],c:col[2],nu:7,nv:14},{f:(u,v)=>[L*u,Wd*v,H],c:col[0],nu:7,nv:7,top:1}];
+    faces.forEach(F=>{
+      const grid=[];for(let i=0;i<=F.nu;i++){grid[i]=[];for(let j=0;j<=F.nv;j++){let u=i/F.nu,v=j/F.nv;if(i>0&&i<F.nu)u+=(r()-.5)*.6/F.nu;if(j>0&&j<F.nv)v+=(r()-.5)*.6/F.nv;grid[i][j]=F.f(u,v);}}
+      if(m==='mesh'||m==='res'||m==='solve'||m==='line'){
+        for(let i=0;i<F.nu;i++)for(let j=0;j<F.nv;j++){const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+          const tris=(i+j)%2?[[a,b,c],[a,c,d]]:[[a,b,d],[b,c,d]];
+          tris.forEach(t=>{let fill=F.c;
+            if(m==='res'||m==='line'){const z=(t[0][2]+t[1][2]+t[2][2])/3;fill=F.top?RB(0):RB(1-z/H);}
+            if(m==='mesh'||m==='solve')fill=F.top?'#f2e46a':(F===faces[0]?'#e2cf4c':'#c9b438');
+            el('polygon',{points:pts(t),fill,stroke:(m==='res'||m==='line')?'rgba(0,0,0,.18)':'rgba(20,25,30,.55)','stroke-width':(m==='res'||m==='line')?.5:.8},svg);});}
+      }else el('polygon',{points:pts([F.f(0,0),F.f(1,0),F.f(1,1),F.f(0,1)]),fill:F.c,stroke:m==='geom'?'#6aa7e0':'#3c4348','stroke-width':1.5},svg);
+    });
+    if(o.solid){[[[0,0,0],[0,Wd,0],[0,Wd,H],[0,0,H]],[[0,0,0],[L,0,0],[L,0,H],[0,0,H]],[[0,0,H],[L,0,H],[L,Wd,H],[0,Wd,H]]].forEach(f=>el('polygon',{points:pts(f),fill:'rgba(30,190,60,.32)',stroke:'#1aa33a','stroke-width':2},svg));}
+    if(o.cones){const cone=(x,y)=>{const p=P(x,y,0);el('path',{d:`M${p[0]} ${p[1]} l-5 14 h10z`,fill:'#1aa33a'},svg);};for(let k=0;k<=4;k++){cone(0,Wd*k/4);cone(L*k/4,0);}}
+    (o.verts||[]).forEach(v=>{const p=P(...v.p);el('circle',{cx:p[0],cy:p[1],r:8,fill:v.c||'#f78f65',stroke:'#fff','stroke-width':2.5},svg);});
+    if(o.gravity){const top=P(L/2,Wd/2,H),bot=P(L/2,Wd/2,0),c=P(L/2,Wd/2,H/2),t=P(L/2,Wd/2,H*.12);
+      el('line',{x1:top[0],y1:top[1],x2:bot[0],y2:bot[1],stroke:'#5b2f8f','stroke-width':1.5,'stroke-dasharray':'6 5'},svg);
+      el('line',{x1:c[0],y1:c[1],x2:t[0],y2:t[1]-14,stroke:'#fff','stroke-width':9},svg);el('line',{x1:c[0],y1:c[1],x2:t[0],y2:t[1]-14,stroke:'#7b3fb5','stroke-width':5},svg);
+      el('path',{d:`M${t[0]-10} ${t[1]-18} L${t[0]} ${t[1]} L${t[0]+10} ${t[1]-18}z`,fill:'#7b3fb5',stroke:'#fff','stroke-width':1.5},svg);
+      cgSymbol(svg,c[0],c[1],10);el('text',{x:c[0]-18,y:c[1]-10,'font-size':18,'font-weight':800,'text-anchor':'end',fill:'#1b2a28',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},svg,'CG');
+      el('text',{x:t[0]+14,y:(c[1]+t[1])/2,'font-size':24,'font-style':'italic','font-family':'Cambria,serif',fill:'#7b3fb5',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},svg,'F_g');}
+    if(o.dims){const t=(p,txt,dx,dy)=>{const q=P(...p);el('text',{x:q[0]+dx,y:q[1]+dy,'font-size':17,'font-weight':700,fill:'#2f6fb5','text-anchor':'middle'},svg,txt);};
+      t([L/2,0,0],'Length 1700 mm',60,26);t([0,Wd/2,0],'Width 1700 mm',-60,26);t([L,0,H/2],'Height 3500 mm',90,0);}
+    if(o.line){const a=P(0,0,0),b=P(0,0,H);el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#fff','stroke-width':8},svg);el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#111','stroke-width':4},svg);
+      // plot window of the line data
+      const px=o.plotX||20,py=20,pw=230,ph=170;el('rect',{x:px,y:py,width:pw,height:ph,fill:'#fff',stroke:'#999'},svg);
+      el('text',{x:px+pw/2,y:py+16,'font-size':12,'text-anchor':'middle',fill:'#333'},svg,'Stress zz along the line');
+      const ax=px+38,ay=py+ph-28,aw=pw-50,ah=ph-56;el('line',{x1:ax,y1:ay,x2:ax+aw,y2:ay,stroke:'#555'},svg);el('line',{x1:ax,y1:ay,x2:ax,y2:ay-ah,stroke:'#555'},svg);
+      el('line',{x1:ax,y1:ay-ah,x2:ax+aw,y2:ay,stroke:'#1f77b4','stroke-width':2.5},svg);
+      el('text',{x:ax-4,y:ay-ah+4,'font-size':10,'text-anchor':'end',fill:'#333'},svg,'-9.27e4');el('text',{x:ax-4,y:ay+4,'font-size':10,'text-anchor':'end',fill:'#333'},svg,'0');
+      el('text',{x:ax,y:ay+14,'font-size':10,fill:'#333'},svg,'0');el('text',{x:ax+aw,y:ay+14,'font-size':10,'text-anchor':'end',fill:'#333'},svg,'3500');el('text',{x:ax+aw/2,y:ay+24,'font-size':10,'text-anchor':'middle',fill:'#333'},svg,'length [mm]');}
+    if(!o.noAxes){const ax=vw-50,ay=vh-30;el('line',{x1:ax,y1:ay,x2:ax+22,y2:ay-11,stroke:'#d33','stroke-width':2},svg);el('line',{x1:ax,y1:ay,x2:ax-22,y2:ay-11,stroke:'#3a3','stroke-width':2},svg);el('line',{x1:ax,y1:ay,x2:ax,y2:ay-26,stroke:'#33d','stroke-width':2},svg);}
+    if(o.legend){const g=el('linearGradient',{id:'fcl'+Math.random().toString(36).slice(2,7),x1:0,y1:0,x2:0,y2:1},svg);[0,.25,.5,.75,1].forEach(k=>el('stop',{offset:k,'stop-color':RB(k)},g));
+      const lx=vw-80,ly=40,lh=vh-120;el('rect',{x:lx,y:ly,width:22,height:lh,fill:`url(#${g.id})`,stroke:'#555','stroke-width':.8},svg);
+      for(let k=0;k<=6;k++){const val=-SIG*k/6;el('text',{x:lx-6,y:ly+lh*k/6+4,'font-size':11.5,'text-anchor':'end',fill:'#333'},svg,val===0?'0.000e+00':val.toExponential(3).replace('e+','e+0'));}
+      el('text',{x:lx+11,y:ly-12,'font-size':12.5,'text-anchor':'middle',fill:'#333','font-weight':700},svg,'Stress zz [Pa]');}
+    return P;
+  }
+  const pal=['#4a90d9','#e8a33d','#6cb84a','#d9534f','#8e6cc9','#3aa6a0','#c9a227','#5b6dd6','#e07a5f','#2f9e7a'];
+  function win(host,c){
+    const menus=c.wb==='Part'?['File','Edit','View','Tools','Macro','Part','Windows','Help']:['File','Edit','View','Tools','Macro','Model','Mesh','Solve','Results','Utilities','Windows','Help'];
+    let tool='<span class="wbsel">'+(c.wb==='Part'?'🧊 Part':'🔧 FEM')+'</span>';
+    for(let i=0;i<24;i++)tool+='<i style="background:'+pal[(i*7+(c.wb==='Part'?0:3))%pal.length]+'" class="'+(i===c.tool?'on':'')+'"></i>'+(i%6===5?'<span style="width:8px"></span>':'');
+    host.innerHTML='<div class="fc-title"><span class="lg">F</span>'+(c.doc||'HWK01')+' – FreeCAD<span class="wc">–□✕</span></div>'+
+      '<div class="fc-menu">'+menus.map(x=>'<span class="'+(x===c.menu?'on':'')+'">'+x+'</span>').join('')+'</div>'+
+      '<div class="fc-tool">'+tool+'</div>'+
+      '<div class="fc-main"><div class="fc-left"><div class="fc-tabs"><span class="'+(c.tab==='Model'?'on':'')+'">Model</span><span class="'+(c.tab==='Tasks'?'on':'')+'">Tasks</span></div>'+c.left+'</div>'+
+      '<div class="fc-view"><svg></svg></div></div><div class="fc-status">'+(c.status||'')+'</div>';
+    iso(host.querySelector('.fc-view svg'),c.view);
+    (c.calls||[]).forEach(k=>{const d=document.createElement('div');d.className='fc-call';d.innerHTML=k[2];d.style.left=k[0]+'%';d.style.top=k[1]+'%';host.querySelector('.fc-view').appendChild(d);});
+  }
+  const T=(items)=>'<div class="fc-tree">'+items.map(([t,cl,ic,ind])=>'<div class="'+(cl||'')+'" style="padding-left:'+(6+(ind||0)*16)+'px"><i style="background:'+(ic||'#8aa')+'"></i>'+t+'</div>').join('')+'</div>';
+  const tree=(opt)=>T([['HWK01','','#777',0],['Box','dim','#6aa7e0',1],['Analysis','','#3cb043',1],['SolverCcxTools',opt.sel==='Solver'?'sel':'','#e8a33d',2],['MaterialSolid','','#d9534f',2],
+     ['ConstraintDisplacement','','#c0392b',2],['ConstraintDisplacement001','','#c0392b',2],['ConstraintDisplacement002','','#c0392b',2],
+     ['ConstraintSelfWeight',opt.sel==='SW'?'new sel':'','#7b3fb5',2]].concat(opt.res?[['FEMMeshNetgen','dim','#c9a227',2],['CCX_Results',opt.sel==='Res'?'sel':'','#c0392b',2],['Pipeline_CCX_Results',opt.sel==='Pipe'?'sel':'','#3cb043',2],['ccx_dat_file','','#777',2]]:[]));
+  const F=(l,v,cl)=>'<div class="fc-f"><label>'+l+'</label><span class="in '+(cl||'')+'">'+v+'</span></div>';
+  const CB=(l,on,hl)=>'<div class="fc-cb '+(hl?'hl':'')+'"><b class="'+(on?'on':'')+'">'+(on?'✓':'')+'</b>'+l+'</div>';
+  const RD=(l,on,hl)=>'<div class="fc-cb '+(hl?'hl':'')+'"><b class="'+(on?'on':'')+'" style="border-radius:50%">'+(on?'•':'')+'</b>'+l+'</div>';
+  const props=rows=>'<div class="fc-props">'+rows.map(r=>r.length===1?'<div class="grp"><span>'+r[0]+'</span><span></span></div>':'<div class="'+(r[2]||'')+'"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('')+'</div>';
+  const CFG={
+    geom:{wb:'Part',menu:'Part',tool:3,tab:'Tasks',doc:'Unnamed',left:'<div class="fc-panel"><div class="btns"><span class="on">Create</span><span>Close</span></div><div class="hd">Geometric Primitives</div>'+F('Type','Box')+'<div style="font-weight:700;color:#333">Parameter</div>'+F('Length','1700.00 mm','hl')+F('Width','1700.00 mm','hl')+F('Height','3500.00 mm','hl')+'</div>',
+      view:{mode:'geom',dims:1},calls:[[4,6,'Part › Create primitives… › Box']],status:'Part workbench'},
+    mat:{wb:'FEM',menu:'Model',tool:4,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span class="on">OK</span><span>Cancel</span></div><div class="hd">FEM material</div>'+F('Category','Solid')+F('Material card','Aluminum-6061-T6')+CB('use this task panel',1,1)+F('Density','2700.00 kg/m^3','hl')+F("Young's modulus",'69.00 GPa','off')+F('Poisson ratio','0.330','off')+'<div class="hd">Geometry reference selector</div><div class="btns"><span class="on">Add</span><span>Remove</span></div><div class="fc-log">Box:Solid1</div>'+RD('Solid',1)+'</div>',
+      view:{mode:'fem',solid:1},calls:[[4,6,'Material → the whole solid Box:Solid1']],status:'Analysis container: Analysis'},
+    sup:{wb:'FEM',menu:'Model',tool:9,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span class="on">OK</span><span>Cancel</span></div><div class="hd">FEM constraint parameters</div><div class="btns"><span class="on">Add</span><span>Remove</span></div><div class="fc-log">Box:Face5</div>'+CB('Displacement x',0)+F('','0.00 mm','off')+CB('Displacement y',0)+F('','0.00 mm','off')+CB('Displacement z',1,1)+F('','0.00 mm','hl')+'</div>',
+      view:{mode:'fem',base:1,cones:1,verts:[{p:[0,0,0]},{p:[L,0,0],c:'#00554c'}]},calls:[[3,62,'base face: z = 0'],[8,90,'(0, 0, 0): x, y = 0'],[64,80,'(1700, 0, 0): y = 0']],status:'Preselected: Box.Face5'},
+    load:{wb:'FEM',menu:'Model',tool:11,tab:'Model',left:tree({sel:'SW'})+props([['Constraint'],['Gravity'],['Gravity Acceleration','9806.65 mm/s^2'],['Gravity Direction','[0.00 0.00 -1.00]','hl']]),
+      view:{mode:'fem',cones:1,gravity:1},calls:[[56,8,'acts in the whole block']],status:'Selected: HWK01.ConstraintSelfWeight'},
+    mesh:{wb:'FEM',menu:'Mesh',tool:13,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span class="on">OK</span><span>Cancel</span><span>Apply</span></div><div class="hd">Tet Parameter</div>'+F('Max. Size','200.00 mm','hl')+CB('Second order',1,1)+F('Fineness','Moderate')+F('Growth Rate','0.30','off')+CB('Optimize',1)+'</div>',
+      view:{mode:'mesh',cones:1},calls:[[4,6,'Netgen · 200 mm · second order']],status:'FEMMeshNetgen'},
+    solve:{wb:'FEM',menu:'Solve',tool:16,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span>Close</span></div><div class="hd">Mechanical analysis</div>'+F('Working directory','…\\FemAnl_…','off')+'<div style="font-weight:700;color:#333">Analysis type</div>'+RD('Static',1,1)+RD('Frequency',0)+RD('Thermo mechanical',0)+RD('Check Mesh',0)+'<div class="btns"><span>Write .inp file</span><span>Edit .inp file</span></div><div class="btns"><span class="on" style="outline:2px solid var(--coral)">Run CalculiX</span></div><div class="fc-log">Check dependencies…<br>Write completed.<br>Job finished<br><span class="ok">CalculiX done without error!</span><br>Loading result sets…</div></div>',
+      view:{mode:'solve',cones:1},status:'SolverCcxTools'},
+    res:{wb:'FEM',menu:'Results',tool:20,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span class="on">Close</span></div><div class="hd">Show result</div><div style="font-weight:700;color:#333">Result type</div>'+RD('None',0)+RD('Displacement Magnitude',0)+RD('von Mises Stress',1,1)+RD('Max Principal Stress',0)+RD('Min Principal Stress',0)+F('Min','≈ 0 Pa')+F('Max','92.67 kPa','hl')+'</div>',
+      view:{mode:'res',cones:1},calls:[[4,6,'von Mises: largest at the base']],status:'Selected: HWK01.CCX_Results'},
+    line:{wb:'FEM',menu:'Results',tool:22,tab:'Tasks',left:'<div class="fc-panel"><div class="btns"><span class="on">OK</span><span>Cancel</span></div><div class="hd">Data along a line options</div>'+F('Point 1','0, 0, 0 mm')+F('Point 2','0, 0, 3500 mm','hl')+F('Resolution','100')+F('Mode','Surface')+F('Field','Stress zz component','hl')+'</div>',
+      view:{mode:'line',legend:1,line:1,cx:420,plotX:16},status:'Selected: HWK01.Pipeline_CCX_Results'}
+  };
+  document.querySelectorAll('[data-fc]').forEach(h=>win(h,CFG[h.dataset.fc]));
+  const MINI={geom:{mode:'geom'},mat:{mode:'fem',solid:1},sup:{mode:'fem',base:1,cones:1},load:{mode:'fem',gravity:1},mesh:{mode:'mesh'},solve:{mode:'solve'},res:{mode:'res'},line:{mode:'line',line:1}};
+  document.querySelectorAll('svg[data-mini]').forEach(sv=>{const k=sv.dataset.mini;const o=Object.assign({vw:800,vh:420,s:.075,cy:400,noAxes:1},MINI[k]);if(k==='line')o.plotX=-999;iso(sv,o);});
+  document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>DECK.go(DECK.slides.indexOf(document.getElementById(a.dataset.go)))));
+})();
+
+/* ---- FEM vs hand: stress along the height ---- */
+(function(){
+  const svg=document.getElementById('cmp-svg');const W=900,Hh=600,ml=100,mr=30,mt=30,mb=80;
+  const xlo=-110,xhi=0,ylo=0,yhi=3500;
+  const X=v=>ml+(v-xlo)/(xhi-xlo)*(W-ml-mr),Y=z=>Hh-mb-(z-ylo)/(yhi-ylo)*(Hh-mt-mb);
+  el('rect',{x:ml,y:mt,width:X(-95)-ml,height:Hh-mb-mt,fill:'#fde8e8'},svg);
+  for(let v=-100;v<=0;v+=20){el('line',{x1:X(v),x2:X(v),y1:mt,y2:Hh-mb,stroke:'#e6eeec'},svg);el('text',{x:X(v),y:Hh-mb+28,'text-anchor':'middle','font-size':17,fill:C_M},svg,String(v).replace('-','−'));}
+  for(let z=0;z<=3500;z+=500){el('line',{x1:ml,x2:W-mr,y1:Y(z),y2:Y(z),stroke:'#e6eeec'},svg);el('text',{x:ml-12,y:Y(z)+6,'text-anchor':'end','font-size':17,fill:C_M},svg,z);}
+  el('text',{x:(ml+W-mr)/2,y:Hh-20,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'σ_zz [kPa]  (compression is negative)');
+  el('text',{x:26,y:(mt+Hh-mb)/2,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK,transform:`rotate(-90 26 ${(mt+Hh-mb)/2})`},svg,'height z [mm]');
+  el('line',{x1:X(-95),x2:X(-95),y1:mt,y2:Hh-mb,stroke:C_BAD,'stroke-width':3},svg);
+  el('text',{x:X(-95)+8,y:mt+24,'font-size':18,'font-weight':800,fill:C_BAD},svg,'−c_u = −95 kPa');
+  el('text',{x:ml+12,y:mt+24,'font-size':17,fill:C_BAD},svg,'soil fails');
+  const hand=z=>-(2700*10*(3500-z)/1e6),fe=z=>-(2700*9.80665*(3500-z)/1e6);
+  const l1=el('line',{x1:X(fe(3500)),y1:Y(3500),x2:X(fe(0)),y2:Y(0),stroke:C_C,'stroke-width':6,'stroke-linecap':'round',pathLength:1,class:'draw'},svg);l1.style.animationDelay='.4s';
+  const l2=el('line',{x1:X(hand(3500)),y1:Y(3500),x2:X(hand(0)),y2:Y(0),stroke:C_T,'stroke-width':3,'stroke-linecap':'round','stroke-dasharray':'10 8'},svg);
+  el('circle',{cx:X(fe(0)),cy:Y(0),r:7,fill:C_C},svg);el('circle',{cx:X(hand(0)),cy:Y(0),r:7,fill:C_T},svg);
+  const lg=el('g',{transform:'translate(0,300)'},svg);el('line',{x1:W-300,x2:W-270,y1:mt+120,y2:mt+120,stroke:C_C,'stroke-width':6},lg);el('text',{x:W-260,y:mt+126,'font-size':17,fill:C_INK},lg,'FEM, g = 9.81 m/s²');
+  el('line',{x1:W-300,x2:W-270,y1:mt+150,y2:mt+150,stroke:C_T,'stroke-width':3,'stroke-dasharray':'10 8'},lg);el('text',{x:W-260,y:mt+156,'font-size':17,fill:C_INK},lg,'hand, g = 10 m/s²');
+})();
+
+/* ---- generic line-by-line reveal (slides with class "steps") ---- */
+document.querySelectorAll('.slide.steps').forEach(sl=>{
+  const idx=DECK.slides.indexOf(sl);const lines=[...sl.querySelectorAll('.step')];let n=1;
+  const show=()=>lines.forEach((l,i)=>l.classList.toggle('hidden',i>=n));
+  DECK.hooks[idx]={enter(dir){n=dir<0?lines.length:1;show();},next(){if(n<lines.length){n++;show();return true;}return false;},prev(){if(n>1){n--;show();return true;}return false;}};
+});
+DECK.start();
+</script>
+</body>
+</html>

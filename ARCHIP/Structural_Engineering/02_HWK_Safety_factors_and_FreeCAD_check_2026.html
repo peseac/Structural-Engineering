@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HWK02 – Safety Factors and FreeCAD Model – Stored Material on Subsoil – Answer Check</title>
+
+<script>
+/* ==================================================================
+   INPUT VALUES – loaded when the page is opened and after clicking
+   "Load worked example". Decimal commas and spaces are allowed.
+   "Save HTML with filled values" writes the current values here.
+   (one value per line – needed by the save function)
+   ================================================================== */
+const EXAMPLE = {
+    sid: '0',             // student ID from the list ('custom' = student not in the list, values entered by hand)
+    student: '',          // name of the student – only for 'custom'
+    chk_with: 'table',    // 'table' = check with the assigned values, 'inputs' = with the values written by the student (follow-up errors)
+    rho: '2700',          // density of the material used by the student [kg/m3]
+    cuk: '95',            // characteristic subsoil resistance used by the student [kPa]
+    // ---- units used by the student in the answer sheet ----
+    u_F: 'N',             // forces: N, kN
+    u_P: 'Pa',            // pressures and stresses: Pa, kPa
+    u_l: 'm',             // lengths: m, cm, mm
+    // ---- answer sheet ----
+    Fgk: '270000',        // characteristic gravitational force F_g,k
+    Fgd: '364500',        // design permanent load F_g,d
+    qd: '11250',          // design variable load q_d
+    cud: '67857',         // design subsoil resistance c_u,d
+    Amin: '6,44',         // minimal storage area A_min [m2]
+    hmax: '1,55',         // maximal stored height h_max,d
+    // ---- designer's choice and final checks ----
+    hd: '1,50',           // designed height h_d
+    wmin: '2,58',         // minimal width sqrt(V0 / h_d)
+    wd: '2,60',           // designed width w_d
+    ld: '2,60',           // designed length l_d
+    Vdes: '10,14',        // designed volume V_designed [m3]
+    sig: '65925',         // design stress of the designed block sigma_d,actual
+    util: '97,2',         // utilization [%]
+    // ---- FreeCAD model; values from the tutor's model HWK02.FCStd (Netgen 200 mm, 1st order) ----
+    fe_L: '2600',         // Box Length [mm]
+    fe_W: '2600',         // Box Width [mm]
+    fe_H: '1500',         // Box Height [mm]
+    fe_rho: '3645',       // density in the FreeCAD material [kg/m3] – design density gamma_G * rho (typed as 1.35*2700)
+    fe_p: '11250',        // ConstraintPressure on the top face – design variable load gamma_Q * q_k (typed as 1.50*7500 Pa)
+    u_fp: 'Pa',           // its unit: Pa, kPa, MPa
+    fe_pdir: 'in',        // pressure direction: 'in' = pushes on the top face ("Reverse direction" not ticked), 'out' = reversed
+    fe_bcF: 'z',          // base face: 'z' = z fixed only, 'xyz' = all fixed, 'none', 'other'
+    fe_bc1: 'xy',         // 1st base vertex (0, 0, 0): 'xy', 'one' = x fixed only or y fixed only, 'xyz', 'none'
+    fe_bc2: 'perp',       // 2nd base vertex (L, 0, 0): 'perp' = y fixed only, 'along' = x fixed only, 'both', 'none'
+    fe_mesh: '200',       // maximum element size of the mesh (Netgen or Gmsh) [mm]
+    fe_ord: '1st',        // element order: '2nd', '1st' ("Second order" not ticked in Netgen = 1st)
+    fe_g: '9806,65',      // gravity acceleration in the SelfWeight constraint
+    u_g: 'mm',            // its unit: 'mm' = mm/s2, 'm' = m/s2
+    fe_gdir: 'down',      // gravity direction: 'down', 'up', 'other'
+    fe_type: 'static',    // analysis type: 'static', 'frequency', 'buckling', 'thermo', 'check'
+    u_FS: 'kPa',          // unit of the FreeCAD stresses: Pa, kPa, MPa
+    fe_vm: '61,79',       // maximum von Mises stress (Show Result panel)
+    fe_szmax: '-12,78',   // maximum stress zz (top of the block – the least compression)
+    fe_szmin: '-68,30',   // minimum stress zz (base of the block – the largest compression)
+    fe_R: '',             // total vertical reaction force (optional)
+    vis_sig: 'ok',        // visual check of the stress zz plot by the teacher: '', 'ok', 'strange'
+    // ---- values given by the tutor ----
+    p_V0: '10',           // target volume V_0 [m3]
+    p_qk: '7500',         // characteristic variable load q_k [Pa]
+    p_g: '10',            // gravity g_a used in the hand calculation [m/s2]
+    p_gG: '1,35',         // gamma_G
+    p_gQ: '1,5',          // gamma_Q
+    p_gM: '1,4'           // gamma_M (soil strength)
+};
+
+/* ==================================================================
+   SETTINGS – list of students and design rules
+   ================================================================== */
+// Assignment: ID, student, material, density rho [kg/m3], subsoil, c_u,k [kPa]
+const STUDENTS = [
+    [ 0, 'Example',                    'Aluminium', 2700, 'Soft clay',          95],
+    [ 1, 'Student 01',            'Hardwood',   700, 'Cohesionless soil',  18],
+    [ 2, 'Student 02',            'Hardwood',   700, 'Cohesionless soil',  20],
+    [ 3, 'Student 03',            'Hardwood',   700, 'Cohesionless soil',  22],
+    [ 4, 'Student 04',          'Hardwood',   700, 'Cohesionless soil',  24],
+    [ 5, 'Student 05',          'Hardwood',   700, 'Cohesionless soil',  26],
+    [ 6, 'Student 06',          'Hardwood',   700, 'Cohesionless soil',  28],
+    [ 7, 'Student 07',     'Hardwood',   700, 'Cohesionless soil',  30],
+    [ 8, 'Student 08',                  'Hardwood',   700, 'Cohesionless soil',  32],
+    [ 9, 'Student 09',               'Glass',     2520, 'Dense sand',         74],
+    [10, 'Student 10',           'Glass',     2520, 'Dense sand',         76],
+    [11, 'Student 11',               'Glass',     2520, 'Dense sand',         78],
+    [12, 'Student 12',            'Glass',     2520, 'Dense sand',         80],
+    [13, 'Student 13',             'Glass',     2520, 'Dense sand',         82],
+    [14, 'Student 14',             'Glass',     2520, 'Dense sand',         84],
+    [15, 'Student 15',          'Glass',     2520, 'Dense sand',         86],
+    [16, 'Student 16',       'Glass',     2520, 'Dense sand',         88],
+    [17, 'Student 17',      'Concrete',  2500, 'Stiff clay',         80],
+    [18, 'Student 18',          'Concrete',  2500, 'Stiff clay',         82],
+    [19, 'Student 19',             'Concrete',  2500, 'Stiff clay',         84],
+    [20, 'Student 20',             'Concrete',  2500, 'Stiff clay',         86],
+    [21, 'Student 21',             'Concrete',  2500, 'Stiff clay',         88],
+    [22, 'Student 22',                 'Concrete',  2500, 'Stiff clay',         90],
+    [23, 'Student 23',               'Concrete',  2500, 'Stiff clay',         92],
+    [24, 'Student 24',           'Concrete',  2500, 'Stiff clay',         94],
+    [25, 'Student 25',             'Steel',     7900, 'Gravel',            250],
+    [26, 'Student 26',               'Steel',     7900, 'Gravel',            255],
+    [27, 'Student 27',            'Steel',     7900, 'Gravel',            260],
+    [28, 'Student 28',           'Steel',     7900, 'Gravel',            265],
+    [29, 'Student 29', 'Steel',     7900, 'Gravel',            270],
+    [30, 'Student 30',                  'Steel',     7900, 'Gravel',            275]
+];
+// Design rules of the assignment:
+//   h_d < h_max,d and close to it (warning below hClose · h_max,d),
+//   w_d >= sqrt(V0 / h_d), l_d = w_d (square base),
+//   V0 <= V_designed <= vMax · V0 (safe and economical), sigma_d,actual <= c_u,d
+const DESIGN = { hClose: 0.85, vMax: 1.10 };
+// Tolerances: answer sheet 1 % (green) / 5 % (orange); FreeCAD values 3 % (green) / 10 % (orange).
+// With 1st order tetrahedra the stress is constant in each element: nodal values may differ by about half
+// of the stress change over one element (gradient · mesh size / 2) – such differences are reported as "mesh error", not as wrong.
+const TOL = { sheet: [0.01, 0.05], fe: [0.03, 0.10] };
+// FreeCAD mesh: minimum number of nodes along the shortest edge of the block (2nd / 1st order elements);
+// a warning is given above maxElems (estimated number of tetrahedra – slow model)
+const MESH = { minNodes2: 5, minNodes1: 8, maxElems: 300000 };
+</script>
+
+<style>
+/* ARCHIP colours (as in the course report template): dark teal #00554c, coral #f78f65, light peach #fef1eb */
+:root {
+    --primary-color: #00554c;
+    --primary-dark: #003d37;
+    --accent-color: #00554c;
+    --coral: #f78f65;
+    --coral-text: #b9502a;
+    --peach: #fef1eb;
+    --teal-tint: #e8f2f0;
+    --bg-color: #f3f5f4;
+    --card-bg: #ffffff;
+    --text-color: #1f2328;
+    --muted: #6b7372;
+    --border-color: #d6dadc;
+    --pass-color: #2f855a;
+    --pass-bg: #f0fff4;
+    --warn-color: #a8641a;
+    --warn-bg: #fffaf0;
+    --fail-color: #c53030;
+    --fail-bg: #fff5f5;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: Arial, 'Liberation Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-color); color: var(--text-color);
+    margin: 0; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start;
+}
+.card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: 4px; box-shadow: 0 4px 15px rgba(0,61,55,0.06);
+}
+.sidebar { padding: 0 0 24px 0; width: 100%; max-width: 470px; overflow: hidden; }
+.sidebar .sbhead { background: var(--primary-color); color: #fff; padding: 16px 24px 14px 24px; border-bottom: 5px solid var(--coral); }
+.sidebar .sbhead .inst { font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+.sidebar .sbhead .course { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 3px; }
+.sidebar h2 { margin: 10px 0 0 0; font-size: 1.15rem; color: #fff; line-height: 1.3; }
+.sidebar .sbbody { padding: 4px 24px 0 24px; }
+.sidebar p.hint { font-size: 0.85rem; color: var(--muted); margin: 12px 0 14px 0; line-height: 1.45; }
+.sheet { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.sheet td { padding: 4px; vertical-align: middle; }
+.sheet td.lbl { color: #3d4544; font-weight: 600; width: 46%; line-height: 1.2; }
+.sheet td.lbl small { font-weight: 400; color: var(--muted); }
+.sheet tr.section td {
+    padding-top: 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--primary-color); font-weight: 700; border-bottom: 2px solid var(--coral);
+}
+.sheet tr.req td.lbl::after { content: " *"; color: var(--fail-color); }
+.inwrap { display: flex; align-items: center; gap: 4px; }
+.inwrap span.u { font-size: 0.75rem; color: var(--muted); min-width: 42px; }
+input {
+    width: 100%; padding: 7px 8px; border: 1px solid var(--border-color); border-radius: 3px; min-width: 0;
+    font-size: 0.92rem; font-family: inherit; transition: border-color .2s, background .2s;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0,85,76,.18); }
+input.ok, select.ok   { border-color: #68d391; background: var(--pass-bg); }
+input.near, input.follow { border-color: #f6ad55; background: var(--warn-bg); }
+select.near { border-color: #f6ad55; background: var(--warn-bg); }
+input.bad, select.bad  { border-color: #fc8181; background: var(--fail-bg); }
+select.sel { width: 100%; padding: 7px; border: 1px solid var(--border-color); border-radius: 3px; font-size: 0.92rem; font-family: inherit; background: #fff; }
+.units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.units label { font-size: 0.7rem; color: var(--muted); display: block; }
+details.params { margin-top: 14px; font-size: 0.88rem; }
+details.params summary { cursor: pointer; color: var(--primary-color); font-weight: 700; }
+button {
+    width: 100%; padding: 11px; margin-top: 10px; background: var(--primary-color); color: #fff;
+    border: none; border-radius: 3px; cursor: pointer; font-weight: 700; font-size: 0.95rem; font-family: inherit;
+}
+button.grey { background: #4f5b5a; }
+button.green { background: var(--coral-text); }
+button:hover { opacity: .9; }
+.btnrow { display: flex; gap: 8px; }
+.legend { font-size: 0.8rem; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+.legend b.ok { color: var(--pass-color); } .legend b.near { color: var(--warn-color); } .legend b.bad { color: var(--fail-color); }
+
+.content { padding: 0 36px 36px 36px; flex: 1 1 520px; max-width: 920px; min-width: 0; overflow: hidden; }
+.banner { background: var(--primary-color); color: #fff; margin: 0 -36px 22px -36px; padding: 22px 36px 20px 36px; border-bottom: 6px solid var(--coral); }
+.banner .inst { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; }
+.banner .course { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 4px; }
+.banner h1 { font-size: 1.65rem; margin: 14px 0 0 0; color: #fff; line-height: 1.25; }
+.banner .who { margin-top: 8px; font-size: 1rem; }
+.content h2 {
+    font-size: 1.3rem; color: var(--primary-color); margin: 32px 0 14px 0;
+    border-bottom: 1px solid var(--border-color); padding-bottom: 8px;
+}
+.content h3 { font-size: 1.05rem; color: var(--primary-color); margin: 24px 0 8px 0; }
+.content p { line-height: 1.55; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.util { border-radius: 4px; padding: 18px; text-align: center; border: 1px solid; }
+.util .t { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.util .v { font-size: 2.2rem; font-weight: 700; margin: 6px 0; }
+.util .s { font-size: 0.88rem; }
+.util.pass { background: var(--pass-bg); border-color: #c6f6d5; color: var(--pass-color); }
+.util.warn { background: var(--warn-bg); border-color: #feebc8; color: var(--warn-color); }
+.util.fail { background: var(--fail-bg); border-color: #fed7d7; color: var(--fail-color); }
+.util.none { background: #f7f8f8; border-color: var(--border-color); color: var(--muted); }
+.util.teal { background: var(--teal-tint); border-color: #b9d6d1; color: var(--primary-color); }
+.msg { padding: 12px 16px; border-radius: 3px; margin: 12px 0; font-size: 0.95rem; line-height: 1.5; border: 1px solid; }
+.msg.pass { background: var(--pass-bg); border-color: #c6f6d5; color: #22543d; }
+.msg.warn { background: var(--warn-bg); border-color: #feebc8; color: #7b341e; }
+.msg.fail { background: var(--fail-bg); border-color: #fed7d7; color: #742a2a; }
+.msg.info { background: var(--teal-tint); border-color: #b9d6d1; color: #00403a; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 10px 0; }
+table.cmp th, table.cmp td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: right; vertical-align: top; }
+table.cmp th { background: var(--primary-color); color: #fff; font-weight: 700; }
+table.cmp tr:nth-child(odd) td { background: #fffaf7; }
+table.cmp td:first-child, table.cmp th:first-child { text-align: left; }
+table.cmp td.ok { color: var(--pass-color); font-weight: 700; }
+table.cmp td.near, table.cmp td.follow { color: var(--warn-color); font-weight: 700; }
+table.cmp td.bad { color: var(--fail-color); font-weight: 700; }
+table.cmp td.na { color: var(--muted); }
+table.cmp td small { display: block; font-weight: 400; color: #3d4544; max-width: 260px; margin-left: auto; text-align: right; }
+.formula-box, .howto {
+    margin: 14px 0 22px 0; background: #f4f9f8; padding: 16px 22px;
+    border-left: 4px solid var(--primary-color); border-radius: 0 4px 4px 0; overflow-x: auto;
+}
+.howto { border-left-color: var(--coral); background: #fff; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.howto ol { margin: 6px 0; padding-left: 22px; line-height: 1.55; }
+.formula-box h4, .howto h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--coral-text); }
+.hide-details .formula-box { display: none; }
+.note { font-size: 0.82rem; color: var(--muted); }
+.sketch { margin: 14px 0 6px 0; padding: 10px 12px 4px 12px; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; }
+.sketch > svg { display: block; max-width: 680px; margin: 0 auto; }
+.sketch p.note { margin: 4px 0 6px 0; }
+.view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .bar button.flash { animation: lockflash 0.4s ease-in-out 3; }
+@keyframes lockflash { 50% { background: var(--coral); border-color: var(--coral); color: #fff; transform: scale(1.08); } }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback {
+    width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 4px;
+    font-family: Consolas, 'Courier New', monospace; font-size: 0.88rem; line-height: 1.45; background: #fbfdfc; resize: vertical;
+}
+.fbbtn { width: auto; padding: 9px 18px; }
+.copied { color: var(--pass-color); font-size: 0.85rem; margin-left: 10px; }
+.content, .sidebar { overflow-x: auto; }
+@media (max-width: 600px) { .view3d canvas { height: 540px; } .view3d .zrow { flex-wrap: wrap; } .view3d .zrow b { min-width: 0; width: 100%; } .view3d { padding: 8px; } }
+@media (max-width: 600px) { body { padding: 12px; } .content { padding: 0 18px 18px 18px; } .banner { margin: 0 -18px 18px -18px; padding: 18px; } .sidebar .sbbody { padding: 4px 16px 0 16px; } .sheet td.lbl { width: 40%; } }
+/* equations: simplified form used until / unless MathJax is available */
+.mjfb { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', 'Noto Serif', serif; font-size: 1.07em; white-space: nowrap; }
+.mjfb-d { display: block; text-align: center; margin: 0.8em 0; white-space: normal; overflow-x: auto; }
+.mjfb i { font-style: italic; }
+.mjfb .up { font-style: normal; }
+.mjfb sub, .mjfb sup { font-size: 0.72em; }
+.mjfb .rel { margin: 0 0.28em; }
+.mjfb .bin { margin: 0 0.2em; }
+.mjfb .mfrac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 0.12em; }
+.mjfb .mfrac > span { display: block; padding: 0 0.15em; line-height: 1.2; }
+.mjfb .mfrac > .den { border-top: 1px solid currentColor; }
+.mjfb .mfrac.t { font-size: 0.82em; }
+.mjfb .paren.big { display: inline-block; transform: scaleY(2.3); vertical-align: middle; margin: 0 0.08em; }
+.mjfb .mpow.big { display: inline-flex; align-items: center; vertical-align: middle; }
+.mjfb .mpow.big > sup { align-self: flex-start; margin-top: -0.2em; }
+.mjfb .ovl { border-top: 1px solid currentColor; }
+.mjfb .mal { display: inline-table; text-align: left; white-space: nowrap; }
+.mjfb .mal > span { display: table-row; }
+.mjfb .mal > span > span { display: table-cell; padding: 0.3em 0; vertical-align: middle; }
+.mjfb .mal > span > span.r { text-align: right; }
+.mjfb .mal.cases { border-left: 2px solid currentColor; padding-left: 0.4em; }
+.mjstatus { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-color); }
+.mjstatus code { font-size: 0.9em; }
+@media print {
+    .sidebar { display: none; }
+    body { background: #fff; padding: 0; }
+    .content { box-shadow: none; max-width: 100%; padding: 0; border: none; }
+    .banner { margin: 0 0 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.cmp th, .msg, .util { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .formula-box { display: block !important; }
+    .fbbtn, .copied, .exports, .view3d .bar, .view3d .zrow input { display: none; }
+    .view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback { border: none; min-height: 0; resize: none; }
+}
+</style>
+
+</head>
+<body>
+
+<div class="sidebar card">
+    <div class="sbhead">
+        <div class="inst">ARCHIP · Architectural Institute in Prague</div>
+        <div class="course">Structural Engineering</div>
+        <h2>Answer Sheet – HWK02 Safety Factors and FreeCAD Model</h2>
+    </div>
+    <div class="sbbody">
+    <p class="hint">Copy the values from the homework. Fields marked <span style="color:#c53030">*</span> are needed; all other fields are checked against the correct result. Spaces and decimal commas are accepted (e.g. <code>364 500</code> or <code>6,44</code>). Choose the units the student used – a value that is off by a power of 1000 is reported as a unit error. The designed dimensions $h_d$, $w_d$, $l_d$ are the student's own choice: they are checked against the design rules, and the values that follow from them (including the FreeCAD model) are checked with the student's dimensions.</p>
+
+    <table class="sheet">
+        <tr><td class="lbl">Student <small>(assignment list)</small></td>
+            <td><select id="sid" class="sel"></select></td></tr>
+        <tr id="nameRow" style="display:none"><td class="lbl">Name <small>(optional)</small></td>
+            <td><input id="student" autocomplete="off" placeholder="Name Surname"></td></tr>
+        <tr><td colspan="2"><div id="assignInfo" class="note" style="margin:2px 0 4px 0"></div></td></tr>
+        <tr class="section"><td colspan="2">Values written by the student</td></tr>
+        <tr class="req"><td class="lbl">Density $\rho$</td><td><div class="inwrap"><input id="rho" inputmode="decimal"><span class="u">kg/m³</span></div></td></tr>
+        <tr class="req"><td class="lbl">Subsoil resistance $c_{u,k}$</td><td><div class="inwrap"><input id="cuk" inputmode="decimal"><span class="u">kPa</span></div></td></tr>
+        <tr id="chkRow"><td class="lbl">Check the results with<br><small>if the values differ from the list</small></td>
+            <td><select id="chk_with" class="sel"><option value="table">assigned values</option><option value="inputs">values written by the student (follow-up errors)</option></select></td></tr>
+
+        <tr class="section"><td colspan="2">Units used by the student</td></tr>
+        <tr><td colspan="2"><div class="units">
+            <div><label for="u_F">forces</label><select id="u_F" class="sel"><option value="N">N</option><option value="kN">kN</option></select></div>
+            <div><label for="u_P">pressures</label><select id="u_P" class="sel"><option value="Pa">Pa</option><option value="kPa">kPa</option></select></div>
+            <div><label for="u_l">lengths</label><select id="u_l" class="sel"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option></select></div>
+        </div></td></tr>
+
+        <tr class="section"><td colspan="2">Loads and resistance</td></tr>
+        <tr><td class="lbl">Characteristic weight $F_{g,k}$</td><td><div class="inwrap"><input id="Fgk" inputmode="decimal"><span class="u uF">N</span></div></td></tr>
+        <tr><td class="lbl">Design permanent load $F_{g,d}$</td><td><div class="inwrap"><input id="Fgd" inputmode="decimal"><span class="u uF">N</span></div></td></tr>
+        <tr><td class="lbl">Design variable load $q_d$</td><td><div class="inwrap"><input id="qd" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
+        <tr><td class="lbl">Design subsoil resistance $c_{u,d}$</td><td><div class="inwrap"><input id="cud" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
+
+        <tr class="section"><td colspan="2">Limits</td></tr>
+        <tr><td class="lbl">Minimal area $A_{min}$</td><td><div class="inwrap"><input id="Amin" inputmode="decimal"><span class="u">m²</span></div></td></tr>
+        <tr><td class="lbl">Maximal height $h_{max,d}$</td><td><div class="inwrap"><input id="hmax" inputmode="decimal"><span class="u ul">m</span></div></td></tr>
+
+        <tr class="section"><td colspan="2">Designer's choice and final checks</td></tr>
+        <tr class="req"><td class="lbl">Designed height $h_d$</td><td><div class="inwrap"><input id="hd" inputmode="decimal"><span class="u ul">m</span></div></td></tr>
+        <tr><td class="lbl">Minimal width $\sqrt{V_0/h_d}$</td><td><div class="inwrap"><input id="wmin" inputmode="decimal"><span class="u ul">m</span></div></td></tr>
+        <tr class="req"><td class="lbl">Designed width $w_d$</td><td><div class="inwrap"><input id="wd" inputmode="decimal"><span class="u ul">m</span></div></td></tr>
+        <tr class="req"><td class="lbl">Designed length $l_d$</td><td><div class="inwrap"><input id="ld" inputmode="decimal"><span class="u ul">m</span></div></td></tr>
+        <tr><td class="lbl">Designed volume $V_{designed}$</td><td><div class="inwrap"><input id="Vdes" inputmode="decimal"><span class="u">m³</span></div></td></tr>
+        <tr><td class="lbl">Actual design stress $\sigma_{d,actual}$</td><td><div class="inwrap"><input id="sig" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
+        <tr><td class="lbl">Utilization</td><td><div class="inwrap"><input id="util" inputmode="decimal"><span class="u">%</span></div></td></tr>
+
+        <tr class="section"><td colspan="2">FreeCAD model</td></tr>
+        <tr><td colspan="2" class="note" style="padding-top:6px">Input of the model</td></tr>
+        <tr><td class="lbl">Box Length <small>(Part → Cube)</small></td><td><div class="inwrap"><input id="fe_L" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Width</td><td><div class="inwrap"><input id="fe_W" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Height</td><td><div class="inwrap"><input id="fe_H" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Density in the material <small>(design value $\gamma_G\,\rho$)</small></td><td><div class="inwrap"><input id="fe_rho" inputmode="decimal"><span class="u">kg/m³</span></div></td></tr>
+        <tr><td class="lbl">Pressure on the top face <small>(ConstraintPressure, design value $\gamma_Q\,q_k$)</small></td><td><div class="inwrap"><input id="fe_p" inputmode="decimal"><select id="u_fp" class="sel" style="width:auto;padding:6px 2px"><option value="Pa">Pa</option><option value="kPa">kPa</option><option value="MPa">MPa</option></select></div></td></tr>
+        <tr><td class="lbl">Pressure direction</td>
+            <td><select id="fe_pdir" class="sel"><option value="">– not entered –</option><option value="in">pushes on the top face (“Reverse direction” not ticked)</option><option value="out">reversed (pulls the top face)</option></select></td></tr>
+        <tr><td class="lbl">Base face <small>(ConstraintDisplacement)</small></td>
+            <td><select id="fe_bcF" class="sel"><option value="">– not entered –</option><option value="z">z fixed only</option><option value="xyz">x, y and z fixed (or Fixed constraint)</option><option value="none">not used</option><option value="other">other</option></select></td></tr>
+        <tr><td class="lbl">1st base vertex <small>(at 0, 0, 0)</small></td>
+            <td><select id="fe_bc1" class="sel"><option value="">– not entered –</option><option value="xy">x and y fixed</option><option value="one">x fixed only or y fixed only</option><option value="xyz">x, y and z fixed</option><option value="none">not used</option></select></td></tr>
+        <tr><td class="lbl">2nd base vertex <small>(at L, 0, 0)</small></td>
+            <td><select id="fe_bc2" class="sel"><option value="">– not entered –</option><option value="perp">y fixed only</option><option value="along">x fixed only</option><option value="both">x and y fixed</option><option value="none">not used</option></select></td></tr>
+        <tr><td class="lbl">Mesh maximum size <small>(Netgen or Gmsh)</small></td><td><div class="inwrap"><input id="fe_mesh" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Element order <small>(Netgen: “Second order”)</small></td>
+            <td><select id="fe_ord" class="sel"><option value="">– not entered –</option><option value="2nd">2nd</option><option value="1st">1st</option></select></td></tr>
+        <tr><td class="lbl">Gravity acceleration <small>(SelfWeight)</small></td><td><div class="inwrap"><input id="fe_g" inputmode="decimal"><select id="u_g" class="sel" style="width:auto;padding:6px 2px"><option value="mm">mm/s²</option><option value="m">m/s²</option></select></div></td></tr>
+        <tr><td class="lbl">Gravity direction</td>
+            <td><select id="fe_gdir" class="sel"><option value="">– not entered –</option><option value="down">[0, 0, −1] downwards</option><option value="up">[0, 0, 1] upwards</option><option value="other">other</option></select></td></tr>
+        <tr><td class="lbl">Analysis type <small>(solver)</small></td>
+            <td><select id="fe_type" class="sel"><option value="">– not entered –</option><option value="static">Static</option><option value="frequency">Frequency</option><option value="buckling">Buckling</option><option value="thermo">Thermo mechanical</option><option value="check">Check Mesh</option></select></td></tr>
+        <tr><td colspan="2" class="note" style="padding-top:8px">Results <span style="float:right">stress unit <select id="u_FS" class="sel" style="width:auto;padding:3px 2px;font-size:0.8rem"><option value="Pa">Pa</option><option value="kPa">kPa</option><option value="MPa">MPa</option></select></span></td></tr>
+        <tr><td class="lbl">Maximum von Mises stress</td><td><div class="inwrap"><input id="fe_vm" inputmode="decimal"><span class="u uFS">Pa</span></div></td></tr>
+        <tr><td class="lbl">Maximum $\sigma_{zz}$ <small>(top – least compression)</small></td><td><div class="inwrap"><input id="fe_szmax" inputmode="decimal"><span class="u uFS">Pa</span></div></td></tr>
+        <tr><td class="lbl">Minimum $\sigma_{zz}$ <small>(base – largest compression)</small></td><td><div class="inwrap"><input id="fe_szmin" inputmode="decimal"><span class="u uFS">Pa</span></div></td></tr>
+        <tr><td class="lbl">Total vertical reaction $R_z$ <small>(optional, .dat file)</small></td><td><div class="inwrap"><input id="fe_R" inputmode="decimal"><span class="u uF">N</span></div></td></tr>
+        <tr><td class="lbl">Plot of $\sigma_{zz}$ <small>(visual check by the teacher)</small></td>
+            <td><select id="vis_sig" class="sel"><option value="">– not checked –</option><option value="ok">appears correct</option><option value="strange">looks strange</option></select></td></tr>
+    </table>
+
+    <details class="params">
+        <summary>Values given by the tutor</summary>
+        <table class="sheet">
+            <tr class="req"><td class="lbl">Target volume $V_0$</td><td><div class="inwrap"><input id="p_V0" inputmode="decimal"><span class="u">m³</span></div></td></tr>
+            <tr class="req"><td class="lbl">Variable load $q_k$</td><td><div class="inwrap"><input id="p_qk" inputmode="decimal"><span class="u">Pa</span></div></td></tr>
+            <tr class="req"><td class="lbl">Gravity $g_a$ <small>(hand calculation)</small></td><td><div class="inwrap"><input id="p_g" inputmode="decimal"><span class="u">m/s²</span></div></td></tr>
+            <tr class="req"><td class="lbl">$\gamma_G$</td><td><input id="p_gG" inputmode="decimal"></td></tr>
+            <tr class="req"><td class="lbl">$\gamma_Q$</td><td><input id="p_gQ" inputmode="decimal"></td></tr>
+            <tr class="req"><td class="lbl">$\gamma_M$ <small>(soil)</small></td><td><input id="p_gM" inputmode="decimal"></td></tr>
+        </table>
+    </details>
+
+    <button onclick="calculate()">Check the answers</button>
+    <button class="grey" onclick="toggleDetails()">Show / hide calculation</button>
+    <div class="btnrow">
+        <button class="grey" onclick="loadExample()">Load worked example</button>
+        <button class="grey" onclick="clearAll()">Clear answers</button>
+    </div>
+    <div class="btnrow">
+        <button class="grey" onclick="window.print()">Print / Save PDF</button>
+        <button class="green" onclick="saveFilled()" title="Downloads a copy of this page in which the values filled in now are loaded on opening">Save HTML with values</button>
+    </div>
+    <div class="legend">
+        Answer sheet: <b class="ok">green</b> = within 1 % of the correct value, <b class="near">orange</b> = within 5 % (rounding?) or a follow-up error, <b class="bad">red</b> = more than 5 % off.
+        Design checks: every rule that is not met counts as an error; a height far below $h_{max,d}$ is only a warning (not economical).
+        FreeCAD results: green within 3 %, orange within 10 % or within the expected error of a 1st order mesh. Empty FreeCAD fields are reported as not filled in (except the optional reaction R<sub>z</sub>).
+    </div>
+    <div class="legend mjstatus" id="mjStatus"></div>
+    </div>
+</div>
+
+<div class="content card" id="report"></div>
+<script id="main-script">
+/* ==================================================================
+   CALCULATION AND CHECK (no need to edit)
+   All calculations in unprefixed SI units: N, m, Pa, N·m, m², m³.
+   ================================================================== */
+
+// Copy of the page source at load time (for "Save HTML with filled values").
+const SRC_HEAD = document.head.outerHTML;
+const SRC_BODY = document.body.innerHTML;
+
+let showDetails = true;
+
+const UNITS = {
+    l: { m: [1, 'm'], cm: [1e-2, 'cm'], mm: [1e-3, 'mm'] },
+    P: { Pa: [1, 'Pa'], kPa: [1e3, 'kPa'] },
+    A: { m2: [1, 'm²'], cm2: [1e-4, 'cm²'], mm2: [1e-6, 'mm²'] },
+    F: { N: [1, 'N'], kN: [1e3, 'kN'] },
+    M: { Nm: [1, 'N·m'], kNm: [1e3, 'kN·m'] },
+    S: { Pa: [1, 'Pa'], MPa: [1e6, 'MPa'] },
+    FS: { Pa: [1, 'Pa'], kPa: [1e3, 'kPa'], MPa: [1e6, 'MPa'] },
+    S3: { m3: [1, 'm³'], cm3: [1e-6, 'cm³'], mm3: [1e-9, 'mm³'] },
+    I4: { m4: [1, 'm⁴'], cm4: [1e-8, 'cm⁴'], mm4: [1e-12, 'mm⁴'] }
+};
+function unitOf(kind) {   // → [factor to SI, label]
+    const sel = id => document.getElementById(id).value;
+    switch (kind) {
+        case 'l': return UNITS.l[sel('u_l')];
+        case 'A': return UNITS.A[sel('u_A')];
+        case 'F': return UNITS.F[sel('u_F')];
+        case 'FF': return UNITS.F[sel('u_FF')];
+        case 'w': { const u = UNITS.F[sel('u_F')]; return [u[0], u[1] + '/m']; }
+        case 'M': return UNITS.M[sel('u_M')];
+        case 'S': return UNITS.S[sel('u_S')];
+        case 'FS': return UNITS.FS[sel('u_FS')];
+        case 'P': return UNITS.P[sel('u_P')];
+        case 'm2': return [1, 'm²'];
+        case 'm3': return [1, 'm³'];
+        case 'S3': return UNITS.S3[sel('u_S3')];
+        case 'I4': return UNITS.I4[sel('u_I4')];
+        case 'pct': return [1, '%'];
+        case 'mm': return [1, 'mm'];
+        case 'rho': return [1, 'kg/m³'];
+        case 'acc': return [1, 'm/s²'];
+        case 'GPa': return [1, 'GPa'];
+    }
+    return [1, ''];
+}
+
+/* ---------------- helpers ---------------- */
+function num(id) {
+    const el = document.getElementById(id);
+    if (!el) return NaN;
+    const s = el.value.replace(/[\s  ']/g, '').replace(',', '.');
+    if (s === '') return NaN;
+    return Number(s);
+}
+const ok = x => Number.isFinite(x);
+function fmt(x, d = 2) {
+    if (!ok(x)) return '–';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (x < 0 && Number(p.join('.')) !== 0 ? '−' : '') + p.join('.');
+}
+function tx(x, d = 2) {
+    if (!ok(x)) return '?';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
+    return (x < 0 && Number(Math.abs(x).toFixed(d)) !== 0 ? '-' : '') + p.join('.');
+}
+function autoDec(x) {   // about 5 significant digits, at most 9 decimals
+    if (!ok(x) || x === 0) return 2;
+    const e = Math.floor(Math.log10(Math.abs(x)));
+    return Math.min(9, Math.max(0, 4 - e));
+}
+const fmtA = x => fmt(x, autoDec(x));
+const txA = x => tx(x, autoDec(x));
+function txE(x, d = 3) {   // scientific notation for TeX
+    if (!ok(x)) return '?';
+    if (x === 0) return '0';
+    const e = Math.floor(Math.log10(Math.abs(x)));
+    return `${(x / Math.pow(10, e)).toFixed(d)}\\cdot 10^{${e}}`;
+}
+function relDiff(u, c) { return Math.abs(u - c) / Math.max(Math.abs(c), 1e-30); }
+function grade(u, c, tol = TOL.sheet) {
+    if (!ok(u) || !ok(c)) return 'na';
+    const r = relDiff(u, c);
+    return r <= tol[0] ? 'ok' : (r <= tol[1] ? 'near' : 'bad');
+}
+const GRADE_TXT = { ok: '✔ correct', near: '≈ check rounding', bad: '✘ wrong', follow: '↪ follow-up error', na: '– not entered' };
+function typed(id) {   // the value as written by the student, decimal point and grouped thousands
+    const s = document.getElementById(id).value.replace(/[\s  ']/g, '').replace(',', '.').replace(/[<>&]/g, '');
+    const p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return p.join('.');
+}
+function unitSlip(u, c) {   // value off by a power of 10 typical for unit prefixes → unit error
+    for (const k of [3, 6, 9, 12, -3, -6, -9, -12, 2, 4, 8, -2, -4, -8]) {
+        if (relDiff(u * Math.pow(10, k), c) <= 0.01) {
+            const f = { 2: '100', 3: '1000', 4: '10^4', 6: '10^6', 8: '10^8', 9: '10^9', 12: '10^12' }[Math.abs(k)];
+            return `${f} times too ${k > 0 ? 'small' : 'large'} – check the units`;
+        }
+    }
+    return '';
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* feedback for the student (plain text), collected while the report is built */
+let FB = null;
+function fbReset() { FB = { errors: [], follow: [], near: [], missing: [], notes: [], result: [] }; }
+function msg(cls, html, plain) {
+    if (plain) FB.notes.push(plain);
+    return `<div class="msg ${cls}">${html}</div>`;
+}
+
+/* ---------------- sketches (inline SVG) ---------------- */
+const SERIF = `font-family="Cambria, 'Times New Roman', serif"`;
+function svgSym(m, sub, size = 15) {
+    return `<tspan font-style="italic">${m}</tspan><tspan dy="4" font-size="${Math.round(size * 0.72)}">${sub}</tspan><tspan dy="-4"></tspan>`;
+}
+const SVGT = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 15}" fill="${o.c || '#4a5568'}" text-anchor="${o.a || 'middle'}" ${SERIF}${o.w ? ' font-weight="700"' : ''}>${t}</text>`;
+const C = { beam: '#00554c', load: '#2b6cb0', reac: '#c53030', V: '#2f855a', M: '#b7791f', dim: '#4a5568', th: '#f78f65', w: '#d53f8c', ten: '#e53e3e', com: '#3182ce', steel: '#cbd5e0' };
+function markers(ids) {
+    return ids.map(k => `<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${C[k]}"/></marker>`).join('');
+}
+const HATCH = `<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#6b7372" stroke-width="2"/></pattern>`;
+const dimLine = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+
+/* ---------------- report helpers ---------------- */
+function compareRows(rows) {
+    let h = '<table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Correct value</th><th>Difference</th><th>Result</th></tr>';
+    for (const r of rows) {
+        const [f, ul] = unitOf(r.kind), raw = num(r.id), u = (r.abs ? Math.abs(raw) : raw) * f, c = r.c;
+        let g = grade(u, c, r.tol || TOL.sheet), hint = '';
+        if (g !== 'ok' && r.accept) { const a = r.accept.find(([, v]) => ok(v) && relDiff(u, v) <= (r.tol || TOL.sheet)[0]); if (a) { g = 'ok'; hint = a[0]; } }
+        if (g === 'bad' || (g === 'near' && r.altNear)) {
+            const fols = r.noFollow ? [] : (r.follow || []).filter(ok);
+            const fol = fols.find(v => relDiff(u, v) <= (r.tol || TOL.sheet)[0]);
+            const folSlip = fols.map(v => unitSlip(u, v)).find(t => t);
+            if (fol !== undefined && (g === 'bad' || r.altNear)) { g = 'follow'; hint = 'consistent with your previous values'; }
+            else {
+                const a = (r.alts || []).find(([, v]) => ok(v) && relDiff(u, v) <= 0.01);
+                hint = a ? a[0] : (g === 'bad' ? (unitSlip(u, c) || (folSlip ? `follows from your previous values, but ${folSlip}` : '')) : '');
+                if (!hint && g === 'bad' && ok(u) && ok(c) && c !== 0 && u !== 0 && (u / c >= 5 || u / c <= 0.2)) hint = `${fmt(u / c, u / c >= 5 ? 0 : 3)} times the correct value – check the units`;
+            }
+        }
+        const g0 = g;
+        if (r.info && g !== 'na') g = g === 'ok' ? 'ok' : 'near';
+        const line = `${r.plain} (your value ${typed(r.id)} ${ul}, correct ${fmtV(c / f)} ${ul}${hint ? ' – ' + hint : ''})`;
+        if (!r.info) {
+            if (g === 'bad') FB.errors.push(line);
+            else if (g === 'near' && !r.nearLbl) FB.near.push(line);
+            else if (g === 'follow') FB.follow.push(`${r.plain} (your value ${typed(r.id)} ${ul} follows from your earlier values; the correct value is ${fmtV(c / f)} ${ul})`);
+            else if (g === 'na') FB.missing.push(r.plain);
+        } else if (g0 === 'bad' && hint && !/acceptable|equivalent/.test(hint)) FB.notes.push(`${r.plain}: ${typed(r.id)} ${ul} – ${hint}`);
+        const el = document.getElementById(r.id);
+        el.classList.remove('ok', 'near', 'bad', 'follow');
+        if (g !== 'na') el.classList.add(g);
+        const diff = ok(u) && ok(c) ? fmt((u - c) / c * 100, 1) + ' %' : '–';
+        h += `<tr><td>${r.label}</td><td>${ok(raw) ? typed(r.id) + ' ' + ul : '–'}</td><td>${fmtV(c / f)} ${ul}</td><td>${diff}</td><td class="${g}">${r.info && g !== 'na' ? (g === 'ok' ? '✔ info' : 'info') : (g === 'near' && r.nearLbl ? r.nearLbl : GRADE_TXT[g])}${hint ? `<small>${hint}</small>` : ''}</td></tr>`;
+    }
+    return h + '</table>';
+}
+const fmtV = x => ok(x) && x !== 0 && Math.abs(x) < 1e-3 ? (x).toExponential(4).replace('e', '·10^').replace('+', '') : fmtA(x);
+function box(title, cls, v, s) { return `<div class="util ${cls}"><div class="t">${title}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+function clearMarks(ids) { ids.forEach(id => { const e = document.getElementById(id); if (e) e.classList.remove('ok', 'near', 'bad', 'follow'); }); }
+function visTable(list) {
+    let t = '<table class="cmp"><tr><th>Visual check (teacher)</th><th style="text-align:left">Result</th></tr>';
+    for (const [id, name] of list) {
+        const el = document.getElementById(id), v = el.value;
+        el.classList.remove('ok', 'bad');
+        if (v === 'ok') el.classList.add('ok');
+        if (v === 'strange') { el.classList.add('bad'); FB.errors.push(`FreeCAD model, visual check of the ${name}: looks strange`); }
+        if (v === '') FB.missing.push(`FreeCAD ${name} (not checked)`);
+        const txt = { '': '– not checked', ok: '✔ appears correct', strange: '✘ looks strange' }[v];
+        t += `<tr><td>${name.replace('sigma_xx', 'σ<sub>xx</sub>').replace('sigma_xz', 'σ<sub>xz</sub>')}</td><td style="text-align:left" class="${v === 'ok' ? 'ok' : (v === 'strange' ? 'bad' : 'na')}">${txt}</td></tr>`;
+    }
+    return t + '</table>';
+}
+
+function render(html) {
+    const el = document.getElementById('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = html;
+    el.classList.toggle('hide-details', !showDetails);
+    const ta = document.getElementById('feedback');
+    if (ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; }
+    typeset(el);
+}
+
+
+
+
+
+/* ==================================================================
+   PART 4: FreeCAD MODEL – input check, result check, 3D view, exports
+   The FE model uses DESIGN values: density gamma_G·rho (SelfWeight) and pressure q_d = gamma_Q·q_k on the top face.
+   ================================================================== */
+const FE_IN = ['fe_L', 'fe_W', 'fe_H', 'fe_rho', 'fe_p', 'fe_mesh', 'fe_g', 'fe_vm', 'fe_szmax', 'fe_szmin', 'fe_R'];
+const FE_SEL = ['fe_pdir', 'fe_bcF', 'fe_bc1', 'fe_bc2', 'fe_ord', 'fe_gdir', 'fe_type', 'vis_sig'];
+const G_STD = 9.80665;   // FreeCAD default (9806.65 mm/s²)
+let SCENE = null, V3D = '';   // V3D: html of the 3D view, placed at the top of the report
+let VIEW = { yaw: -0.62, pitch: 0.42, zoom: 1, mode: 'geom', mesh: false, bc: true, zf: 0,
+             locked: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) };   // touch screens: locked, so the page scrolls
+const pn = x => String(+Number(x).toFixed(4));   // plain number for FreeCAD expressions (no thousand separators)
+
+function feGravity() {   // → [g in m/s², note]
+    const raw = num('fe_g'), u = document.getElementById('u_g').value;
+    if (!ok(raw) || raw <= 0) return [NaN, ''];
+    let g = u === 'mm' ? raw / 1000 : raw, note = '';
+    if (g > 1000 && g / 1000 > 9 && g / 1000 < 15) { g /= 1000; note = 'the value looks like mm/s² – read as mm/s²'; }
+    else if (g < 0.02 && g * 1000 > 9 && g * 1000 < 15) { g *= 1000; note = 'the value looks like m/s² – read as m/s²'; }
+    return [g, note];
+}
+function fePressure() {   // pressure on the top face in Pa (NaN if empty)
+    const v = num('fe_p'), f = { Pa: 1, kPa: 1e3, MPa: 1e6 }[document.getElementById('u_fp').value] || 1;
+    return v * f;
+}
+function suggestDims(P, R) {
+    let h = Math.floor(R.hmax * 20 - 1e-9) / 20;
+    if (h <= 0) h = Math.floor(R.hmax * 100 - 1e-9) / 100;
+    const w = Math.ceil(Math.sqrt(P.V0 / h) * 20 - 1e-9) / 20;
+    return { hd: h, wd: w, ld: w };
+}
+function setMark(id, g) { const el = document.getElementById(id); if (!el) return; el.classList.remove('ok', 'near', 'bad', 'follow'); if (g && g !== 'na') el.classList.add(g); }
+function statusTable(rows, head = 'FreeCAD input') {
+    let t = `<table class="cmp"><tr><th>${head}</th><th>Student's value</th><th>Expected</th><th>Result</th></tr>`;
+    for (const r of rows) {
+        const lbl = { ok: '✔ correct', near: '≈ acceptable', bad: '✘ wrong', na: '– not entered' }[r.st];
+        t += `<tr><td>${r.label}</td><td>${r.yours}</td><td>${r.exp}</td><td class="${r.st}">${lbl}${r.hint ? `<small>${r.hint}</small>` : ''}</td></tr>`;
+        if (r.st === 'bad') FB.errors.push(`FreeCAD ${r.plain}${r.fb ? ' (' + r.fb + ')' : ''}`);
+        else if (r.st === 'near' && r.fb) FB.notes.push(`FreeCAD ${r.plain}: ${r.fb}`);
+        else if (r.st === 'na' && !r.optional) FB.missing.push(`FreeCAD ${r.plain}`);
+    }
+    return t + '</table>';
+}
+const selTxt = id => { const el = document.getElementById(id); return el.value ? esc(el.options[el.selectedIndex].text) : '–'; };
+const plainTex = s => s.replace(/\$[^$]*\$/g, m => m.replace(/\\gamma_G/g, 'gamma_G').replace(/\\gamma_Q/g, 'gamma_Q').replace(/\\rho/g, 'rho').replace(/[\\${}]/g, '').replace('u_', 'u'));
+
+function feaHtml(P, R, Dz, hasD, fU) {
+    const val = id => document.getElementById(id).value;
+    const filled = FE_IN.some(id => ok(num(id))) || FE_SEL.some(id => val(id) !== '');
+    const [gIn, gNote] = feGravity();
+    const rhoIn = num('fe_rho'), pIn = fePressure();
+    const rhoD = P.gG * R.rho;                                   // design density
+    // gamma_G may also be applied through the gravity (density rho, gravity 1.35·g) – equivalent
+    const gViaG = ok(gIn) && ok(rhoIn) && relDiff(rhoIn, R.rho) <= 0.002 && relDiff(gIn, P.gG * G_STD) <= 0.003;
+    const gBase = gViaG ? gIn / P.gG : (ok(gIn) && gIn > 9.7 && gIn < 10.1 ? gIn : G_STD);   // gravity used for the expected values
+    const Dv = hasD ? Dz : suggestDims(P, R);
+    const ordSel = val('fe_ord') || '2nd', sMesh = ok(num('fe_mesh')) && num('fe_mesh') > 0 ? num('fe_mesh') : 200;
+    const smax = -R.qd, smin = -(rhoD * gBase * Dv.hd + R.qd);   // expected sigma_zz at the top / at the base
+    const sigA = rhoD * P.g * Dv.hd + R.qd;                     // hand calculation (g_a)
+    SCENE = { L: Dv.wd, W: Dv.ld, H: Dv.hd, rho: R.rho, rhoD, g: gBase, q: R.qd, mat: R.mat, soil: R.soil, cuk: R.cuk, cud: R.cud, own: hasD, s: sMesh / 1000, ord: ordSel,
+              V0: P.V0, gA: P.g, qk: P.qk, gG: P.gG, gQ: P.gQ, gM: P.gM, Fgk: R.Fgk, Fgd: R.Fgd, Amin: R.Amin, hmax: R.hmax, sig: sigA, util: sigA / R.cud };
+    let h = `<h2>4. FreeCAD model – design loads on the block</h2><p class="note">The 3D view of the block and the exports for FreeCAD / BIM are at the top of the page.</p>`;
+    V3D = `<div class="view3d"><div class="bar">
+        <button id="b3geo" onclick="set3D('mode','geom')">Geometry</button>
+        <button id="b3sig" onclick="set3D('mode','sig')">Expected σ<sub>zz</sub></button>
+        <button id="b3mesh" onclick="set3D('mesh')">Mesh size</button>
+        <button id="b3bc" onclick="set3D('bc')">Supports and loads</button>
+        <span class="sp"></span><button id="b3lock" onclick="set3D('lock')"></button><button onclick="set3D('reset')">Reset view</button></div>
+        <canvas id="cv3d" aria-label="3D view of the designed block on the subsoil"></canvas>
+        <div class="zrow"><span>height z</span><input type="range" id="z3d" min="0" max="1000" step="1" value="${Math.round(VIEW.zf * 1000)}" oninput="set3D('z', this.value)"><b id="z3dtxt"></b></div>
+        <p class="note">${hasD ? 'The block designed by the student' : 'Designed dimensions not entered – the suggested design is shown'} (${fmt(Dv.wd, 2)} × ${fmt(Dv.ld, 2)} × ${fmt(Dv.hd, 2)} m) standing on the subsoil, with the design loads of the FreeCAD model. Drag to rotate, scroll or pinch to zoom; with “🔒 View locked” the picture does not move and the page scrolls over it. Move the slider to read the predicted $\\sigma_{zz}$ at any height. “Expected σ<sub>zz</sub>” uses the FreeCAD colour scale (blue = maximum $-q_d$ at the top, red = minimum at the base) with $g_{FE} = ${tx(gBase, 5)}$ m/s². “Mesh size” draws a regular grid with the maximum element size – Netgen and Gmsh create tetrahedra, the grid only shows how many elements fit along each edge. “Supports and loads” shows the supports, the pressure $q_d$ on the top face and the self-weight: gravity acts on every part of the block, and the arrow is its resultant $F_{g,d}$ drawn at the centre of gravity (CG), half-way up the block.</p></div>`;
+    V3D += `<div class="exports"><button class="fbbtn" onclick="exportMacro()" title="Python macro that builds the whole FreeCAD model">Export FreeCAD macro (.FCMacro)</button>
+        <button class="fbbtn green" onclick="exportIFC()" title="IFC4 file with the block, the subsoil and the design check as properties – opens in Blender (Bonsai / IfcOpenShell), FreeCAD BIM and other BIM viewers">Export IFC (BIM)</button></div>`;
+
+    const howto = howtoHtml(P, R, Dv, gBase);
+    if (!filled) {
+        FE_IN.concat(FE_SEL).forEach(id => setMark(id, null));
+        FB.missing.push('FreeCAD model (no values entered)');
+        h += `<div class="msg warn">No FreeCAD values were entered – the FreeCAD model is part of the homework and is reported as not filled in. ${hasD ? `For the designed block the model should give $\\sigma_{zz,max} = -q_d = ${tx(smax, 0)}$ Pa at the top, $\\sigma_{zz,min} = ${tx(smin, 0)}$ Pa at the base and the maximum von Mises stress $${tx(-smin, 0)}$ Pa.` : ''}</div>`;
+        return h + feSvg(P, R, Dv, gBase) + tutorRef() + howto;
+    }
+    if (!hasD) {
+        FE_IN.concat(FE_SEL).forEach(id => setMark(id, null));
+        FB.notes.push('FreeCAD values could not be checked without the designed dimensions');
+        return h + `<div class="msg warn">The FreeCAD model is compared with the designed block – enter $h_d$, $w_d$ and $l_d$ first.</div>` + howto;
+    }
+
+    /* ---------- 4.1 input ---------- */
+    const rows = [];
+    const Lm = num('fe_L'), Wm = num('fe_W'), Hm = num('fe_H');
+    const eL = Dz.wd * 1e3, eW = Dz.ld * 1e3, eH = Dz.hd * 1e3;
+    const dimRow = (id, v, e, name, plain) => {
+        let st = 'na', hint = '';
+        if (ok(v)) { st = relDiff(v, e) <= 0.002 ? 'ok' : 'bad'; if (st === 'bad') hint = unitSlip(v, e) || `the model must have the designed dimension ${fmt(e, 0)} mm`; }
+        setMark(id, st);
+        rows.push({ label: name, yours: ok(v) ? typed(id) + ' mm' : '–', exp: fmt(e, 0) + ' mm', st, hint, plain, fb: st === 'bad' ? `${typed(id)} mm instead of ${fmt(e, 0)} mm` : '' });
+    };
+    const swap = ok(Lm) && ok(Wm) && relDiff(Lm, eW) <= 0.002 && relDiff(Wm, eL) <= 0.002;   // length and width exchanged – the same block
+    dimRow('fe_L', Lm, swap ? eW : eL, 'Box Length (x) = $w_d$', 'box Length');
+    dimRow('fe_W', Wm, swap ? eL : eW, 'Box Width (y) = $l_d$', 'box Width');
+    dimRow('fe_H', Hm, eH, 'Box Height (z) = $h_d$', 'box Height');
+    /* design density */
+    { let st = 'na', hint = '';
+      if (ok(rhoIn)) {
+          if (relDiff(rhoIn, rhoD) <= 0.002) st = 'ok';
+          else if (gViaG) { st = 'ok'; hint = `$\\gamma_G$ applied through the gravity (${fmt(gIn, 3)} m/s² = $\\gamma_G\\cdot g$) – equivalent`; }
+          else if (relDiff(rhoIn, R.rho) <= 0.002) { st = 'bad'; hint = `characteristic density – $\\gamma_G$ is missing; enter ${pn(P.gG)}*${pn(R.rho)} kg/m^3 (tick “Use this task panel”)`; }
+          else if (relDiff(rhoIn, P.gQ * R.rho) <= 0.002) { st = 'bad'; hint = '$\\gamma_Q$ used instead of $\\gamma_G$ – the self-weight is a permanent load'; }
+          else { st = 'bad'; hint = unitSlip(rhoIn, rhoD) || 'the generic material of the FreeCAD library has its own density – tick “Use this task panel” and enter the design value'; }
+      }
+      setMark('fe_rho', st);
+      rows.push({ label: 'Density in the material = $\\gamma_G\\,\\rho$', yours: ok(rhoIn) ? typed('fe_rho') + ' kg/m³' : '–', exp: fmt(rhoD, 0) + ' kg/m³', st, hint, plain: 'density in the material', fb: st === 'bad' ? plainTex(`${typed('fe_rho')} kg/m3 instead of ${fmt(rhoD, 0)} kg/m3 – ${hint}`) : '' }); }
+    /* pressure on the top face */
+    { let st = 'na', hint = ''; const fp = val('u_fp');
+      if (ok(pIn)) {
+          if (relDiff(pIn, R.qd) <= 0.005) st = 'ok';
+          else if (relDiff(pIn, P.qk) <= 0.005) { st = 'bad'; hint = 'characteristic $q_k$ – $\\gamma_Q$ is missing'; }
+          else if (relDiff(pIn, P.gG * P.qk) <= 0.005) { st = 'bad'; hint = '$\\gamma_G$ used instead of $\\gamma_Q$ – the imposed load is a variable load'; }
+          else if (relDiff(pIn, R.qd * P.V0) <= 0.01 || relDiff(pIn, R.qd * Dz.Ades) <= 0.01) { st = 'bad'; hint = 'a force was entered – the Pressure constraint needs the pressure in Pa (or kPa)'; }
+          else { st = 'bad'; hint = unitSlip(pIn, R.qd) ? unitSlip(pIn, R.qd) + ' (unit of the pressure)' : 'the design variable load $q_d$ is expected'; }
+      }
+      setMark('fe_p', st);
+      rows.push({ label: 'Pressure on the top face = $q_d = \\gamma_Q\\,q_k$', yours: ok(pIn) ? `${typed('fe_p')} ${fp}` : '–', exp: fmt(R.qd, 0) + ' Pa', st, hint, plain: 'pressure on the top face', fb: st === 'bad' ? plainTex(`${typed('fe_p')} ${fp} instead of ${fmt(R.qd, 0)} Pa – ${hint}`) : '' }); }
+    { const d = val('fe_pdir'); const st = !d ? 'na' : (d === 'in' ? 'ok' : 'bad');
+      const hint = d === 'out' ? '“Reverse direction” makes the pressure pull the top face – tension instead of compression, σzz at the top would be positive' : '';
+      setMark('fe_pdir', d ? st : null);
+      rows.push({ label: 'Pressure direction', yours: selTxt('fe_pdir'), exp: '“Reverse direction” not ticked', st, hint, plain: 'pressure direction', fb: hint }); }
+    /* supports */
+    { const F = val('fe_bcF'), V1 = val('fe_bc1'), V2 = val('fe_bc2');
+      let st = 'ok', hint = '';
+      if (!F && !V1 && !V2) st = 'na';
+      else if (!F || F === 'none') { st = 'bad'; hint = 'the base face is not supported in z – the block is not held vertically'; }
+      else if (F === 'other') { st = 'bad'; hint = 'the base face must be held in z ($u_z = 0$)'; }
+      else if (F === 'xyz') { st = 'near'; hint = 'acceptable, but the fully fixed base prevents the free sideways (Poisson) expansion – local stress peaks along the base edges; the vertex constraints are not needed then'; }
+      else if (!V1 || V1 === 'none') { st = V1 === '' ? 'na' : 'bad'; hint = 'nothing prevents sliding of the block in x and y (rigid-body motion – the solver fails or gives nonsense)'; }
+      else if (V1 === 'one') { st = 'bad'; hint = 'only x or only y is fixed at the 1st vertex – the block can still slide in the other direction (rigid-body motion)'; }
+      else if (!V2 || V2 === 'none') { st = V2 === '' ? 'na' : 'bad'; hint = 'nothing prevents the rotation about the vertical axis (rigid-body motion)'; }
+      else if (V2 === 'along') { st = 'bad'; hint = 'x fixed only at the 2nd vertex – it can still move in y, so the block can rotate about the vertical axis (fix y there instead)'; }
+      else if (V2 === 'both') { st = 'near'; hint = 'over-constrained: the distance between the two vertices cannot change, the free expansion of the base is prevented there – small local peaks'; }
+      else hint = 'z fixed on the base face, x and y at (0, 0, 0), y only at (L, 0, 0): all rigid-body motions are prevented and the block can expand sideways freely';
+      ['fe_bcF', 'fe_bc1', 'fe_bc2'].forEach(id => setMark(id, document.getElementById(id).value ? st : null));
+      rows.push({ label: 'Supports (displacement constraints)', yours: `face: ${selTxt('fe_bcF')}<br>vertex 1: ${selTxt('fe_bc1')}<br>vertex 2: ${selTxt('fe_bc2')}`, exp: 'face: z fixed only<br>vertex 1: x and y fixed<br>vertex 2: y fixed only', st, hint, plain: 'supports', fb: st === 'bad' || st === 'near' ? plainTex(hint) : '' }); }
+    /* mesh */
+    const sIn = num('fe_mesh'), oIn = val('fe_ord');
+    const delta = oIn === '1st' && ok(sIn) && sIn > 0 ? rhoD * gBase * (sIn / 1000) / 2 : 0;   // expected nodal error of 1st order elements [Pa]
+    { const dims = [eL, eW, eH], e0 = Math.min(...dims);
+      let st = 'na', hint = '', yours = (ok(sIn) ? typed('fe_mesh') + ' mm' : '–') + ', ' + (oIn || '–');
+      const need = oIn === '1st' ? MESH.minNodes1 : MESH.minNodes2;
+      const sMax2 = e0 / Math.ceil((MESH.minNodes2 - 1) / 2);
+      if (ok(sIn) && sIn > 0 && oIn) {
+          const nEl = Math.ceil(e0 / sIn - 1e-9), nodes = oIn === '2nd' ? 2 * nEl + 1 : nEl + 1;
+          const est = 6 * dims.reduce((a, d) => a * Math.ceil(d / sIn - 1e-9), 1);
+          st = nodes >= need ? 'ok' : 'bad';
+          hint = `${nEl} element${nEl === 1 ? '' : 's'} along the shortest edge (${fmt(e0, 0)} mm) → ${nodes} nodes (at least ${need} for ${oIn} order)`;
+          if (st === 'ok' && est > MESH.maxElems) { st = 'near'; hint += ` – very fine mesh, about ${fmt(est, 0)} tetrahedra (slow)`; }
+          if (st === 'ok' && oIn === '1st') { st = 'near'; hint += ` – 1st order tetrahedra have a constant stress in each element: the nodal stresses scatter by about ±${fmt(delta / 1e3, 1)} kPa around the exact line. Tick “Second order” (Netgen) or set the element order to 2nd (Gmsh)`; }
+      } else if (ok(sIn) || oIn) hint = 'enter both the maximum size and the element order';
+      setMark('fe_mesh', ok(sIn) ? st : null); setMark('fe_ord', oIn ? st : null);
+      rows.push({ label: 'Mesh: maximum size, element order', yours, exp: `2nd order, ≤ ${fmt(Math.floor(sMax2), 0)} mm`, st, hint, plain: 'mesh', fb: st === 'bad' ? 'too coarse: ' + hint : (st === 'near' ? hint.replace(/^.*? – /, '') : '') }); }
+    /* gravity */
+    { let st = 'na', hint = gNote;
+      if (ok(gIn)) {
+          if (gIn > 9.78 && gIn < 9.83) st = 'ok';
+          else if (gViaG) { st = 'ok'; hint = (hint ? hint + '; ' : '') + '$\\gamma_G\\cdot g$ – the partial factor is applied through the gravity (with the characteristic density) – equivalent'; }
+          else if (Math.abs(gIn - 10) < 0.01) { st = 'near'; hint = 'the rounded 10 m/s² of the hand calculation – acceptable, the results are compared with it'; }
+          else { st = 'bad'; hint = (hint ? hint + '; ' : '') + 'standard gravity is 9.80665 m/s² = 9806.65 mm/s² (FreeCAD default)'; }
+      }
+      setMark('fe_g', st);
+      rows.push({ label: 'Gravity acceleration', yours: ok(gIn) ? `${typed('fe_g')} ${val('u_g') === 'mm' ? 'mm/s²' : 'm/s²'}` : '–', exp: '9806.65 mm/s²', st, hint, plain: 'gravity acceleration', fb: st === 'bad' ? `${typed('fe_g')} ${val('u_g')}/s2 – standard gravity is 9806.65 mm/s2` : '' }); }
+    { const d = val('fe_gdir'); const st = !d ? 'na' : (d === 'down' ? 'ok' : 'bad');
+      const hint = d === 'up' ? 'the block is pulled upwards – the base would be in tension' : (d === 'other' ? 'the gravity must act in −z (the height of the block is along z)' : '');
+      setMark('fe_gdir', d ? st : null);
+      rows.push({ label: 'Gravity direction', yours: selTxt('fe_gdir'), exp: '[0, 0, −1]', st, hint, plain: 'gravity direction', fb: hint }); }
+    { const t = val('fe_type'); const st = !t ? 'na' : (t === 'static' ? 'ok' : 'bad');
+      const hint = { frequency: 'gives natural frequencies and mode shapes, not the stresses from the loads', buckling: 'gives buckling factors, not the stresses of this load case', thermo: 'a thermal analysis is not needed – there is no temperature load', check: 'only checks the mesh, no results' }[t] || '';
+      setMark('fe_type', t ? st : null);
+      rows.push({ label: 'Analysis type', yours: selTxt('fe_type'), exp: 'Static', st, hint, plain: 'analysis type', fb: hint }); }
+    h += `<h3>4.1 Input of the model</h3>` + statusTable(rows);
+
+    /* ---------- 4.2 results ---------- */
+    const rhoFE = ok(rhoIn) ? rhoIn : rhoD, gFE = ok(gIn) ? gIn : G_STD, HFE = ok(Hm) ? Hm / 1e3 : Dz.hd;
+    const pFE = ok(pIn) ? (val('fe_pdir') === 'out' ? -pIn : pIn) : R.qd;
+    const ownMin = -(rhoFE * gFE * HFE + pFE), ownMax = -pFE;   // what the student's own model should give
+    const gAlt = Math.abs(gBase - 10) < 0.05 ? G_STD : 10;
+    const sameOwn = Math.abs(ownMin - smin) <= 1e-6 * Math.abs(smin) && Math.abs(ownMax - smax) <= 1e-6 * Math.abs(smax);
+    h += `<h3>4.2 Results</h3><div class="msg info">Expected with $\\gamma_G\\,\\rho = ${tx(rhoD, 0)}$ kg/m³, $g_{FE} = ${tx(gBase, 5)}$ m/s², $h_d = ${tx(Dz.hd, 3)}$ m and $q_d = ${tx(R.qd, 0)}$ Pa: $\\sigma_{zz}$ grows linearly from $\\sigma_{zz,max} = -q_d = ${tx(smax, 0)}$ Pa at the top to $\\sigma_{zz,min} = -(\\gamma_G\\,\\rho\\,g_{FE}\\,h_d + q_d) = ${tx(smin, 0)}$ Pa at the base. Only $\\sigma_{zz}$ is non-zero, so the maximum von Mises stress equals $|\\sigma_{zz,min}|$.${sameOwn ? '' : ` The student's model (ρ = ${fmt(rhoFE, 0)} kg/m³, H = ${fmt(HFE * 1e3, 0)} mm, p = ${fmt(pFE, 0)} Pa, g = ${fmt(gFE, 4)} m/s²) should give ${fmt(ownMax, 0)} Pa and ${fmt(ownMin, 0)} Pa – such values are marked as follow-up errors.`}${delta ? ` With 1st order elements the nodal values may deviate by about ±${fmt(delta, 0)} Pa ($\\gamma_G\\,\\rho\\,g\\cdot s/2$ for the mesh size $s$) – reported as “mesh error”.` : ''}</div>`;
+    const [fS] = unitOf('FS');
+    const nearTol = c => [TOL.fe[0], Math.max(TOL.fe[1], delta ? 1.15 * delta / Math.abs(c) : 0)];
+    const nearLbl = (id, c) => { const u = num(id) * fS; return ok(u) && relDiff(u, c) > TOL.fe[1] ? '≈ mesh error (1st order)' : '≈ within 10 %'; };
+    const rrows = [
+        { label: 'Maximum von Mises stress', id: 'fe_vm', c: -smin, kind: 'FS', tol: nearTol(smin), nearLbl: nearLbl('fe_vm', -smin), altNear: true, plain: 'FreeCAD maximum von Mises stress', follow: [-ownMin],
+          alts: [['gamma_G missing (characteristic density)', R.rho * gBase * Dz.hd + R.qd], ['pressure q_d missing', rhoD * gBase * Dz.hd], [`gravity ${fmt(gAlt, 2)} m/s² instead of ${fmt(gBase, 2)} m/s²`, rhoD * gAlt * Dz.hd + R.qd], ['characteristic values (HWK01 model)', R.rho * gBase * Dz.hd + P.qk]] },
+        { label: 'Maximum $\\sigma_{zz}$ (at the top)', id: 'fe_szmax', c: smax, kind: 'FS', tol: nearTol(smax), nearLbl: nearLbl('fe_szmax', smax), altNear: true, plain: 'FreeCAD maximum stress zz (top)', follow: [ownMax],
+          alts: [['positive – the pressure pulls the top face (Reverse direction?)', -smax], ['characteristic q_k – gamma_Q missing', -P.qk], ['this is the minimum (at the base) – the maximum is at the top', smin]] },
+        { label: 'Minimum $\\sigma_{zz}$ (at the base)', id: 'fe_szmin', c: smin, kind: 'FS', tol: nearTol(smin), nearLbl: nearLbl('fe_szmin', smin), altNear: true, plain: 'FreeCAD minimum stress zz (base)', follow: [ownMin],
+          alts: [['positive – compression must be negative (gravity upwards?)', -smin], ['gamma_G missing (characteristic density)', -(R.rho * gBase * Dz.hd + R.qd)], ['pressure q_d missing', -rhoD * gBase * Dz.hd], [`gravity ${fmt(gAlt, 2)} m/s² instead of ${fmt(gBase, 2)} m/s²`, -(rhoD * gAlt * Dz.hd + R.qd)], ['characteristic values (HWK01 model)', -(R.rho * gBase * Dz.hd + P.qk)]] }
+    ];
+    const Rz = rhoD * gBase * Dz.Vdes + R.qd * Dz.Ades;
+    if (ok(num('fe_R'))) rrows.push({ label: 'Total vertical reaction $R_z$', id: 'fe_R', c: Rz, kind: 'F', abs: true, tol: TOL.fe, nearLbl: '≈ within 10 %', altNear: true, plain: 'FreeCAD total vertical reaction R_z',
+          follow: [rhoFE * gFE * (ok(Lm) ? Lm : eL) * (ok(Wm) ? Wm : eW) * HFE * 1e-6 + pFE * (ok(Lm) ? Lm : eL) * (ok(Wm) ? Wm : eW) * 1e-6],
+          alts: [['pressure on the top face missing', rhoD * gBase * Dz.Vdes], ['gamma_G missing', R.rho * gBase * Dz.Vdes + R.qd * Dz.Ades], ['weight of V0 instead of the modelled block', rhoD * gBase * P.V0 + R.qd * Dz.Ades]] });
+    else setMark('fe_R', null);
+    h += compareRows(rrows);
+    { const u = num('fe_szmax') * fS;
+      if (ok(u) && Math.abs(u) < 0.1 * R.qd) h += msg('warn', 'Maximum $\\sigma_{zz} \\approx 0$: the top face carries no load in the model – the ConstraintPressure ($q_d$) is missing or not assigned to the top face.', 'FreeCAD: stress zz at the top is about zero – the pressure q_d on the top face is missing'); }
+    [['fe_vm', -smin, 'maximum von Mises stress', -ownMin], ['fe_szmax', smax, 'maximum stress zz', ownMax], ['fe_szmin', smin, 'minimum stress zz', ownMin]].forEach(([id, c, name, o]) => {
+        const u = num(id) * fS, r = relDiff(u, c);
+        if (ok(u) && r > TOL.fe[0] && r <= TOL.fe[1] && relDiff(u, o) > TOL.sheet[0] && !(delta && Math.abs(u - c) <= 1.15 * delta)) FB.notes.push(`FreeCAD ${name} differs by ${fmt(r * 100, 1)} % from the expected ${fmt(c / fS, 2)} ${unitOf('FS')[1]} – check where the value is read (local values at the constrained vertices, the range of the colour legend vs. the real minimum/maximum of the field)`);
+    });
+    h += `<p class="note">With the sliding support and 2nd order elements the linear stress field is reproduced almost exactly – differences of more than about 1 % then point to the input (density, pressure, height, gravity) or to values read at a constrained vertex. 1st order elements (Netgen without “Second order”) only approximate it: the colour field looks patchy and the extreme nodal values overshoot by roughly half the stress change over one element. With a fully fixed base, larger local peaks along the base edges are expected.</p>`;
+    h += visTable(VIS);
+    return h + feSvg(P, R, Dz, gBase) + tutorRef() + howto;
+}
+
+function howtoHtml(P, R, Dv, gFE) {
+    const e0 = Math.min(Dv.wd, Dv.ld, Dv.hd) * 1e3;
+    const s2 = Math.floor(e0 / Math.ceil((MESH.minNodes2 - 1) / 2));
+    const rhoD = P.gG * R.rho, Rz = rhoD * G_STD * Dv.wd * Dv.ld * Dv.hd + R.qd * Dv.wd * Dv.ld;
+    return `<div class="howto"><h4>How this check expects you to build the FreeCAD model (FreeCAD 1.x)</h4><ol>
+        <li><b>Geometry:</b> Part workbench → Cube (Box): Length = $w_d$, Width = $l_d$, Height = $h_d$ in mm: ${(Dv.wd * 1e3).toFixed(0)} × ${(Dv.ld * 1e3).toFixed(0)} × ${(Dv.hd * 1e3).toFixed(0)} mm, position 0, 0, 0.</li>
+        <li><b>Analysis:</b> FEM workbench → Analysis container with the CalculiX solver (SolverCcxTools).</li>
+        <li><b>Material:</b> Material for solid – pick a generic material, tick “Use this task panel” and type the <i>design</i> density as an expression: <code>${pn(P.gG)}*${pn(R.rho)} kg/m^3</code> → ${fmt(rhoD, 0)} kg/m³. $E$ and $\\nu$ only change the deformation, not the stresses.</li>
+        <li><b>Supports:</b> three Displacement constraints – the base face: only Displacement Z = 0; the vertex at (0, 0, 0): Displacement X and Y = 0; the vertex at ($w_d$, 0, 0): Displacement Y = 0. The base can slide and expand sideways, as on a smooth subsoil.</li>
+        <li><b>Variable load:</b> Pressure constraint on the top face: <code>${pn(P.gQ)}*${pn(P.qk)} Pa</code> → $q_d = ${tx(R.qd, 0)}$ Pa, “Reverse direction” not ticked (the arrows point into the block).</li>
+        <li><b>Permanent load:</b> SelfWeight constraint – gravity 9806.65 mm/s², direction [0, 0, −1]. Apply $\\gamma_G$ only once – in the density (recommended) or in the gravity, never in both.</li>
+        <li><b>Mesh:</b> FEM mesh by Netgen or Gmsh – maximum size at most ${fmt(s2, 0)} mm and <b>2nd order</b> (Netgen: tick “Second order”; Gmsh: element order 2nd).</li>
+        <li><b>Solve:</b> double-click the solver → Static → Write .inp file → Run CalculiX.</li>
+        <li><b>Results:</b> CCX_Results → von Mises stress (maximum in the Show Result panel); Pipeline_CCX_Results → Field “Stress zz component” – the minimum (base) and the maximum (top) of the field.</li>
+        <li><b>Total vertical reaction $R_z$ (optional):</b> CalculiX writes the sum of the reaction forces of each Displacement constraint into the text file <code>*.dat</code> in the solver's working directory. That folder is shown when you select the solver and look at its <i>Working Dir</i> property, or at the top of the solver task panel. Open the <code>.dat</code> file in any text editor and find the lines starting with <code>total force (fx,fy,fz) for set</code>. Take the one with the large value (the base face). The third number is $R_z$ in N; it should equal the design self-weight plus the pressure on the top face, $\\gamma_G\\,\\rho\\,g_{FE}\\,V + q_d\\,A$ = ${fmt(Rz, 0)} N.</li></ol>
+        <p class="note">FreeCAD uses $g_{FE} = 9.80665$ m/s², not the rounded $g_a = ${tx(P.g, 0)}$ m/s² of the hand calculation: the self-weight part of the FE stresses is therefore about ${fmt((P.g / G_STD - 1) * 100, 1)} % smaller than $\\gamma_G\\,\\rho\\,g_a\\,h_d$ – not an error. The button “Export FreeCAD macro” creates a Python macro that builds this model (Macro → Macros… → Execute).</p></div>`;
+}
+
+function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_zz over the height, with the limit c_u,d
+    const W = 680, H = 452, T = SVGT, yt = 112, yb = 300;
+    const hd = D.hd, wd = D.wd, rhoD = P.gG * R.rho, qd = R.qd, cud = R.cud;
+    const sFE = rhoD * gFE * hd + qd, sHand = rhoD * P.g * hd + qd;   // Pa, magnitudes (compression)
+    const cuk = R.cuk, sK = R.rho * P.g * hd + P.qk;   // HWK01: characteristic values, no partial factors
+    /* block (front view), height drawn to the same scale as the diagram */
+    const bh = yb - yt, bw = Math.min(130, Math.max(40, bh * wd / hd)), xb = 150 - bw / 2 + 10;
+    let g = `<defs>${markers(['dim', 'com', 'load'])}${HATCH}<linearGradient id="gzz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0000ff"/><stop offset="0.25" stop-color="#00ffff"/><stop offset="0.5" stop-color="#00ff00"/><stop offset="0.75" stop-color="#ffff00"/><stop offset="1" stop-color="#ff0000"/></linearGradient>
+        <marker id="ar-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>`;
+    g += T(16, 22, 'Design stress σzz over the height of the block – FreeCAD and the limit of the subsoil', { a: 'start', c: C.beam, w: 1, fs: 14 });
+    g += `<rect x="${xb - 40}" y="${yb + 9}" width="${bw + 80}" height="16" fill="url(#hatch)" opacity="0.6"/><line x1="${xb - 40}" y1="${yb + 9}" x2="${xb + bw + 40}" y2="${yb + 9}" stroke="#6b7372"/>`;
+    for (let i = 0; i < 5; i++) { const x = xb + 6 + i * (bw - 12) / 4; g += `<polygon points="${x},${yb} ${x - 5},${yb + 9} ${x + 5},${yb + 9}" fill="#2f5d3a"/>`; }
+    g += `<rect x="${xb}" y="${yt}" width="${bw}" height="${bh}" fill="url(#gzz)" stroke="${C.beam}" stroke-width="1.5"/>`;
+    /* pressure q_d on the top face */
+    for (let i = 0; i < 5; i++) { const x = xb + 6 + i * (bw - 12) / 4; g += `<line x1="${x}" y1="${yt - 30}" x2="${x}" y2="${yt - 2}" stroke="#c2410c" stroke-width="1.8" marker-end="url(#ar-q)"/>`; }
+    g += `<line x1="${xb + 6}" y1="${yt - 30}" x2="${xb + bw - 6}" y2="${yt - 30}" stroke="#c2410c" stroke-width="1.4"/>`;
+    g += TH(xb + bw / 2, yt - 38, `${svgSym('q', 'd')} = ${fmt(qd / 1e3, 2)} kPa`, { fs: 13, c: '#c2410c', w: 1 });
+    g += TH(xb + bw / 2, yb + 42, `${esc(R.soil || 'subsoil')}, ${svgSym('c', 'u,d')} = ${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: '#5b4a33' });
+    g += dimLine(xb - 14, yb, xb - 14, yt) + T(xb - 20, (yt + yb) / 2 + 4, `${svgSym('h', 'd')} = ${fmt(hd, 2)} m`, { a: 'end', fs: 13 });
+    g += dimLine(xb, yb + 58, xb + bw, yb + 58) + T(xb + bw / 2, yb + 76, `${svgSym('w', 'd')} = ${fmt(wd, 2)} m`, { fs: 13 });
+    /* centre of gravity and the resultant of the self-weight */
+    const cx = xb + bw / 2, cy = (yt + yb) / 2, r = 7;
+    g += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + bh * 0.33}" stroke="#fff" stroke-width="6"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + bh * 0.33}" stroke="#1f4e8c" stroke-width="3" marker-end="url(#ar-load)"/>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="${r + 1.5}" fill="#fff"/><path d="M${cx},${cy} L${cx},${cy - r} A${r},${r} 0 0 1 ${cx + r},${cy} Z M${cx},${cy} L${cx},${cy + r} A${r},${r} 0 0 1 ${cx - r},${cy} Z" fill="#1f2328"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1f2328" stroke-width="1.3"/>`;
+    g += TH(cx - 11, cy - 8, 'CG', { a: 'end', fs: 12, w: 1, c: '#1f2328' }) + TH(cx + 8, cy + bh * 0.25, svgSym('F', 'g,d'), { a: 'start', fs: 14, w: 1, c: '#1f4e8c' });
+
+    /* diagram: z upwards (same scale as the block), sigma_zz to the right (compression negative) */
+    const xs = 380, xe = 640, sMax = Math.max(cud, cuk, sFE, sHand, sK) * 1.15;
+    const X = v => xs + (xe - xs) * v / sMax;
+    const step = [1, 2, 2.5, 5].map(m => [1e3, 1e4, 1e5, 1e6].map(e => m * e)).flat().sort((a, b) => a - b).find(st => sMax / st <= 5) || 1e6;
+    g += `<rect x="${X(cud)}" y="${yt}" width="${Math.max(0, xe - X(cud))}" height="${bh}" fill="#fde8e8"/>`;
+    g += `<line x1="${xb + bw}" y1="${yt}" x2="${xs}" y2="${yt}" stroke="#a0aec0" stroke-dasharray="2 3"/><line x1="${xb + bw}" y1="${yb}" x2="${xs}" y2="${yb}" stroke="#a0aec0" stroke-dasharray="2 3"/>`;
+    g += `<polygon points="${xs},${yt} ${X(qd)},${yt} ${X(sFE)},${yb} ${xs},${yb}" fill="#ebf4ff" stroke="${C.com}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    // HWK01 without partial factors (dashed grey)
+    g += `<line x1="${X(P.qk)}" y1="${yt}" x2="${X(sK)}" y2="${yb}" stroke="#8a9696" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+    g += `<line x1="${X(cuk)}" y1="${yt}" x2="${X(cuk)}" y2="${yb + 10}" stroke="#8a9696" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+    // axes
+    g += `<line x1="${xs}" y1="${yb + 1}" x2="${xs}" y2="${yt - 22}" stroke="${C.dim}" stroke-width="1.2" marker-end="url(#ar-dim)"/>`;
+    g += `<line x1="${xs}" y1="${yt}" x2="${xe + 12}" y2="${yt}" stroke="${C.dim}" stroke-width="1.2" marker-end="url(#ar-dim)"/>`;
+    g += T(xs - 8, yt - 44, 'z [m]', { a: 'end', fs: 12 }) + T(xs - 8, yt - 30, 'height', { a: 'end', fs: 11, c: '#6b7372' });
+    g += T(xe + 12, yt - 44, 'σzz [kPa]', { a: 'end', fs: 12 }) + T(xe + 12, yt - 30, 'compression is negative', { a: 'end', fs: 11, c: '#6b7372' });
+    for (let v = 0; v <= sMax + 1e-6; v += step) g += `<line x1="${X(v)}" y1="${yt - 4}" x2="${X(v)}" y2="${yt}" stroke="${C.dim}"/>` + T(X(v), yt - 7, v ? '−' + fmt(v / 1e3, 0) : '0', { fs: 11 });
+    [[hd, yt], [hd / 2, (yt + yb) / 2], [0, yb]].forEach(([z, y]) => { g += `<line x1="${xs - 4}" y1="${y}" x2="${xs}" y2="${y}" stroke="${C.dim}"/>` + T(xs - 7, y + 4, fmt(z, 2), { a: 'end', fs: 11 }); });
+    // limit c_u,d
+    g += `<line x1="${X(cud)}" y1="${yt}" x2="${X(cud)}" y2="${yb + 10}" stroke="${C.reac}" stroke-width="2"/>`;
+    g += TH(X(cud), yb + 24, `−${svgSym('c', 'u,d')} = −${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: C.reac, w: 1 });
+    if (xe - X(cud) > 34) g += `<text x="${(X(cud) + xe) / 2 + 4}" y="${(yt + yb) / 2}" font-size="12" fill="${C.reac}" text-anchor="middle" ${SERIF} transform="rotate(-90 ${(X(cud) + xe) / 2 + 4} ${(yt + yb) / 2})">subsoil fails</text>`;
+    // values at the top and at the base
+    const okH = sHand <= cud;
+    g += `<circle cx="${X(qd)}" cy="${yt}" r="4" fill="${C.com}" stroke="#fff" stroke-width="1.5"/>`;
+    g += `<circle cx="${X(sFE)}" cy="${yb}" r="4.5" fill="${C.com}" stroke="#fff" stroke-width="1.5"/>`;
+    g += `<rect x="${X(sHand) - 5}" y="${yb - 5}" width="10" height="10" transform="rotate(45 ${X(sHand)} ${yb})" fill="${okH ? C.V : C.reac}" stroke="#fff" stroke-width="1.5"/>`;
+    g += TH(X(qd) + 10 + (X(sFE) - X(qd)) * 20 / bh, yt + 16, `−${svgSym('q', 'd', 11)} at the top`, { a: 'start', fs: 11, c: C.com });
+    g += TH(xs + 8, yb - 10, 'largest compression at the base', { a: 'start', fs: 11, c: C.com });
+    // legend
+    const ly = yb + 52, lx = xs - 40;
+    g += `<circle cx="${lx + 6}" cy="${ly - 4}" r="4.5" fill="${C.com}"/>` + T(lx + 18, ly, `FreeCAD: σzz = −(γG·ρ·${svgSym('g', 'FE', 12)}·(${svgSym('h', 'd', 12)} − z) + ${svgSym('q', 'd', 12)}), base −${fmt(sFE / 1e3, 2)} kPa`, { a: 'start', fs: 12, c: C.com });
+    g += `<rect x="${lx + 2}" y="${ly + 14}" width="8" height="8" transform="rotate(45 ${lx + 6} ${ly + 18})" fill="${okH ? C.V : C.reac}"/>` + T(lx + 18, ly + 22, `hand calculation: ${svgSym('σ', 'd,actual', 12)} = ${fmt(sHand / 1e3, 2)} kPa, i.e. ${fmt(sHand / cud * 100, 1)} % of ${svgSym('c', 'u,d', 12)}`, { a: 'start', fs: 12, c: okH ? C.V : C.reac });
+    g += `<line x1="${lx + 1}" y1="${ly + 40}" x2="${lx + 11}" y2="${ly + 40}" stroke="${C.reac}" stroke-width="2.5"/>` + T(lx + 18, ly + 44, `limit: ${svgSym('c', 'u,d', 12)} = ${svgSym('c', 'u,k', 12)}/γM = ${fmt(cud / 1e3, 2)} kPa`, { a: 'start', fs: 12, c: C.reac });
+    g += `<line x1="${lx - 1}" y1="${ly + 62}" x2="${lx + 13}" y2="${ly + 62}" stroke="#8a9696" stroke-width="2" stroke-dasharray="5 3"/>` + T(lx + 18, ly + 66, `dashed: HWK01, no safety factors: ${fmt(sK / 1e3, 2)} kPa vs. ${svgSym('c', 'u,k', 12)} = ${fmt(cuk / 1e3, 0)} kPa`, { a: 'start', fs: 12, c: '#6b7372' });
+    return `<div class="sketch"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Design stress over the height of the block and the limit of the subsoil">${g}</svg>
+        <p class="note">The pressure $q_d$ loads the top face, the self-weight acts in the whole block (its resultant $F_{g,d}$ is drawn at the centre of gravity). The vertical stress therefore starts at $-q_d$ under the top face and grows linearly to its largest compression at the base, where it is carried by the subsoil – the same law as the hand calculation, $\\sigma_d = \\gamma_G\\,\\rho\\,g\\,h + q_d$. FreeCAD uses $g_{FE} = ${tx(gFE, 3)}$ m/s², the hand calculation $g_a = ${tx(P.g, 2)}$ m/s², so the two base values differ slightly. The dashed lines show the same block with characteristic values (HWK01): the partial factors make the load line steeper and shift it to the right by $q_d - q_k$, and they move the limit from $c_{u,k}$ to the smaller $c_{u,d}$. The block on the left uses the FreeCAD colours of the field.</p></div>`;
+}
+
+
+/* tutor's FreeCAD model of the worked example (HWK02.FCStd: Netgen 200 mm, 1st order, 2022 nodes) – numbers only */
+const TUTOR = { H: 1.5, rhoD: 3645, q: 11250, gFE: 9.80665, gA: 10, s: 200,
+                szTop: -12777, szBase: -68273, szTopMean: -14521, szBaseMean: -60858, vmMax: 61789, vmMin: 12754, slope: 32.98e3 };
+function tutorRef() {
+    const T = TUTOR, k = v => fmt(v / 1e3, 2) + ' kPa', pc = (v, c) => (Math.abs(v) >= Math.abs(c) ? '+' : '−') + fmt(Math.abs(Math.abs(v) - Math.abs(c)) / Math.abs(c) * 100, 1) + ' %';
+    const pr = z => -(T.q + T.rhoD * T.gFE * (T.H - z)), ha = z => -(T.q + T.rhoD * T.gA * (T.H - z));
+    const row = (l, a, b, c, d) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+    let t = `<table class="cmp"><tr><th>Worked example (2.60 × 2.60 × 1.50 m)</th><th>Hand calc., g<sub>a</sub> = 10</th><th>Prediction, g<sub>FE</sub></th><th>Tutor's FreeCAD</th><th>FreeCAD vs. prediction</th></tr>`;
+    t += row('σzz at the top (maximum)', k(ha(T.H)), k(pr(T.H)), k(T.szTop) + `<small>mean of the top nodes ${k(T.szTopMean)}</small>`, pc(T.szTop, pr(T.H)));
+    t += row('σzz at the base (minimum)', k(ha(0)), k(pr(0)), k(T.szBase) + `<small>mean of the base nodes ${k(T.szBaseMean)}</small>`, pc(T.szBase, pr(0)));
+    t += row('maximum von Mises stress', k(-ha(0)), k(-pr(0)), k(T.vmMax), pc(T.vmMax, -pr(0)));
+    t += row('slope dσzz/dz = γG·ρ·g', fmt(T.rhoD * T.gA / 1e3, 2) + ' kPa/m', fmt(T.rhoD * T.gFE / 1e3, 2) + ' kPa/m', fmt(T.slope / 1e3, 2) + ' kPa/m<small>linear fit of all nodes</small>', pc(T.slope, T.rhoD * T.gFE));
+    return `<h3>4.3 Reference: the tutor's FreeCAD model of the worked example</h3>${t}</table>
+        <p class="note">HWK02.FCStd: design density ${fmt(T.rhoD, 0)} kg/m³, pressure ${fmt(T.q, 0)} Pa on the top face, Netgen mesh ${T.s} mm, 1st order (“Second order” not ticked), 2022 nodes. The extreme values differ from the prediction by ${fmt(Math.abs(T.szTop - pr(T.H)) / 1e3, 1)} kPa at the top and ${fmt(Math.abs(T.szBase - pr(0)) / 1e3, 1)} kPa at the base, within $\\gamma_G\\,\\rho\\,g\\,s/2 \\approx ${tx(T.rhoD * T.gFE * T.s / 2000 / 1e3, 1)}$ kPa: 1st order tetrahedra have a constant stress in each element, so the nodal values only approximate the linear field – a mesh error, not a mistake in the model. 2nd order elements contain the exact (linear) stress field of this case.</p>`;
+}
+
+/* ---------------- 3D view (canvas, orthographic, no libraries) ---------------- */
+const CMAP = [[0, [0, 0, 255]], [0.25, [0, 255, 255]], [0.5, [0, 255, 0]], [0.75, [255, 255, 0]], [1, [255, 0, 0]]];
+function set3D(k, v) {
+    if (k === 'mode') VIEW.mode = v;
+    else if (k === 'mesh' || k === 'bc') VIEW[k] = !VIEW[k];
+    else if (k === 'z') VIEW.zf = Number(v) / 1000;
+    else if (k === 'reset') { VIEW.yaw = -0.62; VIEW.pitch = 0.42; VIEW.zoom = 1; }
+    else if (k === 'lock') VIEW.locked = !VIEW.locked;
+    draw3D();
+}
+function init3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE) return;
+    const pts = new Map();   // active pointers (fingers / mouse)
+    let pinch = null, tap = null;
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+    cv.addEventListener('pointerdown', e => {
+        if (VIEW.locked) { tap = [e.clientX, e.clientY, Date.now()]; return; }   // the page scrolls as usual
+        pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+        if (pts.size === 2) pinch = { d: dist(), z: VIEW.zoom };
+    });
+    cv.addEventListener('pointermove', e => {
+        if (VIEW.locked || !pts.has(e.pointerId)) return;
+        const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size >= 2) { if (pinch) { VIEW.zoom = Math.min(4, Math.max(0.4, pinch.z * dist() / pinch.d)); draw3D(); } return; }
+        VIEW.yaw -= (e.clientX - prev[0]) * 0.01;
+        VIEW.pitch = Math.min(1.45, Math.max(0.05, VIEW.pitch + (e.clientY - prev[1]) * 0.008));
+        draw3D();
+    });
+    const up = e => {
+        pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+        cv.style.cursor = VIEW.locked ? 'default' : 'grab';
+        if (VIEW.locked && tap && e.type === 'pointerup' && Date.now() - tap[2] < 400 && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 10) flashLock();
+        tap = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { if (VIEW.locked) return; e.preventDefault(); VIEW.zoom = Math.min(4, Math.max(0.4, VIEW.zoom * Math.exp(-e.deltaY * 0.0012))); draw3D(); }, { passive: false });
+    draw3D();
+}
+function flashLock() {   // a tap on the locked view points at the lock button
+    const b = document.getElementById('b3lock'); if (!b) return;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+window.addEventListener('resize', () => draw3D());
+window.addEventListener('beforeprint', () => draw3D());
+
+function draw3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE || !cv.clientWidth) return;
+    { const b = document.getElementById('b3lock');
+      if (b) { b.textContent = VIEW.locked ? '🔒 View locked' : '🔓 Lock view'; b.classList.toggle('on', VIEW.locked);
+               b.title = VIEW.locked ? 'Unlock to rotate (drag) and zoom (pinch / mouse wheel) the 3D view' : 'Lock the view – then the page scrolls over the picture'; }
+      cv.style.touchAction = VIEW.locked ? 'auto' : 'none'; cv.style.cursor = VIEW.locked ? 'default' : 'grab'; }
+    ['b3geo', 'b3sig', 'b3mesh', 'b3bc'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.toggle('on', id === 'b3geo' ? VIEW.mode === 'geom' : id === 'b3sig' ? VIEW.mode === 'sig' : id === 'b3mesh' ? VIEW.mesh : VIEW.bc); });
+    const S = SCENE, L = S.L, W = S.W, H = S.H, smax = -S.q, smin = -(S.rhoD * S.g * H + S.q);
+    const dpr = window.devicePixelRatio || 1, Wc = cv.clientWidth, Hc = cv.clientHeight;
+    cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr);
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc);
+    const big = Math.max(L, W, H), mg = big * 0.32, th = big * 0.08;
+    const cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw), cp = Math.cos(VIEW.pitch), sp = Math.sin(VIEW.pitch);
+    const narrow = Wc < 480, legW = VIEW.mode === 'sig' ? (narrow ? 72 : 110) : 0;
+    const rad = 0.5 * Math.hypot(L + 2 * mg, W + 2 * mg, H * 1.3 + th);
+    const wrapT = (t, fs, b, maxW) => {   // split a text into lines that fit maxW pixels
+        c.font = `${b ? '700 ' : ''}${fs}px Arial, sans-serif`;
+        const out = []; let line = '';
+        for (const w of t.split(' ')) { const tr = line ? line + ' ' + w : w; if (line && c.measureText(tr).width > maxW) { out.push(line); line = w; } else line = tr; }
+        if (line) out.push(line);
+        return out;
+    };
+    const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    const HDR = [], LEG = [];   // [text, colour, bold, font size]
+    const addL = (arr, t, col, b, fs, maxW) => wrapT(t, fs, b, maxW).forEach(l => arr.push([l, col, b, fs]));
+    const hdrW = Wc - 28 - (VIEW.mode === 'sig' && !narrow ? 100 : 0);
+    addL(HDR, `${S.mat}, ρ = ${fmt(S.rho, 0)} kg/m³ (design γ_G·ρ = ${fmt(S.rhoD, 0)}): w_d × l_d × h_d = ${fmt(L, 2)} × ${fmt(W, 2)} × ${fmt(H, 2)} m, V = ${fmt(L * W * H, 3)} m³`, '#00554c', 1, 13, hdrW);
+    addL(HDR, `on ${S.soil}, c_u,k = ${fmt(S.cuk / 1e3, 0)} kPa, design c_u,d = ${fmt(S.cud / 1e3, 2)} kPa`, '#5b4a33', 0, 12, hdrW);
+    addL(HDR, VIEW.locked ? '🔒 View locked – the page scrolls over the picture. Tap “View locked” to rotate and zoom.'
+        : (touch ? 'Drag to rotate, pinch to zoom. Lock the view to scroll the page again.' : 'Drag to rotate, mouse wheel to zoom.'), '#6b7372', 0, 11, hdrW);
+    if (VIEW.mesh && S.s > 0) {
+        const ne = Math.ceil(Math.min(L, W, H) / S.s - 1e-9);
+        addL(LEG, `Mesh size ${fmt(S.s * 1e3, 0)} mm, ${S.ord} order: ${ne} elements along the shortest edge → ${S.ord === '1st' ? ne + 1 : 2 * ne + 1} nodes`, '#00554c', 1, 12, Wc - 28);
+    }
+    if (VIEW.bc) {
+        addL(LEG, `Pressure q_d = ${fmt(S.q, 0)} Pa on the top face (orange arrows). CG = centre of gravity (h_d/2 above the base): SelfWeight with γ_G·ρ acts on every part of the volume – the arrow is only its resultant.`, '#1f4e8c', 0, 11, Wc - 28);
+        addL(LEG, '▲ base face u_z = 0    ▶ vertex (0,0,0): x (red), y (green)    vertex (w_d,0,0): y', '#2f5d3a', 0, 11, Wc - 28);
+    }
+    const legH = LEG.length ? 14 + 16 * LEG.length : 0, hdrH = 12 + 18 * HDR.length;
+    const sc = Math.min((Wc - legW - 30) / (2 * rad), (Hc - hdrH - legH) / (2 * rad)) * 1.3 * VIEW.zoom;
+    const cx0 = (Wc - legW) / 2, cy0 = hdrH + (Hc - hdrH - legH) / 2 - 18;
+    const zc = (H * 1.25 - th) / 2;
+    const P = (x, y, z) => { const X = x - L / 2, Y = y - W / 2, Z = z - zc; const x1 = X * cy - Y * sy, y1 = X * sy + Y * cy; return [cx0 + x1 * sc, cy0 - (y1 * sp + Z * cp) * sc, y1 * cp - Z * sp]; };
+    const vis = n => { const n1y = n[0] * sy + n[1] * cy; return n1y * cp - n[2] * sp < 0; };
+    const lightN = n => { const l = [-0.45, -0.65, 0.62], d = n[0] * l[0] + n[1] * l[1] + n[2] * l[2]; return 0.72 + 0.28 * Math.max(0, d); };
+    const boxFaces = (x0, x1, y0, y1, z0, z1) => [
+        { k: 'z0', n: [0, 0, -1], p: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]] },
+        { k: 'z1', n: [0, 0, 1], p: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] },
+        { k: 'y0', n: [0, -1, 0], p: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] },
+        { k: 'y1', n: [0, 1, 0], p: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]] },
+        { k: 'x0', n: [-1, 0, 0], p: [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]] },
+        { k: 'x1', n: [1, 0, 0], p: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] }];
+    const poly = (pts, fill, stroke, lw = 1) => { c.beginPath(); pts.forEach((q, i) => { const s = P(...q); i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1]); }); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } };
+    const line = (a, b, col, lw = 1) => { const p = P(...a), q = P(...b); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
+    const rgb = (a, f = 1) => `rgb(${Math.round(a[0] * f)},${Math.round(a[1] * f)},${Math.round(a[2] * f)})`;
+    const text = (x, y, t, o = {}) => { c.font = `${o.b ? '700 ' : ''}${o.fs || 12}px Arial, sans-serif`; c.textAlign = o.a || 'center'; { const w = c.measureText(t).width, al = o.a || 'center', x0 = al === 'start' ? x : (al === 'end' ? x - w : x - w / 2), sh = Math.min(0, Wc - 4 - (x0 + w)) || Math.max(0, 4 - x0); x += sh; } c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,0.9)'; c.strokeText(t, x, y); c.fillStyle = o.c || '#1f2328'; c.fillText(t, x, y); };
+    const cmap = t => { t = Math.min(1, Math.max(0, t)); for (let i = 1; i < CMAP.length; i++) if (t <= CMAP[i][0]) { const [t0, a] = CMAP[i - 1], [t1, b] = CMAP[i], f = (t - t0) / (t1 - t0); return a.map((v, j) => v + (b[j] - v) * f); } return CMAP[CMAP.length - 1][1]; };
+
+    /* subsoil slab */
+    const slab = boxFaces(-mg, L + mg, -mg, W + mg, -th, 0).filter(f => vis(f.n));
+    for (const f of slab) {
+        const sh = lightN(f.n);
+        poly(f.p, f.k === 'z1' ? rgb([214, 201, 176], sh) : rgb([150, 122, 92], sh), 'rgba(80,60,40,0.6)');
+        if (f.k === 'z1') {
+            const st = big > 6 ? 1 : 0.5;
+            c.globalAlpha = 0.35;
+            for (let x = Math.ceil(-mg / st) * st; x <= L + mg + 1e-9; x += st) line([x, -mg, 0], [x, W + mg, 0], '#8a7a60');
+            for (let y = Math.ceil(-mg / st) * st; y <= W + mg + 1e-9; y += st) line([-mg, y, 0], [L + mg, y, 0], '#8a7a60');
+            c.globalAlpha = 1;
+        }
+    }
+    /* subsoil label: second title line (see below) */
+    /* block */
+    const faces = boxFaces(0, L, 0, W, 0, H).filter(f => vis(f.n));
+    for (const f of faces) {
+        const sh = lightN(f.n);
+        if (VIEW.mode === 'sig') {
+            if (f.k === 'z1') poly(f.p, rgb(cmap(0)));
+            else {
+                const a = P(...f.p[3]), b = P(...f.p[0]), e2 = P(...f.p[2]);   // top corner, the same corner at the base, next top corner
+                let ex = e2[0] - a[0], ey = e2[1] - a[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
+                let dx = b[0] - a[0], dy = b[1] - a[1]; const pr = dx * ex + dy * ey; dx -= pr * ex; dy -= pr * ey;
+                const gr = c.createLinearGradient(a[0], a[1], a[0] + dx, a[1] + dy);
+                CMAP.forEach(([t, col]) => gr.addColorStop(t, rgb(col)));
+                poly(f.p, gr);
+            }
+            poly(f.p, `rgba(0,0,0,${((1 - sh) * 0.55).toFixed(3)})`);
+        } else poly(f.p, rgb([196, 212, 228], sh));
+        if (VIEW.mesh && S.s > 0) {
+            const o = f.p[0], u = f.p[1].map((v, i) => v - o[i]), w = f.p[3].map((v, i) => v - o[i]);
+            const nU = Math.ceil(Math.hypot(...u) / S.s - 1e-9), nW = Math.ceil(Math.hypot(...w) / S.s - 1e-9);
+            const at = (a, b) => o.map((v, i) => v + u[i] * a + w[i] * b);
+            c.globalAlpha = 0.75;
+            for (let i = 1; i < nU; i++) line(at(i / nU, 0), at(i / nU, 1), '#1f2328', 0.7);
+            for (let j = 1; j < nW; j++) line(at(0, j / nW), at(1, j / nW), '#1f2328', 0.7);
+            c.globalAlpha = 1;
+        }
+        poly(f.p, null, '#00554c', 1.4);
+    }
+    /* nodes along the visible vertical edge (mesh view) */
+    const xV = vis([-1, 0, 0]) ? 0 : L, yV = vis([0, -1, 0]) ? 0 : W;
+    if (VIEW.mesh && S.s > 0) {
+        const nEl = Math.ceil(H / S.s - 1e-9), k = S.ord === '1st' ? 1 : 2;
+        for (let i = 0; i <= nEl * k; i++) { const p = P(xV, yV, H * i / (nEl * k)); c.beginPath(); c.arc(p[0], p[1], i % k ? 2.2 : 3.2, 0, 2 * Math.PI); c.fillStyle = i % k ? '#f78f65' : '#00554c'; c.fill(); }
+    }
+    /* cut at height z */
+    const z = VIEW.zf * H, sz = -(S.q + S.rhoD * S.g * (H - z));
+    for (const f of faces) if (f.k[0] !== 'z') { const a = f.p[0].slice(), b = f.p[1].slice(); a[2] = b[2] = z; line(a, b, '#ffffff', 4); line(a, b, '#1f2328', 1.6); }
+    const corners = (zz) => [[0, 0], [L, 0], [L, W], [0, W]].map(([x, y]) => P(x, y, zz));
+    if (!narrow) { const pr = corners(z).reduce((a, q) => q[0] > a[0] ? q : a); text(pr[0] + 12, pr[1] + 4, `σzz = ${fmt(sz / 1e3, 2)} kPa`, { a: 'start', fs: 12, b: 1 }); }
+    const zt = document.getElementById('z3dtxt'); if (zt) zt.textContent = `z = ${fmt(z, 2)} m: σzz = ${fmt(sz, 0)} Pa (${fmt(-sz / S.cud * 100, 1)} % of c_u,d)`;
+    /* supports and load */
+    if (VIEW.bc) {
+        const cone = (q, dir, col) => {   // cone pointing at q from direction dir (unit vector in 3D)
+            const len = big * 0.07, b = P(q[0] - dir[0] * len, q[1] - dir[1] * len, q[2] - dir[2] * len), t = P(...q);
+            const vx = t[0] - b[0], vy = t[1] - b[1], l = Math.hypot(vx, vy) || 1, nx = -vy / l * 4, ny = vx / l * 4;
+            c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(b[0] + nx, b[1] + ny); c.lineTo(b[0] - nx, b[1] - ny); c.closePath(); c.fillStyle = col; c.fill();
+        };
+        for (const f of faces) if (f.k[0] !== 'z') for (const t of [0.15, 0.38, 0.62, 0.85]) {
+            const q = f.p[0].map((v, i) => v + (f.p[1][i] - v) * t);
+            cone(q, [0, 0, 1], '#2f5d3a');
+        }
+        const v1vis = vis([-1, 0, 0]) || vis([0, -1, 0]), v2vis = vis([1, 0, 0]) || vis([0, -1, 0]);
+        if (v1vis) { cone([0, 0, 0], [1, 0, 0], '#d62828'); cone([0, 0, 0], [0, 1, 0], '#2b9348'); }
+        if (v2vis) cone([L, 0, 0], [0, 1, 0], '#2b9348');
+        /* pressure q_d on the top face (arrows into the face, as in FreeCAD) */
+        { const qcol = '#c2410c', qlen = big * 0.14;
+          for (const fx of [0.12, 0.38, 0.62, 0.88]) for (const fy of [0.12, 0.38, 0.62, 0.88]) {
+              const a = P(L * fx, W * fy, H + qlen), b = P(L * fx, W * fy, H);
+              c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = qcol; c.lineWidth = 1.8; c.stroke();
+              const vx = b[0] - a[0], vy = b[1] - a[1], l = Math.hypot(vx, vy) || 1, ux = vx / l, uy = vy / l;
+              c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[0] - ux * 9 - uy * 4.5, b[1] - uy * 9 + ux * 4.5); c.lineTo(b[0] - ux * 9 + uy * 4.5, b[1] - uy * 9 - ux * 4.5); c.closePath(); c.fillStyle = qcol; c.fill();
+          }
+          const tq = [[0, 0], [L, 0], [L, W], [0, W]].map(([x, y]) => P(x, y, H + qlen)).reduce((a, q) => q[0] > a[0] ? q : a);
+          text(tq[0] + 8, tq[1] + 4, narrow ? 'q_d' : `q_d = ${fmt(S.q / 1e3, 2)} kPa`, { a: 'start', fs: 12, b: 1, c: qcol }); }
+        /* self-weight: acts in the whole volume; drawn as its resultant F_g at the centre of gravity (CG) */
+        const blue = '#1f4e8c', cg = P(L / 2, W / 2, H / 2), tip = P(L / 2, W / 2, H * 0.12);
+        const axT = P(L / 2, W / 2, H), axB = P(L / 2, W / 2, 0);
+        c.save(); c.setLineDash([6, 5]); c.globalAlpha = 0.85;   // hidden vertical axis through the CG (inside the block)
+        c.beginPath(); c.moveTo(axT[0], axT[1]); c.lineTo(axB[0], axB[1]); c.strokeStyle = blue; c.lineWidth = 1.3; c.stroke();
+        c.restore();
+        c.beginPath(); c.moveTo(cg[0], cg[1]); c.lineTo(tip[0], tip[1] - 12); c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.stroke();
+        c.beginPath(); c.moveTo(cg[0], cg[1]); c.lineTo(tip[0], tip[1] - 12); c.strokeStyle = blue; c.lineWidth = 3.5; c.stroke();
+        c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(tip[0] - 8, tip[1] - 15); c.lineTo(tip[0] + 8, tip[1] - 15); c.closePath();
+        c.fillStyle = blue; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+        { const r = 9;   // centre-of-gravity symbol: circle with two filled quarters
+          c.beginPath(); c.arc(cg[0], cg[1], r + 2, 0, 2 * Math.PI); c.fillStyle = '#ffffff'; c.fill();
+          c.beginPath(); c.arc(cg[0], cg[1], r, 0, 2 * Math.PI); c.fillStyle = '#ffffff'; c.fill();
+          [[-Math.PI / 2, 0], [Math.PI / 2, Math.PI]].forEach(([a0, a1]) => { c.beginPath(); c.moveTo(cg[0], cg[1]); c.arc(cg[0], cg[1], r, a0, a1); c.closePath(); c.fillStyle = '#1f2328'; c.fill(); });
+          c.beginPath(); c.arc(cg[0], cg[1], r, 0, 2 * Math.PI); c.strokeStyle = '#1f2328'; c.lineWidth = 1.5; c.stroke(); }
+        const FgFE = S.rhoD * S.g * L * W * H;
+        text(cg[0] - 15, cg[1] - 10, 'CG', { a: 'end', fs: 13, b: 1, c: '#1f2328' });
+        const lx = (cg[0] + tip[0]) / 2 + 14, ly = (cg[1] + tip[1]) / 2;
+        text(lx, ly - 2, narrow ? 'F_g,d' : `F_g,d = ${fmt(FgFE / 1e3, 1)} kN`, { a: 'start', fs: 13, b: 1, c: blue });
+
+    }
+    /* dimensions */
+    { const pl = corners(H / 2).reduce((a, q) => q[0] < a[0] ? q : a); text(pl[0] - 12, pl[1] + 4, `h_d = ${fmt(H, 2)} m`, { a: 'end', fs: 12, b: 1, c: '#00554c' }); }
+    /* title, axes, legend */
+    HDR.forEach(([t, col, b, fs], i) => text(14, 22 + 18 * i, t, { a: 'start', fs, b, c: col }));
+    { const o = [38, Hc - legH - 40], u = (x, y, z) => { const p = P(L / 2 + x, W / 2 + y, zc + z), q = P(L / 2, W / 2, zc); return [(p[0] - q[0]) / sc, (p[1] - q[1]) / sc]; };
+      [['x', [1, 0, 0], '#d62828'], ['y', [0, 1, 0], '#2b9348'], ['z', [0, 0, 1], '#3182ce']].forEach(([n, d, col]) => { const v = u(...d); c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(o[0] + v[0] * 24, o[1] + v[1] * 24); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); text(o[0] + v[0] * 32, o[1] + v[1] * 32 + 4, n, { c: col, fs: 11, b: 1 }); }); }
+    if (VIEW.mode === 'sig') {
+        const x0 = Wc - (narrow ? 64 : 92), y0 = narrow ? hdrH + 26 : 44, y1 = Hc - legH - 24, gr = c.createLinearGradient(0, y0, 0, y1);
+        CMAP.forEach(([t, col]) => gr.addColorStop(t, rgb(col)));
+        c.fillStyle = gr; c.fillRect(x0, y0, 18, y1 - y0); c.strokeStyle = '#6b7372'; c.lineWidth = 1; c.strokeRect(x0, y0, 18, y1 - y0);
+        text(x0 + 9, y0 - 22, 'σzz [kPa]', { fs: 12, b: 1 }); text(x0 + 9, y0 - 8, 'expected', { fs: 11, c: '#6b7372' });
+        for (let i = 0; i <= 6; i++) { const y = y0 + (y1 - y0) * i / 6; c.beginPath(); c.moveTo(x0 + 18, y); c.lineTo(x0 + 23, y); c.stroke(); text(x0 + 26, y + 4, fmt((smax + (smin - smax) * i / 6) / 1e3, narrow ? 1 : 2), { a: 'start', fs: 11 }); }
+    }
+    if (LEG.length) {   // legend band
+        const y0 = Hc - legH;
+        c.fillStyle = 'rgba(255,255,255,0.88)'; c.fillRect(0, y0, Wc, Hc - y0);
+        c.strokeStyle = '#dfe6e4'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0 + 0.5); c.lineTo(Wc, y0 + 0.5); c.stroke();
+        LEG.forEach(([t, col, b, fs], i) => text(14, y0 + 18 + 16 * i, t, { a: 'start', fs, c: col, b }));
+    }
+}
+
+/* ---------------- export: FreeCAD macro ---------------- */
+
+/* ---------------- export: FreeCAD macro ---------------- */
+function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function fileStem() {
+    const stu = selectedStudent().name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return 'HWK02' + (stu ? '_' + stu : '');
+}
+function exportMacro() {
+    if (!SCENE) return;
+    const S = SCENE, mm = x => (x * 1000).toFixed(1), ascii = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '-');
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const py = `# -*- coding: utf-8 -*-
+# HWK02 - stored material on subsoil - FreeCAD model of the designed block with DESIGN loads
+# (partial factors: density gamma_G * rho, pressure q_d = gamma_Q * q_k on the top face)
+# Generated by the ARCHIP answer check (${stamp}) for: ${ascii(selectedStudent().name || 'student')}
+# Material: ${ascii(S.mat)}, subsoil: ${ascii(S.soil)} (c_u,k = ${fmt(S.cuk / 1e3, 0)} kPa, c_u,d = ${fmt(S.cud / 1e3, 2)} kPa)
+#
+# How to run (FreeCAD 1.x):  Macro -> Macros... -> select this file -> Execute
+#   (or in the Python console:  exec(open(r"<path to this file>").read()) )
+# The macro builds the box, the FEM analysis (material, supports, self-weight, mesh)
+# and, if RUN_SOLVER is True, meshes the model and runs CalculiX.
+
+import FreeCAD as App
+import ObjectsFem
+
+# ---- input (FreeCAD works in mm) ----
+L = ${mm(S.L)}    # box Length in x = designed width w_d [mm]
+W = ${mm(S.W)}    # box Width in y  = designed length l_d [mm]
+H = ${mm(S.H)}    # box Height in z = designed height h_d [mm]
+RHO = ${S.gG} * ${S.rho.toFixed(1)}    # design density gamma_G * rho [kg/m3]
+Q_D = ${S.gQ} * ${S.qk.toFixed(1)}    # design variable load q_d = gamma_Q * q_k [Pa], pressure on the top face
+E_MPA, NU = 70000.0, 0.30    # Young's modulus [MPa], Poisson's ratio (they do not change the stresses here)
+MESH_MAX = ${(S.s * 1000).toFixed(1)}    # Gmsh maximum element size [mm]
+ORDER = "${S.ord === '1st' ? '1st' : '2nd'}"    # element order: "2nd" (recommended) or "1st" (patchy, overshooting stresses)
+RUN_SOLVER = True    # mesh the model and run CalculiX at the end
+
+doc = App.newDocument("HWK02")
+
+# ---- geometry ----
+box = doc.addObject("Part::Box", "Cube")
+box.Length = L
+box.Width = W
+box.Height = H
+doc.recompute()
+
+
+def face_at_z(shape, z):
+    """Name of the horizontal face at the height z."""
+    for i, f in enumerate(shape.Faces):
+        bb = f.BoundBox
+        if abs(bb.ZMin - z) < 1e-6 and abs(bb.ZMax - z) < 1e-6:
+            return "Face%d" % (i + 1)
+    raise RuntimeError("face at z = %g not found" % z)
+
+
+def vertex_at(shape, x, y, z):
+    """Name of the vertex at the point (x, y, z)."""
+    for i, v in enumerate(shape.Vertexes):
+        if (v.Point - App.Vector(x, y, z)).Length < 1e-6:
+            return "Vertex%d" % (i + 1)
+    raise RuntimeError("vertex (%g, %g, %g) not found" % (x, y, z))
+
+
+def displacement(name, ref, fixed):
+    """Displacement constraint: directions in 'fixed' get u = 0, the others are free."""
+    c = ObjectsFem.makeConstraintDisplacement(doc, name)
+    c.References = [(box, ref)]
+    for ax in "xyz":
+        is_fixed = ax in fixed
+        setattr(c, ax + "Free", not is_fixed)
+        if hasattr(c, ax + "Fix"):          # older FreeCAD versions
+            setattr(c, ax + "Fix", is_fixed)
+        if is_fixed:
+            setattr(c, ax + "Displacement", 0.0)
+    return c
+
+
+# ---- analysis, solver, material ----
+analysis = ObjectsFem.makeAnalysis(doc, "Analysis")
+solver = ObjectsFem.makeSolverCalculiXCcxTools(doc, "SolverCcxTools")
+solver.AnalysisType = "static"
+analysis.addObject(solver)
+
+material = ObjectsFem.makeMaterialSolid(doc, "MaterialSolid")
+mat = material.Material
+mat["Name"] = "${ascii(S.mat)} design density (HWK02)"
+mat["Density"] = "%g kg/m^3" % RHO
+mat["YoungsModulus"] = "%g MPa" % E_MPA
+mat["PoissonRatio"] = str(NU)
+material.Material = mat
+analysis.addObject(material)
+
+# ---- supports: base face only in z, two vertices hold the block in x, y and against rotation ----
+analysis.addObject(displacement("ConstraintDisplacement", face_at_z(box.Shape, 0.0), "z"))
+analysis.addObject(displacement("ConstraintDisplacement001", vertex_at(box.Shape, 0.0, 0.0, 0.0), "xy"))
+analysis.addObject(displacement("ConstraintDisplacement002", vertex_at(box.Shape, L, 0.0, 0.0), "y"))
+
+# ---- load: self-weight ----
+sw = ObjectsFem.makeConstraintSelfWeight(doc, "ConstraintSelfWeight")
+if hasattr(sw, "GravityDirection"):
+    sw.GravityDirection = App.Vector(0, 0, -1)
+else:                                       # older FreeCAD versions
+    sw.Gravity_x, sw.Gravity_y, sw.Gravity_z = 0.0, 0.0, -1.0
+analysis.addObject(sw)
+
+# ---- load: design variable load q_d as a pressure on the top face ----
+pr = ObjectsFem.makeConstraintPressure(doc, "ConstraintPressure")
+pr.References = [(box, face_at_z(box.Shape, H))]
+try:
+    pr.Pressure = App.Units.Quantity("%g Pa" % Q_D)   # FreeCAD 1.x (quantity property)
+except Exception:
+    pr.Pressure = Q_D / 1e6                          # older FreeCAD versions (float in MPa)
+pr.Reversed = False                                  # pushes into the top face
+analysis.addObject(pr)
+
+# ---- mesh ----
+femmesh = ObjectsFem.makeMeshGmsh(doc, "FEMMeshGmsh")
+if hasattr(femmesh, "Shape"):
+    femmesh.Shape = box
+else:                                       # older FreeCAD versions
+    femmesh.Part = box
+femmesh.ElementOrder = ORDER
+femmesh.CharacteristicLengthMax = MESH_MAX
+analysis.addObject(femmesh)
+doc.recompute()
+
+G = 9.80665
+print("HWK02 model built: %.0f x %.0f x %.0f mm, design rho = %.0f kg/m3, q_d = %.0f Pa" % (L, W, H, RHO, Q_D))
+print("Expected: sigma_zz top = -q_d = %.0f Pa, base = -(rho*g*H + q_d) = %.0f Pa" % (-Q_D, -(RHO * G * H / 1000 + Q_D)))
+print("Expected: max. von Mises = %.0f Pa" % (RHO * G * H / 1000 + Q_D))
+
+if RUN_SOLVER:
+    try:
+        from femmesh.gmshtools import GmshTools
+        err = GmshTools(femmesh).create_mesh()
+        if err:
+            print("Gmsh:", err)
+        doc.recompute()
+        from femtools import ccxtools
+        fea = ccxtools.FemToolsCcx(analysis, solver)
+        fea.purge_results()
+        fea.run()
+        res = [o for o in analysis.Group if o.isDerivedFrom("Fem::FemResultObject")]
+        if res:
+            r = res[0]                      # result stresses are in MPa
+            print("FreeCAD: max. von Mises = %.0f Pa" % (max(r.vonMises) * 1e6))
+            print("FreeCAD: sigma_zz min = %.0f Pa, max = %.1f Pa" % (min(r.NodeStressZZ) * 1e6, max(r.NodeStressZZ) * 1e6))
+    except Exception as ex:
+        print("Automatic meshing/solving did not run (%s)." % ex)
+        print("Do it by hand: double-click FEMMeshGmsh -> Apply -> OK, then double-click SolverCcxTools -> Write .inp file -> Run CalculiX.")
+
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+`;
+    download(fileStem() + '_FreeCAD_model.FCMacro', py, 'text/x-python;charset=utf-8');
+}
+
+/* ---------------- export: IFC4 ---------------- */
+function exportIFC() {
+    if (!SCENE) return;
+    const S = SCENE, ST = selectedStudent();
+    const GC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+    const gid = () => { let s = GC[Math.floor(Math.random() * 4)]; for (let i = 1; i < 22; i++) s += GC[Math.floor(Math.random() * 64)]; return `'${s}'`; };
+    const str = t => { let o = ''; for (const ch of String(t)) { const cp = ch.codePointAt(0); if (ch === "'") o += "''"; else if (ch === '\\') o += '\\\\'; else if (cp >= 32 && cp < 127) o += ch; else if (cp < 0x10000) o += '\\X2\\' + cp.toString(16).toUpperCase().padStart(4, '0') + '\\X0\\'; else o += '\\X4\\' + cp.toString(16).toUpperCase().padStart(8, '0') + '\\X0\\'; } return `'${o}'`; };
+    const r = x => { let s = Number(x).toFixed(6).replace(/0+$/, ''); return s === '-0.' ? '0.' : s; };
+    let n = 0; const D = [];
+    const e = t => { n++; D.push(`#${n}=${t};`); return `#${n}`; };
+    const L = S.L, W = S.W, H = S.H, mg = Math.max(L, W) * 0.6, th = 0.5;
+    const o0 = e('IFCCARTESIANPOINT((0.,0.,0.))'), zd = e('IFCDIRECTION((0.,0.,1.))'), xd = e('IFCDIRECTION((1.,0.,0.))');
+    const ax = e(`IFCAXIS2PLACEMENT3D(${o0},${zd},${xd})`);
+    const ctx = e(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${ax},$)`);
+    const body = e(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctx},$,.MODEL_VIEW.,$)`);
+    const uL = e('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)'), uA = e('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'), uV = e('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)');
+    const uR = e('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)'), uM = e('IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.)'), uP = e('IFCSIUNIT(*,.PRESSUREUNIT.,$,.PASCAL.)'), uF = e('IFCSIUNIT(*,.FORCEUNIT.,$,.NEWTON.)');
+    const uD = e(`IFCDERIVEDUNIT((${e(`IFCDERIVEDUNITELEMENT(${uM},1)`)},${e(`IFCDERIVEDUNITELEMENT(${uL},-3)`)}),.MASSDENSITYUNIT.,$)`);
+    const units = e(`IFCUNITASSIGNMENT((${[uL, uA, uV, uR, uM, uP, uF, uD].join(',')}))`);
+    const proj = e(`IFCPROJECT(${gid()},$,${str('ARCHIP HWK02 – Stored material on subsoil (safety factors)')},${str('Structural Engineering, ARCHIP – Architectural Institute in Prague. Limit state design with partial factors, checked by a FreeCAD (CalculiX) model.')},$,$,$,(${ctx}),${units})`);
+    const sitePl = e(`IFCLOCALPLACEMENT($,${ax})`);
+    const site = e(`IFCSITE(${gid()},$,'Storage site',$,$,${sitePl},$,$,.ELEMENT.,$,$,$,$,$)`);
+    e(`IFCRELAGGREGATES(${gid()},$,$,$,${proj},(${site}))`);
+    const styled = (item, name, rgbv) => { const col = e(`IFCCOLOURRGB($,${rgbv.map(r).join(',')})`); const ss = e(`IFCSURFACESTYLE(${str(name)},.BOTH.,(${e(`IFCSURFACESTYLESHADING(${col},0.)`)}))`); e(`IFCSTYLEDITEM(${item},(${ss}),$)`); };
+    const boxRep = (x0, y0, z0, dx, dy, dz, name, col) => {
+        const c2 = e(`IFCCARTESIANPOINT((${r(x0 + dx / 2)},${r(y0 + dy / 2)}))`), a2 = e(`IFCAXIS2PLACEMENT2D(${c2},$)`);
+        const prof = e(`IFCRECTANGLEPROFILEDEF(.AREA.,${str(name)},${a2},${r(dx)},${r(dy)})`);
+        const pos = z0 === 0 ? ax : e(`IFCAXIS2PLACEMENT3D(${e(`IFCCARTESIANPOINT((0.,0.,${r(z0)}))`)},${zd},${xd})`);
+        const sol = e(`IFCEXTRUDEDAREASOLID(${prof},${pos},${zd},${r(dz)})`);
+        styled(sol, name, col);
+        const rep = e(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${sol}))`);
+        return [e(`IFCLOCALPLACEMENT(${sitePl},${ax})`), e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${rep}))`)];
+    };
+    const [pl1, ps1] = boxRep(0, 0, 0, L, W, H, S.mat, [0.75, 0.81, 0.87]);
+    const block = e(`IFCBUILDINGELEMENTPROXY(${gid()},$,${str('Stored material – ' + S.mat)},${str(`Block ${fmt(L, 2)} × ${fmt(W, 2)} × ${fmt(H, 2)} m designed in HWK02`)},'Stored material block',${pl1},${ps1},'HWK02',.ELEMENT.)`);
+    const [pl2, ps2] = boxRep(-mg, -mg, -th, L + 2 * mg, W + 2 * mg, th, S.soil, [0.6, 0.5, 0.36]);
+    const soil = e(`IFCGEOGRAPHICELEMENT(${gid()},$,${str('Subsoil – ' + S.soil)},${str('Subsoil under the stored material (illustrative extent and thickness)')},$,${pl2},${ps2},$,.TERRAIN.)`);
+    e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${gid()},$,$,$,(${block},${soil}),${site})`);
+    const mat = e(`IFCMATERIAL(${str(S.mat)},$,$)`);
+    e(`IFCRELASSOCIATESMATERIAL(${gid()},$,$,$,(${block}),${mat})`);
+    e(`IFCMATERIALPROPERTIES('Pset_MaterialCommon',$,(${e(`IFCPROPERTYSINGLEVALUE('MassDensity',$,IFCMASSDENSITYMEASURE(${r(S.rho)}),$)`)}),${mat})`);
+    const V = L * W * H;
+    const q = [e(`IFCQUANTITYLENGTH('Length',$,$,${r(L)},$)`), e(`IFCQUANTITYLENGTH('Width',$,$,${r(W)},$)`), e(`IFCQUANTITYLENGTH('Height',$,$,${r(H)},$)`),
+               e(`IFCQUANTITYAREA('FootprintArea',$,$,${r(L * W)},$)`), e(`IFCQUANTITYVOLUME('NetVolume',$,$,${r(V)},$)`), e(`IFCQUANTITYWEIGHT('NetWeight',$,$,${r(S.rho * V)},$)`)];
+    e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${block}),${e(`IFCELEMENTQUANTITY(${gid()},$,'Qto_HWK02_StoredBlock',$,$,(${q.join(',')}))`)})`);
+    const sv = (nm, v) => e(`IFCPROPERTYSINGLEVALUE(${str(nm)},$,${v},$)`);
+    const okc = S.sig <= S.cud && H < S.hmax;
+    const ps = [sv('Student', `IFCLABEL(${str(ST.name || '–')})`), sv('Material', `IFCLABEL(${str(S.mat)})`), sv('Density', `IFCMASSDENSITYMEASURE(${r(S.rho)})`),
+        sv('RequiredVolume', `IFCVOLUMEMEASURE(${r(S.V0)})`), sv('GravityHandCalculation', `IFCREAL(${r(S.gA)})`),
+        sv('PartialFactor_G', `IFCREAL(${r(S.gG)})`), sv('PartialFactor_Q', `IFCREAL(${r(S.gQ)})`), sv('PartialFactor_M', `IFCREAL(${r(S.gM)})`),
+        sv('GravitationalForce_k', `IFCFORCEMEASURE(${r(S.Fgk)})`), sv('PermanentLoad_d', `IFCFORCEMEASURE(${r(S.Fgd)})`),
+        sv('VariableLoad_k', `IFCPRESSUREMEASURE(${r(S.qk)})`), sv('VariableLoad_d', `IFCPRESSUREMEASURE(${r(S.q)})`),
+        sv('MinimalArea', `IFCAREAMEASURE(${r(S.Amin)})`), sv('MaximalHeight', `IFCLENGTHMEASURE(${r(S.hmax)})`),
+        sv('DesignContactPressure', `IFCPRESSUREMEASURE(${r(S.sig)})`), sv('SubsoilResistance_k', `IFCPRESSUREMEASURE(${r(S.cuk)})`), sv('SubsoilResistance_d', `IFCPRESSUREMEASURE(${r(S.cud)})`), sv('Utilization', `IFCRATIOMEASURE(${r(S.util)})`),
+        sv('CheckResult', `IFCLABEL(${str(okc ? 'satisfied' : 'NOT satisfied')})`),
+        sv('FEA_DesignDensity', `IFCMASSDENSITYMEASURE(${r(S.rhoD)})`), sv('FEA_ExpectedStressZZ_Top', `IFCPRESSUREMEASURE(${r(-S.q)})`), sv('FEA_ExpectedStressZZ_Base', `IFCPRESSUREMEASURE(${r(-(S.rhoD * G_STD * H + S.q))})`),
+        sv('Note', `IFCTEXT(${str('Design values (HWK02): loads multiplied by gamma_G, gamma_Q, soil resistance divided by gamma_M. Pressures in Pa, utilization as a ratio. FEA values with g = 9.80665 m/s2.')})`)];
+    e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${block}),${e(`IFCPROPERTYSET(${gid()},$,'ARCHIP_HWK02_DesignCheck',$,(${ps.join(',')}))`)})`);
+    const ps2s = [sv('SoilType', `IFCLABEL(${str(S.soil)})`), sv('BearingResistance_k', `IFCPRESSUREMEASURE(${r(S.cuk)})`), sv('BearingResistance_d', `IFCPRESSUREMEASURE(${r(S.cud)})`)];
+    e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${soil}),${e(`IFCPROPERTYSET(${gid()},$,'ARCHIP_Subsoil',$,(${ps2s.join(',')}))`)})`);
+    const now = new Date().toISOString().slice(0, 19), fn = fileStem() + '_block.ifc';
+    const ifc = `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');
+FILE_NAME(${str(fn)},'${now}',(${str(ST.name || 'student')}),('ARCHIP - Architectural Institute in Prague'),'ARCHIP HWK02 answer check','ARCHIP HWK02 answer check','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+${D.join('\n')}
+ENDSEC;
+END-ISO-10303-21;
+`;
+    download(fn, ifc, 'application/x-step;charset=utf-8');
+}
+
+
+/* ---------------- parameters ---------------- */
+function readParams() {
+    return { V0: num('p_V0'), qk: num('p_qk'), g: num('p_g'), gG: num('p_gG'), gQ: num('p_gQ'), gM: num('p_gM') };
+}
+function selectedStudent() {   // → { custom, row, name }
+    const v = document.getElementById('sid').value;
+    if (v === 'custom') return { custom: true, row: null, name: document.getElementById('student').value.trim() };
+    const row = STUDENTS.find(r => String(r[0]) === v) || null;
+    return { custom: false, row, name: row ? (row[0] === 0 ? 'Worked example' : row[1]) : '' };
+}
+
+/* ---------------- calculation ---------------- */
+function calc(P, rho, cukPa) {
+    const Fgk = rho * P.V0 * P.g, Fgd = P.gG * Fgk, qd = P.gQ * P.qk, cud = cukPa / P.gM, avail = cud - qd;
+    const Amin = Fgd / avail, hmax = avail / (P.gG * rho * P.g);
+    const hmaxk = (cukPa - P.qk) / (rho * P.g), Amink = Fgk / (cukPa - P.qk);   // HWK01 (characteristic values)
+    return { rho, cuk: cukPa, Fgk, Fgd, qd, cud, avail, Amin, hmax, hmaxk, Amink };
+}
+function design(P, R, hd, wd, ld) {   // values that follow from the student's own dimensions
+    const wmin = Math.sqrt(P.V0 / hd), Vdes = hd * wd * ld, Ades = wd * ld;
+    const sig = P.gG * R.rho * P.g * hd + R.qd, util = sig / R.cud;
+    return { hd, wd, ld, wmin, Vdes, Ades, sig, util };
+}
+
+
+/* ---------------- sketches ---------------- */
+const TH = (x, y, t, o = {}) => SVGT(x, y, t, o).replace('<text ', '<text paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round" ');
+const ANSWERS = ['Fgk', 'Fgd', 'qd', 'cud', 'Amin', 'hmax', 'hd', 'wmin', 'wd', 'ld', 'Vdes', 'sig', 'util', 'fe_L', 'fe_W', 'fe_H', 'fe_rho', 'fe_p', 'fe_mesh', 'fe_g', 'fe_vm', 'fe_szmax', 'fe_szmin', 'fe_R'];
+const VIS = [['vis_sig', 'plot of stress zz']];
+
+function refreshUnitLabels() {
+    const set = (cls, kind) => document.querySelectorAll('.sidebar span.' + cls).forEach(s => s.textContent = unitOf(kind)[1]);
+    set('uF', 'F'); set('uP', 'P'); set('ul', 'l'); set('uFS', 'FS');
+}
+function assignInfo() {
+    const ST = selectedStudent(), el = document.getElementById('assignInfo');
+    el.innerHTML = ST.row ? `Assigned: <b>${esc(ST.row[2])}</b> (ρ = ${fmt(ST.row[3], 0)} kg/m³) on <b>${esc(ST.row[4])}</b> (c<sub>u,k</sub> = ${fmt(ST.row[5], 0)} kPa)` : 'Custom: enter the density and the subsoil resistance below.';
+}
+
+/* ---------------- main ---------------- */
+function calculate() {
+    fbReset();
+    refreshUnitLabels();
+    assignInfo();
+    const P = readParams();
+    const ST = selectedStudent(), student = ST.name;
+    document.getElementById('nameRow').style.display = ST.custom ? '' : 'none';
+    document.getElementById('chkRow').style.display = ST.custom ? 'none' : '';
+    const parOK = ['V0', 'qk', 'g', 'gG', 'gQ', 'gM'].every(k => ok(P[k]) && P[k] > 0);
+    const useInputs = !ST.row || document.getElementById('chk_with').value === 'inputs';
+    const rhoU = num('rho'), cuU = num('cuk');
+    const rhoT = ST.row ? ST.row[3] : rhoU, cuT = ST.row ? ST.row[5] : cuU;
+    const rho = useInputs && ok(rhoU) ? rhoU : rhoT, cu = useInputs && ok(cuU) ? cuU : cuT;
+    const mat = ST.row ? ST.row[2] : 'material', soil = ST.row ? ST.row[4] : 'subsoil';
+
+    let html = `<div class="banner"><div class="inst">ARCHIP · Architectural Institute in Prague</div><div class="course">Structural Engineering</div>
+        <h1>HWK02 – Safety Factors and FreeCAD Model – Check of Results</h1>
+        ${student ? `<div class="who">${esc(student)}</div>` : ''}</div>`;
+
+    /* ----- 0. assigned values ----- */
+    let asgHtml = '';
+    ['rho', 'cuk'].forEach(k => document.getElementById(k).classList.remove('ok', 'near', 'bad', 'follow'));
+    if (ST.row) {
+        asgHtml = `<h2>0. Assigned values – ${ST.row[0]}: ${esc(ST.row[1])}</h2>`;
+        const items = [['rho', rhoU, rhoT, 'density', 'kg/m³', '\\rho'], ['cuk', cuU, cuT, 'subsoil resistance c_u,k', 'kPa', 'c_{u,k}']];
+        const miss = items.filter(i => !ok(i[1])), wrong = items.filter(i => ok(i[1]) && Math.abs(i[1] - i[2]) > 1e-9);
+        items.forEach(i => { if (ok(i[1])) document.getElementById(i[0]).classList.add(wrong.includes(i) ? 'bad' : 'ok'); });
+        const asg = `${esc(mat)}, $\\rho = ${tx(rhoT, 0)}$ kg/m³; ${esc(soil)}, $c_{u,k} = ${tx(cuT, 0)}$ kPa`;
+        if (miss.length) { FB.missing.push(miss.map(i => i[3]).join(', ')); asgHtml += `<div class="msg warn">Not filled in: ${miss.map(i => i[3]).join(', ')} – the assigned values are used.</div>`; }
+        if (wrong.length) {
+            wrong.forEach(i => FB.errors.push(`Assigned ${i[3]} (you used ${fmt(i[1], 0)} ${i[4]}, the assigned value is ${fmt(i[2], 0)} ${i[4]})`));
+            const list = wrong.map(i => `$${i[5]} = ${tx(i[1], 0)}$ ${i[4]} instead of $${tx(i[2], 0)}$ ${i[4]}`).join(', ');
+            asgHtml += useInputs
+                ? msg('warn', `<b>Wrong input values.</b> The student used ${list}. The results below are checked with the student's values (follow-up errors are not counted).`, 'The results were checked with your input values (follow-up errors are not counted).')
+                : msg('fail', `<b>Wrong input values.</b> The student used ${list}. The results below are checked with the assigned values (${asg}). To check the follow-up errors, choose “values written by the student” in the answer sheet.`, null);
+        }
+    }
+    if (!parOK || !(ok(rho) && rho > 0 && ok(cu) && cu > 0)) {
+        html += asgHtml + `<div class="msg warn">${!parOK ? 'Fill in all values given by the tutor (open “Values given by the tutor”).' : 'Enter the density $\\rho$ and the subsoil resistance $c_{u,k}$.'}</div>`;
+        clearMarks(ANSWERS); SCENE = null;
+        return render(html);
+    }
+    const R = calc(P, rho, cu * 1e3);
+    R.soil = soil; R.mat = mat;
+    const KIND = { Fgk: 'F', Fgd: 'F', qd: 'P', cud: 'P', hmax: 'l', hd: 'l', wmin: 'l', wd: 'l', ld: 'l', sig: 'P', fe_R: 'F', fe_vm: 'FS', fe_szmax: 'FS', fe_szmin: 'FS' };
+    const fU = id => num(id) * (KIND[id] ? unitOf(KIND[id])[0] : 1);
+    if (R.avail <= 0) {
+        html += asgHtml + msg('fail', `<b>No solution.</b> The design variable load $q_d = ${tx(R.qd, 0)}$ Pa alone exceeds the design resistance $c_{u,d} = ${tx(R.cud, 0)}$ Pa – the material cannot be stored on this subsoil. Check the assigned values.`, null);
+        clearMarks(ANSWERS); SCENE = null;
+        return render(html);
+    }
+    const hdU = fU('hd'), wdU = fU('wd'), ldU = fU('ld');
+    const Dz = design(P, R, hdU, wdU, ldU);
+
+    /* summary */
+    const sigOK = ok(Dz.sig) ? Dz.sig <= R.cud : null, volOK = ok(Dz.Vdes) ? Dz.Vdes >= P.V0 - 1e-9 && Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 : null;
+    html += `<p>Given values: ${esc(mat)} $\\rho = ${tx(rho, 0)}$ kg/m³, ${esc(soil)} $c_{u,k} = ${tx(cu, 0)}$ kPa${ST.row && useInputs && ((ok(rhoU) && rhoU !== rhoT) || (ok(cuU) && cuU !== cuT)) ? ' (written by the student)' : ''}, $V_0 = ${tx(P.V0, 1)}$ m³, $q_k = ${tx(P.qk, 0)}$ Pa, $g_a = ${tx(P.g, 2)}$ m/s², $\\gamma_G = ${tx(P.gG, 2)}$, $\\gamma_Q = ${tx(P.gQ, 2)}$, $\\gamma_M = ${tx(P.gM, 2)}$.</p>`;
+    html += `<div class="summary">
+        ${box('Limits', 'teal', fmt(R.Amin, 2) + ' m²', `A<sub>min</sub>; h<sub>max,d</sub> = ${fmt(R.hmax, 3)} m`)}
+        ${sigOK === null ? box('Student\'s design', 'none', '–', 'dimensions not entered') : box('Student\'s design', sigOK && volOK ? 'pass' : 'fail', fmt(Dz.util * 100, 1) + ' %', `σ<sub>d</sub> ${sigOK ? '≤' : '>'} c<sub>u,d</sub>; V = ${fmt(Dz.Vdes, 2)} m³`)}
+        <div id="errBox"></div>
+    </div>` + asgHtml + '<!--3D-->';
+
+    /* ----- 1. loads and resistance ----- */
+    const uFgk = fU('Fgk'), uFgd = fU('Fgd'), uqd = fU('qd'), ucud = fU('cud');
+    html += `<h2>1. Loads and resistance – applying the partial factors</h2>`;
+    html += compareRows([
+        { label: 'Characteristic weight $F_{g,k}$', id: 'Fgk', c: R.Fgk, kind: 'F', plain: 'Characteristic gravitational force F_g,k',
+          alts: [['mass instead of weight – g_a missing', rho * P.V0], ['g = 9.81 used instead of g_a = 10', rho * P.V0 * 9.81], ['volume missing (weight of 1 m³)', rho * P.g]] },
+        { label: 'Design permanent load $F_{g,d}$', id: 'Fgd', c: R.Fgd, kind: 'F', plain: 'Design permanent load F_g,d', follow: [P.gG * uFgk],
+          alts: [['gamma_Q used instead of gamma_G', P.gQ * R.Fgk], ['divided by gamma_G instead of multiplied', R.Fgk / P.gG], ['partial factor missing', R.Fgk], ['multiplied by gamma_M', P.gM * R.Fgk]] },
+        { label: 'Design variable load $q_d$', id: 'qd', c: R.qd, kind: 'P', plain: 'Design variable load q_d',
+          alts: [['gamma_G used instead of gamma_Q', P.gG * P.qk], ['partial factor missing', P.qk], ['divided by gamma_Q instead of multiplied', P.qk / P.gQ]] },
+        { label: 'Design subsoil resistance $c_{u,d}$', id: 'cud', c: R.cud, kind: 'P', plain: 'Design subsoil resistance c_u,d',
+          alts: [['multiplied by gamma_M instead of divided – the resistance must be reduced', R.cuk * P.gM], ['partial factor missing', R.cuk], ['divided by gamma_G instead of gamma_M', R.cuk / P.gG]] }
+    ]);
+    html += String.raw`<div class="formula-box"><h4>Calculation – loads and resistance</h4>
+    $$\begin{aligned}
+    F_{g,k} &= \rho\cdot V_0\cdot g_a = ${tx(rho, 0)}\cdot ${tx(P.V0, 1)}\cdot ${tx(P.g, 2)} = ${tx(R.Fgk, 0)}\ \text{N} \\[4pt]
+    F_{g,d} &= F_{g,k}\cdot\gamma_G = ${tx(R.Fgk, 0)}\cdot ${tx(P.gG, 2)} = ${tx(R.Fgd, 0)}\ \text{N} \\[4pt]
+    q_d &= q_k\cdot\gamma_Q = ${tx(P.qk, 0)}\cdot ${tx(P.gQ, 2)} = ${tx(R.qd, 0)}\ \text{Pa} \\[4pt]
+    c_{u,d} &= \frac{c_{u,k}}{\gamma_M} = \frac{${tx(R.cuk, 0)}}{${tx(P.gM, 2)}} = ${tx(R.cud, 0)}\ \text{Pa}
+    \end{aligned}$$
+    <p class="note">Loads are multiplied by their partial factors (made larger), the resistance is divided by its partial factor (made smaller) – both changes act on the safe side.</p></div>`;
+
+    /* ----- 2. limits ----- */
+    const uA = num('Amin'), uh = fU('hmax');
+    html += `<h2>2. Minimal area and maximal height</h2>
+    <div class="msg info">Design condition $\\sigma_d = F_{g,d}/A + q_d \\le c_{u,d}$. The capacity left for the material is $c_{u,d} - q_d = ${tx(R.avail, 0)}$ Pa (${fmt(R.avail / R.cud * 100, 1)} % of $c_{u,d}$; the variable load uses ${fmt(R.qd / R.cud * 100, 1)} %). Together, the partial factors act like a global safety factor of about ${fmt(R.hmaxk / R.hmax, 2)} on the height: $h_{max,k}/h_{max,d} = ${tx(R.hmaxk, 3)}/${tx(R.hmax, 3)}$ (HWK01 without factors vs. HWK02) – not simply the product of the factors, because they act on different terms.</div>`;
+    html += compareRows([
+        { label: 'Minimal area $A_{min}$', id: 'Amin', c: R.Amin, kind: 'm2', plain: 'Minimal storage area A_min', follow: [uFgd / (ucud - uqd)],
+          alts: [['q_d missing (F_g,d / c_u,d)', R.Fgd / R.cud], ['q_d added instead of subtracted', R.Fgd / (R.cud + R.qd)], ['characteristic values (HWK01: F_g,k / (c_u,k − q_k))', R.Amink], ['c_u,k used instead of c_u,d', R.Fgd / (R.cuk - R.qd)], ['F_g,k used instead of F_g,d', R.Fgk / R.avail]] },
+        { label: 'Maximal height $h_{max,d}$', id: 'hmax', c: R.hmax, kind: 'l', plain: 'Maximal stored height h_max,d', follow: [(ucud - uqd) / (P.gG * rho * P.g), P.V0 / uA],
+          alts: [['gamma_G missing in the denominator', R.avail / (rho * P.g)], ['characteristic values (HWK01: (c_u,k − q_k)/(rho·g))', R.hmaxk], ['q_d missing (c_u,d / (gamma_G·rho·g))', R.cud / (P.gG * rho * P.g)], ['c_u,k used instead of c_u,d', (R.cuk - R.qd) / (P.gG * rho * P.g)]] }
+    ]);
+    html += String.raw`<div class="formula-box"><h4>Calculation – limits</h4>
+    $$\begin{aligned}
+    \frac{F_{g,d}}{A_{min}} + q_d \le c_{u,d} \quad&\Rightarrow\quad A_{min} \ge \frac{F_{g,d}}{c_{u,d} - q_d} = \frac{${tx(R.Fgd, 0)}}{${tx(R.cud, 0)} - ${tx(R.qd, 0)}} = \frac{${tx(R.Fgd, 0)}}{${tx(R.avail, 0)}} = ${tx(R.Amin, 3)}\ \text{m}^2 \\[8pt]
+    \gamma_G\,\rho\,g_a\,h + q_d \le c_{u,d} \quad&\Rightarrow\quad h_{max,d} = \frac{c_{u,d} - q_d}{\gamma_G\cdot\rho\cdot g_a} = \frac{${tx(R.avail, 0)}}{${tx(P.gG, 2)}\cdot ${tx(rho, 0)}\cdot ${tx(P.g, 2)}} = ${tx(R.hmax, 3)}\ \text{m}
+    \end{aligned}$$
+    <p class="note">Check: $A_{min}\cdot h_{max,d} = ${tx(R.Amin * R.hmax, 3)}$ m³ $= V_0$ – the smallest area and the largest height describe the same limit state. For comparison, HWK01 with characteristic values: $A_{min,k} = ${tx(R.Amink, 3)}$ m², $h_{max,k} = ${tx(R.hmaxk, 3)}$ m.</p></div>`;
+
+    /* ----- 3. design ----- */
+    html += `<h2>3. Designer's choice and final checks</h2>`;
+    const uWmin = fU('wmin'), uV = num('Vdes'), uSig = fU('sig');
+    const hasD = ok(hdU) && hdU > 0 && ok(wdU) && wdU > 0 && ok(ldU) && ldU > 0;
+    ['hd', 'wd', 'ld'].forEach(id => document.getElementById(id).classList.remove('ok', 'near', 'bad', 'follow'));
+    if (!hasD) {
+        FB.missing.push('designed dimensions h_d, w_d, l_d');
+        html += `<div class="msg warn">Enter the designed dimensions $h_d$, $w_d$ and $l_d$ chosen by the student – the final checks depend on them.</div>`;
+        clearMarks(['wmin', 'Vdes', 'sig', 'util']);
+    } else {
+        /* design rules */
+        const rules = [];
+        const add = (id, okr, text, fbBad, warn = false) => { rules.push([okr, text, warn]); if (!okr && !warn) FB.errors.push(fbBad); if (!okr && warn) FB.notes.push(fbBad); };
+        const uHmax = ok(uh) ? uh : R.hmax;
+        add('hd', hdU < R.hmax, `$h_d = ${tx(hdU, 2)}$ m ${hdU < R.hmax ? '<' : '≥'} $h_{max,d} = ${tx(R.hmax, 3)}$ m`, `Designed height h_d = ${fmt(hdU, 2)} m is not less than h_max,d = ${fmt(R.hmax, 3)} m`);
+        if (hdU < R.hmax) add('hd', hdU >= DESIGN.hClose * R.hmax, `$h_d$ is ${tx(hdU / R.hmax * 100, 0)} % of $h_{max,d}$ ${hdU >= DESIGN.hClose * R.hmax ? '– close to the limit (economical)' : `– less than ${tx(DESIGN.hClose * 100, 0)} %, the height could be larger (not economical)`}`, `the designed height is only ${fmt(hdU / R.hmax * 100, 0)} % of h_max,d – a larger height would need a smaller area`, true);
+        add('wd', wdU >= Dz.wmin - 1e-9, `$w_d = ${tx(wdU, 2)}$ m ${wdU >= Dz.wmin - 1e-9 ? '≥' : '<'} $\\sqrt{V_0/h_d} = ${tx(Dz.wmin, 3)}$ m`, `Designed width w_d = ${fmt(wdU, 2)} m is less than sqrt(V0/h_d) = ${fmt(Dz.wmin, 3)} m`);
+        add('ld', Math.abs(ldU - wdU) < 1e-9, `$l_d ${Math.abs(ldU - wdU) < 1e-9 ? '=' : '\\ne'} w_d$ – ${Math.abs(ldU - wdU) < 1e-9 ? 'square base' : 'the base is not square'}`, `Designed length l_d = ${fmt(ldU, 2)} m is not equal to w_d = ${fmt(wdU, 2)} m (square base required)`);
+        add('V', Dz.Vdes >= P.V0 - 1e-9, `$V_{designed} = ${tx(Dz.Vdes, 3)}$ m³ ${Dz.Vdes >= P.V0 - 1e-9 ? '≥' : '<'} $V_0 = ${tx(P.V0, 1)}$ m³ ${Dz.Vdes >= P.V0 - 1e-9 ? '(enough space)' : '(the material does not fit)'}`, `Designed volume ${fmt(Dz.Vdes, 3)} m³ is less than V0 = ${fmt(P.V0, 1)} m³`);
+        add('V', Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9, `$V_{designed} ${Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 ? '\\le' : '>'} ${tx(DESIGN.vMax * P.V0, 1)}$ m³ ${Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 ? '(economical)' : '(not economical)'}`, `Designed volume ${fmt(Dz.Vdes, 3)} m³ is larger than ${fmt(DESIGN.vMax * P.V0, 1)} m³ (not economical)`);
+        add('sig', Dz.sig <= R.cud, `$\\sigma_{d,actual} = ${tx(Dz.sig, 0)}$ Pa ${Dz.sig <= R.cud ? '≤' : '>'} $c_{u,d} = ${tx(R.cud, 0)}$ Pa (utilization ${tx(Dz.util * 100, 1)} %)`, `Actual design stress ${fmt(Dz.sig, 0)} Pa exceeds c_u,d = ${fmt(R.cud, 0)} Pa`);
+        rules.push([Dz.Ades >= R.Amin - 1e-9, `area $w_d\\cdot l_d = ${tx(Dz.Ades, 3)}$ m² ${Dz.Ades >= R.Amin - 1e-9 ? '≥' : '<'} $A_{min} = ${tx(R.Amin, 3)}$ m² (follows from the checks above)`, true]);
+        let t = '<table class="cmp"><tr><th>Design rule</th><th>Result</th></tr>';
+        for (const [okr, text, warn] of rules) t += `<tr><td style="text-align:left">${text}</td><td class="${okr ? 'ok' : (warn ? 'near' : 'bad')}">${okr ? '✔ met' : (warn ? '≈ warning' : '✘ not met')}</td></tr>`;
+        html += t + '</table>';
+        const bad = rules.some(r => !r[0] && !r[2]);
+        document.getElementById('hd').classList.add(hdU < R.hmax ? (hdU >= DESIGN.hClose * R.hmax ? 'ok' : 'near') : 'bad');
+        document.getElementById('wd').classList.add(wdU >= Dz.wmin - 1e-9 ? 'ok' : 'bad');
+        document.getElementById('ld').classList.add(Math.abs(ldU - wdU) < 1e-9 ? 'ok' : 'bad');
+        FB.result.push(`designed block ${fmt(hdU, 2)} × ${fmt(wdU, 2)} × ${fmt(ldU, 2)} m, V = ${fmt(Dz.Vdes, 2)} m³, sigma_d = ${fmt(Dz.sig, 0)} Pa, utilization ${fmt(Dz.util * 100, 1)} % – ${bad ? 'some design rules are NOT met' : 'all design rules are met'}`);
+
+        html += `<h3>Values that follow from the student's dimensions</h3>`;
+        html += compareRows([
+            { label: 'Minimal width $\\sqrt{V_0/h_d}$', id: 'wmin', c: Dz.wmin, kind: 'l', plain: 'Minimal width sqrt(V0/h_d)',
+              alts: [['h_max,d used instead of h_d', Math.sqrt(P.V0 / R.hmax)], ['square root missing (V0/h_d)', P.V0 / hdU], ['√A_min used', Math.sqrt(R.Amin)]] },
+            { label: 'Designed volume $V_{designed}$', id: 'Vdes', c: Dz.Vdes, kind: 'm3', plain: 'Designed volume V_designed', alts: [] },
+            { label: 'Actual design stress $\\sigma_{d,actual}$', id: 'sig', c: Dz.sig, kind: 'P', plain: 'Actual design stress sigma_d,actual', follow: [P.gG * rho * P.g * hdU + uqd],
+              alts: [['q_d missing', Dz.sig - R.qd], ['gamma_G missing', rho * P.g * hdU + R.qd], ['h_max,d used instead of h_d', P.gG * rho * P.g * R.hmax + R.qd], ['characteristic values (rho·g·h_d + q_k)', rho * P.g * hdU + P.qk]] },
+            { label: 'Utilization', id: 'util', c: Dz.util * 100, kind: 'pct', plain: 'Utilization', follow: [uSig / ucud * 100],
+              alts: [['compared with c_u,k instead of c_u,d', Dz.sig / R.cuk * 100], ['ratio not multiplied by 100 %', Dz.util], ['inverted ratio', 100 / Dz.util]] }
+        ]);
+        html += String.raw`<div class="formula-box"><h4>Calculation – final checks with the student's dimensions</h4>
+        $$\begin{aligned}
+        w_{min} &= \sqrt{\frac{V_0}{h_d}} = \sqrt{\frac{${tx(P.V0, 1)}}{${tx(hdU, 2)}}} = ${tx(Dz.wmin, 3)}\ \text{m} \\[6pt]
+        V_{designed} &= h_d\cdot w_d\cdot l_d = ${tx(hdU, 2)}\cdot ${tx(wdU, 2)}\cdot ${tx(ldU, 2)} = ${tx(Dz.Vdes, 3)}\ \text{m}^3 \\[6pt]
+        \sigma_{d,actual} &= \rho\cdot h_d\cdot g_a\cdot\gamma_G + q_d = ${tx(rho, 0)}\cdot ${tx(hdU, 2)}\cdot ${tx(P.g, 2)}\cdot ${tx(P.gG, 2)} + ${tx(R.qd, 0)} = ${tx(Dz.sig, 0)}\ \text{Pa} \\[6pt]
+        \text{utilization} &= \frac{\sigma_{d,actual}}{c_{u,d}} = \frac{${tx(Dz.sig, 0)}}{${tx(R.cud, 0)}} = \mathbf{${tx(Dz.util * 100, 1)}\,\%}
+        \end{aligned}$$
+        <p class="note">Suggested design for comparison (largest height in 5 cm steps below $h_{max,d}$, width rounded up to 5 cm): ${suggest(P, R)}.</p></div>`;
+    }
+
+    /* ----- 4. FreeCAD ----- */
+    V3D = '';
+    html += feaHtml(P, R, Dz, hasD, fU);
+    html = html.replace('<!--3D-->', V3D);
+
+    /* ----- 5. feedback ----- */
+    const nErr = FB.errors.length;
+    const fb = feedbackText(student, mat, soil, rho, cu);
+    html += `<h2>5. Feedback for the student (plain text, one paragraph)</h2>
+    <textarea id="feedback" spellcheck="false">${esc(fb)}</textarea>
+    <div><button class="fbbtn" onclick="copyFeedback()">Copy feedback</button><span id="copied" class="copied"></span></div>
+    <p class="note">The text can be edited before copying. It is generated again after every change in the answer sheet.</p>`;
+    html = html.replace('<div id="errBox"></div>', box('Answer sheet', nErr ? 'fail' : (FB.near.length || FB.follow.length || FB.missing.length ? 'warn' : 'pass'), String(nErr), `error${nErr === 1 ? '' : 's'}${FB.follow.length ? `, ${FB.follow.length} follow-up` : ''}${FB.missing.length ? `, ${FB.missing.length} not filled in` : ''}`));
+    render(html);
+    init3D();
+}
+
+function suggest(P, R) {   // a simple valid design for orientation
+    let h = Math.floor(R.hmax * 20 - 1e-9) / 20;
+    if (h <= 0) h = Math.floor(R.hmax * 100 - 1e-9) / 100;
+    if (h <= 0) return 'not possible with 5 cm steps';
+    const w = Math.ceil(Math.sqrt(P.V0 / h) * 20 - 1e-9) / 20, V = h * w * w;
+    const s = P.gG * R.rho * P.g * h + R.qd;
+    return `$h_d = ${tx(h, 2)}$ m, $w_d = l_d = ${tx(w, 2)}$ m, $V = ${tx(V, 2)}$ m³${V > DESIGN.vMax * P.V0 ? ' (above the economical limit – use a finer step)' : ''}, utilization ${tx(s / R.cud * 100, 1)} %`;
+}
+
+
+function feedbackText(student, mat, soil, rho, cu) {   // one paragraph of plain text (for is.archip.eu)
+    const S = [];
+    if (student) S.push(`Student: ${student}.`);
+    S.push(`HWK02, ${mat} (rho = ${fmt(rho, 0)} kg/m3) on ${soil} (c_u,k = ${fmt(cu, 0)} kPa).`);
+    S.push(`Number of found errors: ${FB.errors.length}.`);
+    S.push(FB.errors.length ? `Location of errors: ${FB.errors.join('; ')}.` : 'Location of errors: none – all checked values are correct.');
+    if (FB.follow.length) S.push(`Follow-up errors (not counted): ${FB.follow.join('; ')}.`);
+    if (FB.near.length) S.push(`Check the rounding: ${FB.near.join('; ')}.`);
+    if (FB.missing.length) S.push(`Values not filled in: ${FB.missing.join(', ')}.`);
+    if (FB.notes.length) S.push(`Comments: ${FB.notes.map(n => n.replace(/\.$/, '')).join('; ')}.`);
+    if (FB.result.length) S.push(`Result: ${FB.result.join('; ')}.`);
+    return S.join(' ').replace(/\s*\n\s*/g, ' ');
+}
+
+
+
+function clearAll() {
+    ANSWERS.concat(['student']).forEach(id => { const i = document.getElementById(id); i.value = ''; i.classList.remove('ok', 'near', 'bad', 'follow'); });
+    FE_SEL.forEach(id => { const v = document.getElementById(id); v.value = ''; v.classList.remove('ok', 'near', 'bad'); });
+    const row = STUDENTS.find(r => String(r[0]) === document.getElementById('sid').value);
+    if (row) { document.getElementById('rho').value = row[3]; document.getElementById('cuk').value = row[5]; }
+    calculate();
+}
+
+function copyFeedback() {
+    const ta = document.getElementById('feedback'), info = document.getElementById('copied');
+    const done = () => { info.textContent = '✔ copied to the clipboard'; setTimeout(() => info.textContent = '', 2500); };
+    const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { info.textContent = 'Select the text and press Ctrl+C'; } };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+}
+
+// typeset(el) – rendering of the equations – is defined in the "Equations" script at the end of the page.
+function toggleDetails() { showDetails = !showDetails; document.getElementById('report').classList.toggle('hide-details', !showDetails); }
+function loadExample() {
+    for (const [k, v] of Object.entries(EXAMPLE)) { const el = document.getElementById(k); if (el) el.value = v; }
+    calculate();
+}
+/* ---------------- save the page with the filled values ---------------- */
+function saveFilled() {
+    const now = new Date();
+    const stamp = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const i0 = SRC_HEAD.indexOf('const EXAMPLE = {');
+    const i1 = SRC_HEAD.indexOf('\n};', i0) + 3;
+    const lines = SRC_HEAD.slice(i0, i1).split('\n');
+    const block = lines.map(l => l.replace(/^(\s*)(\w+): '([^']*)'(,?)/, (m, ind, key, v, comma) => {
+        const el = document.getElementById(key);
+        if (!el) return m;
+        const nv = el.value.replace(/['\\\n\r]/g, '').trim();
+        return `${ind}${key}: '${nv}'${comma}`;
+    })).join('\n');
+    const head = SRC_HEAD.slice(0, i0).replace(/\/\/ Values saved from the form[^\n]*\n$/, '')
+        + `// Values saved from the form: ${stamp}\n` + block + SRC_HEAD.slice(i1);
+    const tail = [];
+    for (let n = document.getElementById('main-script').nextSibling; n; n = n.nextSibling) {
+        if (n.nodeType === 8) tail.push('<!--' + n.data + '-->');
+        else if (n.nodeType === 1 && n.tagName === 'SCRIPT' && !n.src) tail.push(n.outerHTML);
+    }
+    const html = '<!DOCTYPE html>\n<html lang="en">\n' + head + '\n<body>' + SRC_BODY + '\n\n' + tail.join('\n') + '\n</body>\n</html>\n';
+    let name = decodeURIComponent(location.pathname.split('/').pop() || 'HWK02_Safety_factors_FreeCAD_check.html').replace(/\.html?$/i, '');
+    const stu = selectedStudent().name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    name = name.replace(/_filled(_.*)?$/, '') + '_filled' + (stu ? '_' + stu : '') + '.html';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+let timer = null;
+document.addEventListener('DOMContentLoaded', () => {
+    const ss = document.getElementById('sid');
+    STUDENTS.forEach(r => { const o = document.createElement('option'); o.value = String(r[0]); o.textContent = `${r[0]} – ${r[1]} (${r[2]}, ${r[4]} ${r[5]} kPa)`; ss.appendChild(o); });
+    { const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'Custom (student not listed)'; ss.appendChild(o); }
+    ss.addEventListener('change', () => {   // fill in the assigned values when a student is selected
+        const row = STUDENTS.find(r => String(r[0]) === ss.value);
+        if (row) { document.getElementById('rho').value = row[3]; document.getElementById('cuk').value = row[5]; }
+        calculate();
+    });
+    ['chk_with', 'u_F', 'u_P', 'u_l', 'u_g', 'u_fp', 'u_FS'].concat(FE_SEL).forEach(id => document.getElementById(id).addEventListener('change', calculate));
+    document.querySelectorAll('.sidebar input').forEach(i => {
+        i.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calculate, 500); });
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); calculate(); } });
+    });
+    typeset(document.querySelector('.sidebar'));
+    loadExample();
+});
+</script>
+
+<!-- ================= Equations: MathJax loader + plain-HTML fallback – do not edit =================
+     MathJax is tried in this order:
+       1. local copy  – tex-svg.js (or mathjax/tex-svg.js) in the same folder as this HTML file (works offline)
+       2. internet    – jsDelivr CDN, then cdnjs CDN
+       3. nothing     – the equations are shown as simplified HTML (readable, just less beautiful)
+     The simplified form is shown at once and is replaced by MathJax as soon as MathJax is ready.
+     ================================================================================================ -->
+<script>
+window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true },
+    svg: { fontCache: 'global' },
+    startup: { typeset: false }
+};
+(function () {
+    const MJ_VER = '3.2.2';
+    const SOURCES = [
+        ['local', 'tex-svg.js'],
+        ['local', 'mathjax/tex-svg.js'],
+        ['jsDelivr', 'https://cdn.jsdelivr.net/npm/mathjax@' + MJ_VER + '/es5/tex-svg.js'],
+        ['cdnjs', 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/' + MJ_VER + '/es5/tex-svg.js']
+    ];
+    const CDN_FILE = SOURCES[2][1];
+    let state = 'loading', from = null, chain = null;
+
+    /* ---------- status line in the sidebar ---------- */
+    function status() {
+        const el = document.getElementById('mjStatus');
+        if (!el) return;
+        if (state === 'loading') el.innerHTML = 'Equations: loading MathJax…';
+        else if (state === 'ready' && from[0] === 'local') el.innerHTML = `Equations: MathJax ${MJ_VER}, local copy (<code>${from[1]}</code>).`;
+        else if (state === 'ready') el.innerHTML = `Equations: MathJax ${MJ_VER} loaded from the internet (${from[0]}). For offline use, <a href="#" id="mjSave">save <code>tex-svg.js</code></a> (2 MB) into the same folder as this file.`;
+        else el.innerHTML = 'Equations are shown in a simplified form – MathJax could not be loaded (offline or blocked). For full rendering, put <code>tex-svg.js</code> into the same folder as this file, or open the page online.';
+        const a = document.getElementById('mjSave');
+        if (a) a.onclick = e => { e.preventDefault(); saveMathJax(); };
+    }
+    function saveMathJax() {
+        fetch(CDN_FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = 'tex-svg.js';
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }).catch(() => window.open(CDN_FILE, '_blank'));   // fallback: open it, save as tex-svg.js
+    }
+
+    /* ---------- loading: local copy first, then the CDNs ---------- */
+    function tryLoad(k) {
+        if (k >= SOURCES.length) { state = 'failed'; status(); return; }
+        const s = document.createElement('script');
+        s.src = SOURCES[k][1]; s.async = true;
+        s.onerror = () => { s.remove(); tryLoad(k + 1); };
+        s.onload = () => {
+            if (!(window.MathJax && MathJax.startup && MathJax.startup.promise)) { tryLoad(k + 1); return; }
+            MathJax.startup.promise.then(() => { from = SOURCES[k]; state = 'ready'; status(); upgrade(); })
+                .catch(() => { state = 'failed'; status(); });
+        };
+        document.head.appendChild(s);   // not copied by "Save HTML with values" (the page source is taken at load time)
+    }
+
+    /* ---------- typesetting used by the page ---------- */
+    window.typeset = function (el) {
+        if (!el) return;
+        if (state !== 'ready') { fallback(el); return; }
+        if (!chain) chain = Promise.resolve();
+        chain = chain.then(() => MathJax.typesetPromise([el])).catch(e => console.log('MathJax error: ' + e.message));
+    };
+    function upgrade() {   // MathJax has arrived: put the TeX source back and typeset it properly
+        const roots = new Set();
+        document.querySelectorAll('.mjfb').forEach(sp => {
+            const root = sp.closest('.sidebar, #report') || document.body;
+            sp.replaceWith(document.createTextNode(sp.dataset.tex));
+            roots.add(root);
+        });
+        roots.forEach(r => { r.normalize(); window.typeset(r); });
+    }
+
+    /* ---------- fallback: TeX → simple HTML ---------- */
+    const SKIP = /^(SCRIPT|NOSCRIPT|STYLE|TEXTAREA|PRE|CODE|SELECT|OPTION|svg|SVG|ANNOTATION)$/;
+    const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$((?:\\\$|[^$])+?)\$/g;
+    function fallback(root) {
+        const nodes = [];
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: n => {
+                for (let p = n.parentNode; p && p !== root.parentNode; p = p.parentNode)
+                    if (p.nodeType === 1 && (SKIP.test(p.nodeName) || p.classList.contains('mjfb'))) return NodeFilter.FILTER_REJECT;
+                return n.data.indexOf('$') >= 0 || n.data.indexOf('\\(') >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+            const txt = n.data, frag = document.createDocumentFragment();
+            let last = 0, m, any = false;
+            MATH_RE.lastIndex = 0;
+            while ((m = MATH_RE.exec(txt))) {
+                any = true;
+                if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index).replace(/\\\$/g, '$')));
+                const sp = document.createElement('span');
+                sp.className = 'mjfb' + (m[1] !== undefined ? ' mjfb-d' : '');
+                sp.dataset.tex = m[0];
+                try { sp.innerHTML = tex2html(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]); }
+                catch (e) { sp.textContent = m[0]; }
+                frag.appendChild(sp);
+                last = MATH_RE.lastIndex;
+            }
+            if (!any) return;
+            if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last).replace(/\\\$/g, '$')));
+            n.replaceWith(frag);
+        });
+    }
+
+    const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+        iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', varrho: 'ϱ', sigma: 'σ', tau: 'τ', upsilon: 'υ',
+        phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω' };
+    const GREEK_UP = { Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω' };
+    const REL = { le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', sim: '∼', simeq: '≃', equiv: '≡', propto: '∝',
+        Rightarrow: '⇒', rightarrow: '→', to: '→', Leftarrow: '⇐', leftarrow: '←', Leftrightarrow: '⇔', iff: '⟺', implies: '⟹', in: '∈',
+        ll: '≪', gg: '≫', perp: '⊥', parallel: '∥', mapsto: '↦' };
+    const BIN = { cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', circ: '∘', ast: '∗' };
+    const ORD = { infty: '∞', partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫', oint: '∮', degree: '°', ldots: '…', dots: '…', cdots: '⋯',
+        angle: '∠', forall: '∀', exists: '∃', prime: '′', emptyset: '∅', ell: 'ℓ', hbar: 'ℏ', '%': '%', '{': '{', '}': '}', '_': '_', '&': '&amp;',
+        '#': '#', '$': '$', '|': '‖', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lvert: '|', rvert: '|', vert: '|', backslash: '\\' };
+    const SPACE = { ',': '\u2009', ':': '\u205F', '>': '\u205F', ';': '\u2004', '!': '', ' ': ' ', quad: '\u2003', qquad: '\u2003\u2003', enspace: '\u2002', thinspace: '\u2009' };
+    const FUNC = /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|lg|exp|min|max|sup|inf|lim|det|arg|deg|dim|gcd|mod)$/;
+    const IGNORE = /^(displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits|nonumber|notag|left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|biggl|biggr|middle)$/;
+    const ACCENT = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', dot: '\u0307', ddot: '\u0308', vec: '\u20D7', acute: '\u0301', grave: '\u0300', check: '\u030C', breve: '\u0306' };
+    const escH = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function splitAmp(r) {   // split a table row at & (but not at \&)
+        const out = []; let s = 0;
+        for (let k = 0; k < r.length; k++) {
+            if (r[k] === '\\') { k++; continue; }
+            if (r[k] === '&') { out.push(r.slice(s, k)); s = k + 1; }
+        }
+        out.push(r.slice(s));
+        return out;
+    }
+    function tex2html(src) {
+        let i = 0, prev = 'start';   // prev: 'start' | 'op' | 'ord' – for spacing of + and −
+        const ws = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+        const name = () => {   // after a backslash
+            i++;
+            if (/[a-zA-Z]/.test(src[i] || '')) { const s = i; while (i < src.length && /[a-zA-Z]/.test(src[i])) i++; return src.slice(s, i); }
+            return src[i++] || '';
+        };
+        const raw = () => {   // raw text of the next argument
+            ws();
+            if (src[i] !== '{') return src[i++] || '';
+            let d = 1; const s = ++i;
+            while (i < src.length && d) { if (src[i] === '\\') { i += 2; continue; } if (src[i] === '{') d++; else if (src[i] === '}') d--; i++; }
+            return src.slice(s, i - 1);
+        };
+        const opt = () => { ws(); if (src[i] !== '[') return null; const e = src.indexOf(']', i); const v = src.slice(i + 1, e); i = e + 1; return v; };
+        const arg = () => { ws(); if (src[i] === '{') { i++; const h = seq('}'); i++; return h; } return atom(); };
+        const op = (c, cls) => { prev = 'op'; return `<span class="${cls}">${c}</span>`; };
+        const ord = h => { prev = 'ord'; return h; };
+
+        function env(nm) {
+            const endTag = '\\end{' + nm + '}', e = src.indexOf(endTag, i);
+            const body = src.slice(i, e < 0 ? src.length : e);
+            i = e < 0 ? src.length : e + endTag.length;
+            const rows = body.split(/\\\\(?:\s*\[[^\]]*\])?/).filter(r => r.trim() !== '');
+            const align = /^(aligned|align\*?|alignat\*?|split|eqnarray\*?)$/.test(nm);
+            const cls = nm === 'cases' ? 'mal cases' : 'mal';
+            const h = rows.map(r => '<span>' + splitAmp(r).map((c, k) =>
+                `<span class="${align ? (k % 2 ? 'l' : 'r') : 'l'}">${tex2html(c)}</span>`).join('') + '</span>').join('');
+            return ord(`<span class="${cls}">${h}</span>`);
+        }
+        function atom() {
+            ws();
+            const c = src[i];
+            if (c === undefined) return '';
+            if (c === '{') { i++; const h = seq('}'); i++; return ord(h); }
+            if (c === '}') return '';   // closing brace is handled by seq()
+            if (c === '\\') {
+                const n = name();
+                if (n === '\\') { opt(); prev = 'start'; return '<br>'; }
+                if (GREEK[n]) return ord(`<i>${GREEK[n]}</i>`);
+                if (GREEK_UP[n]) return ord(GREEK_UP[n]);
+                if (REL[n]) return op(REL[n], 'rel');
+                if (BIN[n]) return op(BIN[n], 'bin');
+                if (ORD[n] !== undefined) return ord(ORD[n]);
+                if (n in SPACE) return SPACE[n];
+                if (/^[dt]?frac$|^cfrac$/.test(n)) { const a = arg(), b = arg(); return ord(`<span class="mfrac${n === 'tfrac' ? ' t' : ''}"><span>${a}</span><span class="den">${b}</span></span>`); }
+                if (n === 'sqrt') {   // written as a power: √x → x^0.5, ∛x → x^(1/3); brackets unless x is a single symbol
+                    const k = opt(); ws(); const s0 = i; const a = arg();
+                    const r = src.slice(s0, i).trim().replace(/^\{([\s\S]*)\}$/, '$1').trim();
+                    const single = /^(\\[A-Za-z]+|[A-Za-z]|[0-9.]+)(_(\{[^{}]*\}|\w))?$/.test(r);
+                    const big = a.indexOf('mfrac') >= 0 ? ' big' : '';
+                    const base = single ? a : `<span class="paren${big}">(</span>${a}<span class="paren${big}">)</span>`;
+                    const ex = k ? '1/' + escH(k.trim()) : '0.5';
+                    return ord(`<span class="mpow${big}">${base}<sup>${ex}</sup></span>`);
+                }
+                if (/^(text|textrm|textnormal|mbox|hbox|textup|operatorname)$/.test(n)) return ord(`<span class="up">${escH(raw().replace(/\\([ ,;:!])/g, ' '))}</span>`);
+                if (/^(mathrm|rm|mathsf|textsf|mathtt|texttt)$/.test(n)) return ord(`<span class="up">${arg()}</span>`);
+                if (/^(mathbf|textbf|boldsymbol|bm|bf)$/.test(n)) return ord(`<b>${arg()}</b>`);
+                if (/^(mathit|textit|emph)$/.test(n)) return ord(`<i>${arg()}</i>`);
+                if (/^(overline|bar)$/.test(n)) return ord(`<span class="ovl">${arg()}</span>`);
+                if (n === 'underline') return ord(`<u>${arg()}</u>`);
+                if (ACCENT[n]) return ord(arg() + ACCENT[n]);
+                if (FUNC.test(n)) return ord(`<span class="up">${n}</span>\u2009`);
+                if (n === 'label' || n === 'tag') { raw(); return ''; }
+                if (n === 'begin') return env(raw());
+                if (n === 'end') { raw(); return ''; }
+                if (IGNORE.test(n)) { ws(); if (src[i] === '.') i++; return ''; }
+                return ord(`<span class="up">${escH(n)}</span>`);   // unknown command: show its name
+            }
+            i++;
+            if (/[a-zA-Z]/.test(c)) { let s = c; while (/[a-zA-Z]/.test(src[i] || '')) s += src[i++]; return ord(`<i>${s}</i>`); }
+            if (/[0-9.]/.test(c)) { let s = c; while (/[0-9.]/.test(src[i] || '')) s += src[i++]; return ord(s); }
+            if (c === '-' || c === '+') { const s = c === '-' ? '−' : '+'; if (prev === 'ord') return op(s, 'bin'); prev = 'op'; return s; }
+            if (c === '=' || c === '<' || c === '>') return op(escH(c), 'rel');
+            if (c === '~') return '\u00A0';
+            if (c === "'") return ord('′');
+            if (c === '%') { while (i < src.length && src[i] !== '\n') i++; return ''; }
+            if (c === '&') return '';
+            if (c === ',' || c === ';') { prev = 'op'; return c + '\u2009'; }
+            if (c === '(' || c === '[') { prev = 'start'; return c; }
+            return ord(escH(c));
+        }
+        function item() {
+            let h = atom();
+            for (;;) {
+                ws();
+                const c = src[i];
+                if (c === '^') { i++; const p = prev; h += `<sup>${arg()}</sup>`; prev = p === 'start' ? 'ord' : p; }
+                else if (c === '_') { i++; const p = prev; h += `<sub>${arg()}</sub>`; prev = p === 'start' ? 'ord' : p; }
+                else break;
+            }
+            return h;
+        }
+        function seq(stop) {
+            let h = '';
+            for (;;) {
+                ws();
+                if (i >= src.length || src[i] === stop) return h;
+                if (src[i] === '}') { i++; continue; }   // stray closing brace
+                h += item();
+            }
+        }
+        return seq(undefined);
+    }
+
+    tryLoad(0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', status); else status();
+})();
+</script>
+</body>
+</html>
