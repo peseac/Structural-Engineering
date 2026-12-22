@@ -20,7 +20,7 @@ This folder does not need anything outside itself. Links between its files are r
 1. Copy the whole content of `tools/` to the new place (for example the root of a new repository, or a web hosting folder).
 2. Search the files for `peseac` and change the addresses you find:
    - `ASSET_BASES` in the floor beam and both screw tools (only used by copies saved outside this folder),
-   - the GitHub and ARCHIP links in `index.html`.
+   - the GitHub links in `index.html`.
 3. In the old repository, point the entries in `404.html` to the new address, so that old links keep working.
 
 ## Adding a tool
@@ -31,7 +31,7 @@ This folder does not need anything outside itself. Links between its files are r
 
 ## A page for a school or course
 
-Make a separate page outside `tools/` (such as `ARCHIP/`) and link to the tools here. Do not copy them, so that a correction reaches everyone.
+Make a separate page outside `tools/` and link to the tools here. Do not copy them, so that a correction reaches everyone.
 
 ## Third-party software
 
