@@ -27,7 +27,10 @@ This folder does not need anything outside itself. Links between its files are r
 
 1. Create `topic/tool-name/` with lowercase names and hyphens. Put the HTML file and a `sketch.svg` inside.
 2. If it uses the shared files, load them from `../../assets/`. How they work: `assets/README.md`.
-3. In `index.html`, copy an `<article>` block in the topic's section and change its links. Update the number of tools in the coloured strip.
+3. In `index.html`, copy an `<article>` block in the topic's section, change its links and set `data-tags`, for example `data-tags="connections czech"`.
+   The filter buttons and the numbers of tools are made from these tags. Names of the filters: `LABELS` in the script marked FILTER.
+
+A filtered list has its own address that can be sent to students: `index.html?show=connections`, `index.html?show=connections,czech`, `index.html?find=screw`.
 
 ## A page for a school or course
 
