@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page moved or not found</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 "Segoe UI",Arial,sans-serif;max-width:36em;margin:12vh auto;padding:0 20px}</style>
+<script>
+/* GitHub Pages shows this page for every address that does not exist.
+   Old addresses (left) are sent to their new place (right); the rest of the address is kept, PDFs included. */
+var BASE='/Structural-Engineering/';
+var MOVED={
+  'staticraft.html':'tools/',
+  '01_floor_beam':'tools/timber/floor-beam',
+  '02_step_joint_calculator':'tools/timber/step-joint',
+  '03_screw_lateral_timber':'tools/timber/screw-timber-to-timber',
+  '04_screw_lateral_timber_to_steel':'tools/steel/screw-steel-to-timber',
+  'en2en':'tools/timber/en2en',
+  'frame3d':'tools/mechanics/frame3d',
+  'sketch2edubeam':'tools/mechanics/sketch2edubeam'
+};
+(function(){
+  var p=location.pathname;if(p.toLowerCase().indexOf(BASE.toLowerCase())!==0)return;
+  var parts=p.slice(BASE.length).split('/'),to=MOVED[parts[0].toLowerCase()];
+  if(to)location.replace(BASE+[to].concat(parts.slice(1)).join('/')+location.search+location.hash);
+})();
+</script>
+</head>
+<body>
+<h1>This page has moved or does not exist</h1>
+<p>Find it in <a href="/Structural-Engineering/tools/">Structural engineering tools</a> or on the <a href="/Structural-Engineering/">home page</a>.</p>
+</body>
+</html>

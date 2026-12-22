@@ -10,7 +10,7 @@
 <div class="wrap">
   <h1>Laterally loaded screw, steel plate to timber</h1>
   <p class="sub">One screw in single shear between an outer steel plate and a timber member according to EN 1995-1-1:2004 + A1 + A2; the plate is checked in bearing according to EN 1993-1-8. In the simple mode you enter the plate thickness, the screw diameter and length; the other data follow from typical proportions. Switch to the detailed mode to enter your own values.</p>
-  <p class="bootmsg" id="bootmsg" hidden>The shared files were not found, so the calculator cannot start. Keep the folder <b>assets</b> next to the folder of this page (see README.md), or open the page online.</p>
+  <p class="bootmsg" id="bootmsg" hidden>The shared files were not found, so the calculator cannot start. Keep the folders as they are in <b>tools</b> (see README.md), or open the page online.</p>
 
   <div class="layout">
     <div class="side">
@@ -81,7 +81,7 @@ var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
    saved anywhere else still works when online.
    The last address is the published copy on GitHub Pages (peseac/Structural-Engineering).
    ================================================================ */
-var ASSET_BASES=['../assets/','assets/','https://peseac.github.io/Structural-Engineering/assets/'];
+var ASSET_BASES=['../../assets/','../assets/','assets/','https://peseac.github.io/Structural-Engineering/tools/assets/'];
 (function boot(k){
   var s=document.createElement('script');
   s.src=ASSET_BASES[k]+'js/calc-core.js';

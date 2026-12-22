@@ -10,7 +10,7 @@
 <div class="wrap">
   <h1>Floor beam: choice of the cross-section</h1>
   <p class="sub">A simply supported timber floor beam under permanent and variable loads, designed according to EN 1995-1-1 and EN 1990. The page tries every common cross-section, checks bending (with lateral torsional buckling), shear and deflection for all load combinations, and recommends the lightest one that works. Select any cell of the table to see the full calculation for that section.</p>
-  <p class="bootmsg" id="bootmsg" hidden>The shared files were not found, so the calculator cannot start. Keep the folder <b>assets</b> next to the folder of this page (see README.md), or open the page online.</p>
+  <p class="bootmsg" id="bootmsg" hidden>The shared files were not found, so the calculator cannot start. Keep the folders as they are in <b>tools</b> (see README.md), or open the page online.</p>
 
   <div class="layout">
     <div class="side">
@@ -73,7 +73,7 @@ var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
    saved anywhere else still works when online.
    The last address is the published copy on GitHub Pages (peseac/Structural-Engineering).
    ================================================================ */
-var ASSET_BASES=['../assets/','assets/','https://peseac.github.io/Structural-Engineering/assets/'];
+var ASSET_BASES=['../../assets/','../assets/','assets/','https://peseac.github.io/Structural-Engineering/tools/assets/'];
 (function boot(k){
   var s=document.createElement('script');
   s.src=ASSET_BASES[k]+'js/calc-core.js';
