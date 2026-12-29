@@ -18,7 +18,7 @@ const EXAMPLE = {
     student: '',          // name of the student – only for 'custom'
     chk_with: 'table',    // 'table' = check with the assigned values, 'inputs' = with the values written by the student (follow-up errors)
     rho: '2700',          // density of the material used by the student [kg/m3]
-    cuk: '95',            // characteristic subsoil resistance used by the student [kPa]
+    cuk: '95',            // design strength of the soil used by the student [kPa]
     // ---- units used by the student in the answer sheet ----
     u_F: 'N',             // forces: N, kN
     u_P: 'Pa',            // pressures and stresses: Pa, kPa
@@ -27,9 +27,9 @@ const EXAMPLE = {
     Fgk: '270000',        // characteristic gravitational force F_g,k
     Fgd: '364500',        // design permanent load F_g,d
     qd: '11250',          // design variable load q_d
-    cud: '67857',         // design subsoil resistance c_u,d
-    Amin: '6,44',         // minimal storage area A_min [m2]
-    hmax: '1,55',         // maximal stored height h_max,d
+    cud: '66500',         // soil strength with groundwater sigma_Rd,w
+    Amin: '6,60',         // minimal storage area A_min [m2]
+    hmax: '1,52',         // maximal stored height h_max,d
     // ---- designer's choice and final checks ----
     hd: '1,50',           // designed height h_d
     wmin: '2,58',         // minimal width sqrt(V0 / h_d)
@@ -37,7 +37,7 @@ const EXAMPLE = {
     ld: '2,60',           // designed length l_d
     Vdes: '10,14',        // designed volume V_designed [m3]
     sig: '65925',         // design stress of the designed block sigma_d,actual
-    util: '97,2',         // utilization [%]
+    util: '99,1',         // utilization [%]
     // ---- FreeCAD model; values from the tutor's model HWK02.FCStd (Netgen 200 mm, 1st order) ----
     fe_L: '2600',         // Box Length [mm]
     fe_W: '2600',         // Box Width [mm]
@@ -67,39 +67,39 @@ const EXAMPLE = {
     p_g: '10',            // gravity g_a used in the hand calculation [m/s2]
     p_gG: '1,35',         // gamma_G
     p_gQ: '1,5',          // gamma_Q
-    p_gM: '1,4'           // gamma_M (soil strength)
+    p_kw: '0,7'           // groundwater reduction of the soil strength (not a safety factor)
 };
 
 /* ==================================================================
    SETTINGS – list of students and design rules
    ================================================================== */
-// Assignment: ID, student, material, density rho [kg/m3], subsoil, c_u,k [kPa]
+// Assignment: ID, student, material, density rho [kg/m3], soil, sigma_Rd [kPa] (from the report)
 const STUDENTS = [
-    [ 0, 'Example',                    'Aluminium', 2700, 'Soft clay',          95],
-    [ 1, 'Student 01',            'Hardwood',   700, 'Cohesionless soil',  18],
-    [ 2, 'Student 02',            'Hardwood',   700, 'Cohesionless soil',  20],
-    [ 3, 'Student 03',            'Hardwood',   700, 'Cohesionless soil',  22],
-    [ 4, 'Student 04',          'Hardwood',   700, 'Cohesionless soil',  24],
-    [ 5, 'Student 05',          'Hardwood',   700, 'Cohesionless soil',  26],
-    [ 6, 'Student 06',          'Hardwood',   700, 'Cohesionless soil',  28],
-    [ 7, 'Student 07',     'Hardwood',   700, 'Cohesionless soil',  30],
-    [ 8, 'Student 08',                  'Hardwood',   700, 'Cohesionless soil',  32],
-    [ 9, 'Student 09',               'Glass',     2520, 'Dense sand',         74],
-    [10, 'Student 10',           'Glass',     2520, 'Dense sand',         76],
-    [11, 'Student 11',               'Glass',     2520, 'Dense sand',         78],
-    [12, 'Student 12',            'Glass',     2520, 'Dense sand',         80],
-    [13, 'Student 13',             'Glass',     2520, 'Dense sand',         82],
-    [14, 'Student 14',             'Glass',     2520, 'Dense sand',         84],
-    [15, 'Student 15',          'Glass',     2520, 'Dense sand',         86],
-    [16, 'Student 16',       'Glass',     2520, 'Dense sand',         88],
-    [17, 'Student 17',      'Concrete',  2500, 'Stiff clay',         80],
-    [18, 'Student 18',          'Concrete',  2500, 'Stiff clay',         82],
-    [19, 'Student 19',             'Concrete',  2500, 'Stiff clay',         84],
-    [20, 'Student 20',             'Concrete',  2500, 'Stiff clay',         86],
-    [21, 'Student 21',             'Concrete',  2500, 'Stiff clay',         88],
-    [22, 'Student 22',                 'Concrete',  2500, 'Stiff clay',         90],
-    [23, 'Student 23',               'Concrete',  2500, 'Stiff clay',         92],
-    [24, 'Student 24',           'Concrete',  2500, 'Stiff clay',         94],
+    [ 0, 'Example',                    'Aluminium', 2700, 'Firm clay',          95],
+    [ 1, 'Student 01',            'Hardwood',   700, 'Very soft clay',     30],
+    [ 2, 'Student 02',            'Hardwood',   700, 'Very soft clay',     31],
+    [ 3, 'Student 03',            'Hardwood',   700, 'Very soft clay',     32],
+    [ 4, 'Student 04',          'Hardwood',   700, 'Very soft clay',     33],
+    [ 5, 'Student 05',          'Hardwood',   700, 'Very soft clay',     34],
+    [ 6, 'Student 06',          'Hardwood',   700, 'Very soft clay',     35],
+    [ 7, 'Student 07',     'Hardwood',   700, 'Very soft clay',     36],
+    [ 8, 'Student 08',                  'Hardwood',   700, 'Very soft clay',     37],
+    [ 9, 'Student 09',               'Glass',     2520, 'Firm clay, high plasticity', 74],
+    [10, 'Student 10',           'Glass',     2520, 'Firm clay, high plasticity', 76],
+    [11, 'Student 11',               'Glass',     2520, 'Firm clay, high plasticity', 78],
+    [12, 'Student 12',            'Glass',     2520, 'Firm clay, high plasticity', 80],
+    [13, 'Student 13',             'Glass',     2520, 'Firm clay, high plasticity', 82],
+    [14, 'Student 14',             'Glass',     2520, 'Firm clay, high plasticity', 84],
+    [15, 'Student 15',          'Glass',     2520, 'Firm clay, high plasticity', 86],
+    [16, 'Student 16',       'Glass',     2520, 'Firm clay, high plasticity', 88],
+    [17, 'Student 17',      'Concrete',  2500, 'Firm clay',          80],
+    [18, 'Student 18',          'Concrete',  2500, 'Firm clay',          82],
+    [19, 'Student 19',             'Concrete',  2500, 'Firm clay',          84],
+    [20, 'Student 20',             'Concrete',  2500, 'Firm clay',          86],
+    [21, 'Student 21',             'Concrete',  2500, 'Firm clay',          88],
+    [22, 'Student 22',                 'Concrete',  2500, 'Firm clay',          90],
+    [23, 'Student 23',               'Concrete',  2500, 'Firm clay',          92],
+    [24, 'Student 24',           'Concrete',  2500, 'Firm clay',          94],
     [25, 'Student 25',             'Steel',     7900, 'Gravel',            250],
     [26, 'Student 26',               'Steel',     7900, 'Gravel',            255],
     [27, 'Student 27',            'Steel',     7900, 'Gravel',            260],
@@ -110,7 +110,7 @@ const STUDENTS = [
 // Design rules of the assignment:
 //   h_d < h_max,d and close to it (warning below hClose · h_max,d),
 //   w_d >= sqrt(V0 / h_d), l_d = w_d (square base),
-//   V0 <= V_designed <= vMax · V0 (safe and economical), sigma_d,actual <= c_u,d
+//   V0 <= V_designed <= vMax · V0 (safe and economical), sigma_d,actual <= sigma_Rd,w
 const DESIGN = { hClose: 0.85, vMax: 1.10 };
 // Tolerances: answer sheet 1 % (green) / 5 % (orange); FreeCAD values 3 % (green) / 10 % (orange).
 // With 1st order tetrahedra the stress is constant in each element: nodal values may differ by about half
@@ -335,7 +335,7 @@ textarea#feedback { border: none; min-height: 0; resize: none; }
         <tr><td colspan="2"><div id="assignInfo" class="note" style="margin:2px 0 4px 0"></div></td></tr>
         <tr class="section"><td colspan="2">Values written by the student</td></tr>
         <tr class="req"><td class="lbl">Density $\rho$</td><td><div class="inwrap"><input id="rho" inputmode="decimal"><span class="u">kg/m³</span></div></td></tr>
-        <tr class="req"><td class="lbl">Subsoil resistance $c_{u,k}$</td><td><div class="inwrap"><input id="cuk" inputmode="decimal"><span class="u">kPa</span></div></td></tr>
+        <tr class="req"><td class="lbl">Design strength of the soil $\sigma_{Rd}$</td><td><div class="inwrap"><input id="cuk" inputmode="decimal"><span class="u">kPa</span></div></td></tr>
         <tr id="chkRow"><td class="lbl">Check the results with<br><small>if the values differ from the list</small></td>
             <td><select id="chk_with" class="sel"><option value="table">assigned values</option><option value="inputs">values written by the student (follow-up errors)</option></select></td></tr>
 
@@ -350,7 +350,7 @@ textarea#feedback { border: none; min-height: 0; resize: none; }
         <tr><td class="lbl">Characteristic weight $F_{g,k}$</td><td><div class="inwrap"><input id="Fgk" inputmode="decimal"><span class="u uF">N</span></div></td></tr>
         <tr><td class="lbl">Design permanent load $F_{g,d}$</td><td><div class="inwrap"><input id="Fgd" inputmode="decimal"><span class="u uF">N</span></div></td></tr>
         <tr><td class="lbl">Design variable load $q_d$</td><td><div class="inwrap"><input id="qd" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
-        <tr><td class="lbl">Design subsoil resistance $c_{u,d}$</td><td><div class="inwrap"><input id="cud" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
+        <tr><td class="lbl">Soil strength with groundwater $\sigma_{Rd,w}$</td><td><div class="inwrap"><input id="cud" inputmode="decimal"><span class="u uP">Pa</span></div></td></tr>
 
         <tr class="section"><td colspan="2">Limits</td></tr>
         <tr><td class="lbl">Minimal area $A_{min}$</td><td><div class="inwrap"><input id="Amin" inputmode="decimal"><span class="u">m²</span></div></td></tr>
@@ -405,7 +405,7 @@ textarea#feedback { border: none; min-height: 0; resize: none; }
             <tr class="req"><td class="lbl">Gravity $g_a$ <small>(hand calculation)</small></td><td><div class="inwrap"><input id="p_g" inputmode="decimal"><span class="u">m/s²</span></div></td></tr>
             <tr class="req"><td class="lbl">$\gamma_G$</td><td><input id="p_gG" inputmode="decimal"></td></tr>
             <tr class="req"><td class="lbl">$\gamma_Q$</td><td><input id="p_gQ" inputmode="decimal"></td></tr>
-            <tr class="req"><td class="lbl">$\gamma_M$ <small>(soil)</small></td><td><input id="p_gM" inputmode="decimal"></td></tr>
+            <tr class="req"><td class="lbl">Groundwater <small>(factor of the soil strength)</small></td><td><input id="p_kw" inputmode="decimal"></td></tr>
         </table>
     </details>
 
@@ -442,7 +442,7 @@ textarea#feedback { border: none; min-height: 0; resize: none; }
    ================================================================== */
 const DEADLINE = { off: false, unlock: '2027-09-20T12:00:00+02:00', text: 'Monday 20 September 2027, 12:00 (Prague time)' };
 (function () {
-const L = {"hwk": "HWK02", "title": "HWK02 – Safety Factors and FreeCAD Model – Check of Results", "sections": [{"h": "1. Loads and resistance – applying the partial factors", "note": "<p class=\"note\">Checked: $F_{g,k}$, $F_{g,d}$, $q_d$ and $c_{u,d}$ from your assigned $\\rho$, $c_{u,k}$ and the given $V_0$, $q_k$, $g_a$, $\\gamma_G$, $\\gamma_Q$, $\\gamma_M$.<\/p>", "rows": ["Fgk", "Fgd", "qd", "cud"]}, {"h": "2. Minimal area and maximal height", "note": "<p class=\"note\">Checked: $A_{min}$ and $h_{max,d}$ with the design values of the loads and of the resistance.<\/p>", "rows": ["Amin", "hmax"]}, {"h": "3. Designer's choice and final checks", "rules": ["$h_d < h_{max,d}$ – a height below 85 % of $h_{max,d}$ gives only a warning (not economical)", "$w_d \\ge \\sqrt{V_0/h_d}$", "$l_d = w_d$ (square base)", "$V_0 \\le V_{designed} \\le 1.10\\,V_0$ (enough space, economical)", "$\\sigma_{d,actual} \\le c_{u,d}$"], "rowsTitle": "Values that follow from your dimensions", "rows": ["hd", "wd", "ld", "wmin", "Vdes", "sig", "util"]}, {"h": "4. FreeCAD model – design loads on the block", "fe": true, "in": ["fe_L", "fe_W", "fe_H", "fe_rho", "fe_p", "fe_pdir", "fe_bcF", "fe_bc1", "fe_bc2", "fe_mesh", "fe_ord", "fe_g", "fe_gdir", "fe_type"], "res": ["fe_vm", "fe_szmax", "fe_szmin", "fe_R", "vis_sig"], "inNote": "<p class=\"note\">Input of the model: Box Length, Width and Height are compared with your designed $w_d$, $l_d$, $h_d$ (in mm); the loads must be the design values – density $\\gamma_G\\,\\rho$ and the pressure $\\gamma_Q\\,q_k$ on the top face, pushing on the block; the supports must hold the block without restraining it more than necessary; gravity, its direction and the analysis type as in the lecture. Mesh: at least 5 nodes (2nd order) or 8 nodes (1st order elements) along the shortest edge of the block; a warning above 300 000 elements (slow model).<\/p>", "resNote": "<p class=\"note\">Results: compared with the stress field expected in <b>your<\/b> block (σ<sub>zz<\/sub> grows linearly from the top to the base plus the design pressure on the top; the known error of a coarse 1st order mesh is taken into account). The total reaction $R_z$ is optional. The plot of $\\sigma_{zz}$ is checked visually by the teacher. The 3D view of your block and the FreeCAD macro / IFC exports open together with the check.<\/p>"}, {"h": "5. Feedback for the student (plain text, one paragraph)", "feedback": true}], "general": "<h2>How your answers will be checked<\/h2>\n<ul class=\"lockul\">\n<li>Every value of the answer sheet is compared with the value that the checker calculates from <b>your assigned values<\/b> (assignment list) and the values given by the tutor. The full calculation with all numbers is shown after the deadline.<\/li>\n<li>Answer sheet: <b class=\"ok\">✔ correct<\/b> = within 1 % of the correct value, <b class=\"near\">≈ check rounding<\/b> = within 5 %, <b class=\"bad\">✘ wrong<\/b> = more than 5 % off.<\/li>\n<li><b>Follow-up errors<\/b> are not counted twice: when an earlier value is wrong but a later value is correct with it, the later value is marked <b class=\"follow\">↪ follow-up error<\/b>.<\/li>\n<li><b>Units<\/b>: choose the units you used (N or kN, Pa or kPa, m, cm or mm). A value that is off by a power of 10 typical for a unit prefix is reported as a unit error, and typical slips are named in the feedback.<\/li>\n<li>Design checks: every design rule that is not met counts as an error. Values that follow from your dimensions are checked with <b>your own<\/b> dimensions, so any valid design is accepted.<\/li>\n<li>FreeCAD: the input of your model is compared with your own design; the results are compared with the expected stress in your block within 3 % (green) or 10 % (orange).<\/li>\n<li>At the end you get a short feedback paragraph: the number of errors, where they are, follow-up errors, rounding, values not filled in and the result of your design.<\/li>\n<\/ul>"};
+const L = {"hwk": "HWK02", "title": "HWK02 – Safety Factors and FreeCAD Model – Check of Results", "sections": [{"h": "1. Loads and soil strength – load factors and groundwater", "note": "<p class=\"note\">Checked: $F_{g,k}$, $F_{g,d}$, $q_d$ and $\\sigma_{Rd,w}$ from your assigned $\\rho$, $\\sigma_{Rd}$ and the given $V_0$, $q_k$, $g_a$, $\\gamma_G$, $\\gamma_Q$ and the groundwater reduction.<\/p>", "rows": ["Fgk", "Fgd", "qd", "cud"]}, {"h": "2. Minimal area and maximal height", "note": "<p class=\"note\">Checked: $A_{min}$ and $h_{max,d}$ with the design values of the loads and of the resistance.<\/p>", "rows": ["Amin", "hmax"]}, {"h": "3. Designer's choice and final checks", "rules": ["$h_d < h_{max,d}$ – a height below 85 % of $h_{max,d}$ gives only a warning (not economical)", "$w_d \\ge \\sqrt{V_0/h_d}$", "$l_d = w_d$ (square base)", "$V_0 \\le V_{designed} \\le 1.10\\,V_0$ (enough space, economical)", "$\\sigma_{d,actual} \\le \\sigma_{Rd,w}$"], "rowsTitle": "Values that follow from your dimensions", "rows": ["hd", "wd", "ld", "wmin", "Vdes", "sig", "util"]}, {"h": "4. FreeCAD model – design loads on the block", "fe": true, "in": ["fe_L", "fe_W", "fe_H", "fe_rho", "fe_p", "fe_pdir", "fe_bcF", "fe_bc1", "fe_bc2", "fe_mesh", "fe_ord", "fe_g", "fe_gdir", "fe_type"], "res": ["fe_vm", "fe_szmax", "fe_szmin", "fe_R", "vis_sig"], "inNote": "<p class=\"note\">Input of the model: Box Length, Width and Height are compared with your designed $w_d$, $l_d$, $h_d$ (in mm); the loads must be the design values – density $\\gamma_G\\,\\rho$ and the pressure $\\gamma_Q\\,q_k$ on the top face, pushing on the block; the supports must hold the block without restraining it more than necessary; gravity, its direction and the analysis type as in the lecture. Mesh: at least 5 nodes (2nd order) or 8 nodes (1st order elements) along the shortest edge of the block; a warning above 300 000 elements (slow model).<\/p>", "resNote": "<p class=\"note\">Results: compared with the stress field expected in <b>your<\/b> block (σ<sub>zz<\/sub> grows linearly from the top to the base plus the design pressure on the top; the known error of a coarse 1st order mesh is taken into account). The total reaction $R_z$ is optional. The plot of $\\sigma_{zz}$ is checked visually by the teacher. The 3D view of your block and the FreeCAD macro / IFC exports open together with the check.<\/p>"}, {"h": "5. Feedback for the student (plain text, one paragraph)", "feedback": true}], "general": "<h2>How your answers will be checked<\/h2>\n<ul class=\"lockul\">\n<li>Every value of the answer sheet is compared with the value that the checker calculates from <b>your assigned values<\/b> (assignment list) and the values given by the tutor. The full calculation with all numbers is shown after the deadline.<\/li>\n<li>Answer sheet: <b class=\"ok\">✔ correct<\/b> = within 1 % of the correct value, <b class=\"near\">≈ check rounding<\/b> = within 5 %, <b class=\"bad\">✘ wrong<\/b> = more than 5 % off.<\/li>\n<li><b>Follow-up errors<\/b> are not counted twice: when an earlier value is wrong but a later value is correct with it, the later value is marked <b class=\"follow\">↪ follow-up error<\/b>.<\/li>\n<li><b>Units<\/b>: choose the units you used (N or kN, Pa or kPa, m, cm or mm). A value that is off by a power of 10 typical for a unit prefix is reported as a unit error, and typical slips are named in the feedback.<\/li>\n<li>Design checks: every design rule that is not met counts as an error. Values that follow from your dimensions are checked with <b>your own<\/b> dimensions, so any valid design is accepted.<\/li>\n<li>FreeCAD: the input of your model is compared with your own design; the results are compared with the expected stress in your block within 3 % (green) or 10 % (orange).<\/li>\n<li>At the end you get a short feedback paragraph: the number of errors, where they are, follow-up errors, rounding, values not filled in and the result of your design.<\/li>\n<\/ul>"};
 const unlockAt = Date.parse(DEADLINE.unlock);
 const $ = id => document.getElementById(id);
 const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -473,8 +473,8 @@ function preview() {
     const v = $('sid').value, row = STUDENTS.find(r => String(r[0]) === v) || null, custom = v === 'custom';
     $('nameRow').style.display = custom ? '' : 'none';
     $('chkRow').style.display = custom ? 'none' : '';
-    const cu = L.hwk === 'HWK02' ? 'c<sub>u,k</sub>' : 'c<sub>u</sub>';
-    $('assignInfo').innerHTML = row ? `Assigned: <b>${e(row[2])}</b> (ρ = ${row[3]} kg/m³) on <b>${e(row[4])}</b> (${cu} = ${row[5]} kPa)` : 'Custom: enter the density and the subsoil resistance below.';
+    const cu = L.hwk === 'HWK02' ? 'σ<sub>Rd</sub>' : 'σ<sub>Rd</sub>';
+    $('assignInfo').innerHTML = row ? `Assigned: <b>${e(row[2])}</b> (ρ = ${row[3]} kg/m³) on <b>${e(row[4])}</b> (${cu} = ${row[5]} kPa)` : 'Custom: enter the density and the design strength of the soil below.';
     document.querySelectorAll('.sidebar .ok, .sidebar .near, .sidebar .bad, .sidebar .follow').forEach(x => x.classList.remove('ok', 'near', 'bad', 'follow'));
     const who = custom ? $('student').value.trim() : (row ? (row[0] === 0 ? 'Worked example' : row[1]) : '');
     let h = `<style>.lockc{color:#6b7372;text-align:center}.lockbox b.big{font-size:1.05rem}.lockul li{margin:4px 0}</style>
@@ -485,7 +485,7 @@ function preview() {
     <b>The worked example is checked in full already now</b> – choose “0 – Example” (with “assigned values”) or click “Load worked example”.
     You can fill in your values now and keep them with “Save HTML with values”; the saved page shows the full check after the deadline.</div>`;
     h += L.general;
-    h += `<h2>0. Assigned values</h2><p>${row ? `${e(row[2])}, ρ = ${row[3]} kg/m³, on ${e(row[4])}, ${cu} = ${row[5]} kPa.` : 'Custom values.'} Checked: the density and the subsoil resistance you wrote must be the assigned ones (otherwise the results are checked with the assigned values).</p>`;
+    h += `<h2>0. Assigned values</h2><p>${row ? `${e(row[2])}, ρ = ${row[3]} kg/m³, on ${e(row[4])}, ${cu} = ${row[5]} kPa.` : 'Custom values.'} Checked: the density and the design strength of the soil you wrote must be the assigned ones (otherwise the results are checked with the assigned values).</p>`;
     for (const s of L.sections) {
         h += `<h2>${s.h}</h2>`;
         if (s.note) h += s.note;
@@ -760,7 +760,7 @@ function feaHtml(P, R, Dz, hasD, fU) {
     const smax = -R.qd, smin = -(rhoD * gBase * Dv.hd + R.qd);   // expected sigma_zz at the top / at the base
     const sigA = rhoD * P.g * Dv.hd + R.qd;                     // hand calculation (g_a)
     SCENE = { L: Dv.wd, W: Dv.ld, H: Dv.hd, rho: R.rho, rhoD, g: gBase, q: R.qd, mat: R.mat, soil: R.soil, cuk: R.cuk, cud: R.cud, own: hasD, s: sMesh / 1000, ord: ordSel,
-              V0: P.V0, gA: P.g, qk: P.qk, gG: P.gG, gQ: P.gQ, gM: P.gM, Fgk: R.Fgk, Fgd: R.Fgd, Amin: R.Amin, hmax: R.hmax, sig: sigA, util: sigA / R.cud };
+              V0: P.V0, gA: P.g, qk: P.qk, gG: P.gG, gQ: P.gQ, kw: P.kw, Fgk: R.Fgk, Fgd: R.Fgd, Amin: R.Amin, hmax: R.hmax, sig: sigA, util: sigA / R.cud };
     let h = `<h2>4. FreeCAD model – design loads on the block</h2><p class="note">The 3D view of the block and the exports for FreeCAD / BIM are at the top of the page.</p>`;
     V3D = `<div class="view3d"><div class="bar">
         <button id="b3geo" onclick="set3D('mode','geom')">Geometry</button>
@@ -932,9 +932,9 @@ function howtoHtml(P, R, Dv, gFE) {
         <p class="note">FreeCAD uses $g_{FE} = 9.80665$ m/s², not the rounded $g_a = ${tx(P.g, 0)}$ m/s² of the hand calculation: the self-weight part of the FE stresses is therefore about ${fmt((P.g / G_STD - 1) * 100, 1)} % smaller than $\\gamma_G\\,\\rho\\,g_a\\,h_d$ – not an error. The button “Export FreeCAD macro” creates a Python macro that builds this model (Macro → Macros… → Execute).</p></div>`;
 }
 
-function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_zz over the height, with the limit c_u,d
+function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_zz over the height, with the limit sigma_Rd,w
     const W = 680, H = 452, T = SVGT, yt = 112, yb = 300;
-    const hd = D.hd, wd = D.wd, rhoD = P.gG * R.rho, qd = R.qd, cud = R.cud;
+    const hd = D.hd, wd = D.wd, rhoD = P.gG * R.rho, qd = R.qd, cud = R.cud, kw = P.kw;
     const sFE = rhoD * gFE * hd + qd, sHand = rhoD * P.g * hd + qd;   // Pa, magnitudes (compression)
     const cuk = R.cuk, sK = R.rho * P.g * hd + P.qk;   // HWK01: characteristic values, no partial factors
     /* block (front view), height drawn to the same scale as the diagram */
@@ -949,7 +949,7 @@ function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_
     for (let i = 0; i < 5; i++) { const x = xb + 6 + i * (bw - 12) / 4; g += `<line x1="${x}" y1="${yt - 30}" x2="${x}" y2="${yt - 2}" stroke="#c2410c" stroke-width="1.8" marker-end="url(#ar-q)"/>`; }
     g += `<line x1="${xb + 6}" y1="${yt - 30}" x2="${xb + bw - 6}" y2="${yt - 30}" stroke="#c2410c" stroke-width="1.4"/>`;
     g += TH(xb + bw / 2, yt - 38, `${svgSym('q', 'd')} = ${fmt(qd / 1e3, 2)} kPa`, { fs: 13, c: '#c2410c', w: 1 });
-    g += TH(xb + bw / 2, yb + 42, `${esc(R.soil || 'subsoil')}, ${svgSym('c', 'u,d')} = ${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: '#5b4a33' });
+    g += TH(xb + bw / 2, yb + 42, `${esc(R.soil || 'subsoil')}, ${svgSym('σ', 'Rd,w')} = ${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: '#5b4a33' });
     g += dimLine(xb - 14, yb, xb - 14, yt) + T(xb - 20, (yt + yb) / 2 + 4, `${svgSym('h', 'd')} = ${fmt(hd, 2)} m`, { a: 'end', fs: 13 });
     g += dimLine(xb, yb + 58, xb + bw, yb + 58) + T(xb + bw / 2, yb + 76, `${svgSym('w', 'd')} = ${fmt(wd, 2)} m`, { fs: 13 });
     /* centre of gravity and the resultant of the self-weight */
@@ -975,9 +975,9 @@ function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_
     g += T(xe + 12, yt - 44, 'σzz [kPa]', { a: 'end', fs: 12 }) + T(xe + 12, yt - 30, 'compression is negative', { a: 'end', fs: 11, c: '#6b7372' });
     for (let v = 0; v <= sMax + 1e-6; v += step) g += `<line x1="${X(v)}" y1="${yt - 4}" x2="${X(v)}" y2="${yt}" stroke="${C.dim}"/>` + T(X(v), yt - 7, v ? '−' + fmt(v / 1e3, 0) : '0', { fs: 11 });
     [[hd, yt], [hd / 2, (yt + yb) / 2], [0, yb]].forEach(([z, y]) => { g += `<line x1="${xs - 4}" y1="${y}" x2="${xs}" y2="${y}" stroke="${C.dim}"/>` + T(xs - 7, y + 4, fmt(z, 2), { a: 'end', fs: 11 }); });
-    // limit c_u,d
+    // limit sigma_Rd,w
     g += `<line x1="${X(cud)}" y1="${yt}" x2="${X(cud)}" y2="${yb + 10}" stroke="${C.reac}" stroke-width="2"/>`;
-    g += TH(X(cud), yb + 24, `−${svgSym('c', 'u,d')} = −${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: C.reac, w: 1 });
+    g += TH(X(cud), yb + 24, `−${svgSym('σ', 'Rd,w')} = −${fmt(cud / 1e3, 2)} kPa`, { fs: 12, c: C.reac, w: 1 });
     if (xe - X(cud) > 34) g += `<text x="${(X(cud) + xe) / 2 + 4}" y="${(yt + yb) / 2}" font-size="12" fill="${C.reac}" text-anchor="middle" ${SERIF} transform="rotate(-90 ${(X(cud) + xe) / 2 + 4} ${(yt + yb) / 2})">subsoil fails</text>`;
     // values at the top and at the base
     const okH = sHand <= cud;
@@ -989,11 +989,11 @@ function feSvg(P, R, D, gFE) {   // block with the FreeCAD stress field + sigma_
     // legend
     const ly = yb + 52, lx = xs - 40;
     g += `<circle cx="${lx + 6}" cy="${ly - 4}" r="4.5" fill="${C.com}"/>` + T(lx + 18, ly, `FreeCAD: σzz = −(γG·ρ·${svgSym('g', 'FE', 12)}·(${svgSym('h', 'd', 12)} − z) + ${svgSym('q', 'd', 12)}), base −${fmt(sFE / 1e3, 2)} kPa`, { a: 'start', fs: 12, c: C.com });
-    g += `<rect x="${lx + 2}" y="${ly + 14}" width="8" height="8" transform="rotate(45 ${lx + 6} ${ly + 18})" fill="${okH ? C.V : C.reac}"/>` + T(lx + 18, ly + 22, `hand calculation: ${svgSym('σ', 'd,actual', 12)} = ${fmt(sHand / 1e3, 2)} kPa, i.e. ${fmt(sHand / cud * 100, 1)} % of ${svgSym('c', 'u,d', 12)}`, { a: 'start', fs: 12, c: okH ? C.V : C.reac });
-    g += `<line x1="${lx + 1}" y1="${ly + 40}" x2="${lx + 11}" y2="${ly + 40}" stroke="${C.reac}" stroke-width="2.5"/>` + T(lx + 18, ly + 44, `limit: ${svgSym('c', 'u,d', 12)} = ${svgSym('c', 'u,k', 12)}/γM = ${fmt(cud / 1e3, 2)} kPa`, { a: 'start', fs: 12, c: C.reac });
-    g += `<line x1="${lx - 1}" y1="${ly + 62}" x2="${lx + 13}" y2="${ly + 62}" stroke="#8a9696" stroke-width="2" stroke-dasharray="5 3"/>` + T(lx + 18, ly + 66, `dashed: HWK01, no safety factors: ${fmt(sK / 1e3, 2)} kPa vs. ${svgSym('c', 'u,k', 12)} = ${fmt(cuk / 1e3, 0)} kPa`, { a: 'start', fs: 12, c: '#6b7372' });
+    g += `<rect x="${lx + 2}" y="${ly + 14}" width="8" height="8" transform="rotate(45 ${lx + 6} ${ly + 18})" fill="${okH ? C.V : C.reac}"/>` + T(lx + 18, ly + 22, `hand calculation: ${svgSym('σ', 'd,actual', 12)} = ${fmt(sHand / 1e3, 2)} kPa, i.e. ${fmt(sHand / cud * 100, 1)} % of ${svgSym('σ', 'Rd,w', 12)}`, { a: 'start', fs: 12, c: okH ? C.V : C.reac });
+    g += `<line x1="${lx + 1}" y1="${ly + 40}" x2="${lx + 11}" y2="${ly + 40}" stroke="${C.reac}" stroke-width="2.5"/>` + T(lx + 18, ly + 44, `limit: ${svgSym('σ', 'Rd,w', 12)} = ${fmt(kw, 2)} · ${svgSym('σ', 'Rd', 12)} = ${fmt(cud / 1e3, 2)} kPa`, { a: 'start', fs: 12, c: C.reac });
+    g += `<line x1="${lx - 1}" y1="${ly + 62}" x2="${lx + 13}" y2="${ly + 62}" stroke="#8a9696" stroke-width="2" stroke-dasharray="5 3"/>` + T(lx + 18, ly + 66, `dashed: no load factors, no groundwater: ${fmt(sK / 1e3, 2)} kPa vs. ${svgSym('σ', 'Rd', 12)} = ${fmt(cuk / 1e3, 0)} kPa`, { a: 'start', fs: 12, c: '#6b7372' });
     return `<div class="sketch"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Design stress over the height of the block and the limit of the subsoil">${g}</svg>
-        <p class="note">The pressure $q_d$ loads the top face, the self-weight acts in the whole block (its resultant $F_{g,d}$ is drawn at the centre of gravity). The vertical stress therefore starts at $-q_d$ under the top face and grows linearly to its largest compression at the base, where it is carried by the subsoil – the same law as the hand calculation, $\\sigma_d = \\gamma_G\\,\\rho\\,g\\,h + q_d$. FreeCAD uses $g_{FE} = ${tx(gFE, 3)}$ m/s², the hand calculation $g_a = ${tx(P.g, 2)}$ m/s², so the two base values differ slightly. The dashed lines show the same block with characteristic values (HWK01): the partial factors make the load line steeper and shift it to the right by $q_d - q_k$, and they move the limit from $c_{u,k}$ to the smaller $c_{u,d}$. The block on the left uses the FreeCAD colours of the field.</p></div>`;
+        <p class="note">The pressure $q_d$ loads the top face, the self-weight acts in the whole block (its resultant $F_{g,d}$ is drawn at the centre of gravity). The vertical stress therefore starts at $-q_d$ under the top face and grows linearly to its largest compression at the base, where it is carried by the subsoil – the same law as the hand calculation, $\\sigma_d = \\gamma_G\\,\\rho\\,g\\,h + q_d$. FreeCAD uses $g_{FE} = ${tx(gFE, 3)}$ m/s², the hand calculation $g_a = ${tx(P.g, 2)}$ m/s², so the two base values differ slightly. The dashed lines show the same block with characteristic values (HWK01): the partial factors make the load line steeper and shift it to the right by $q_d - q_k$, and they move the limit from $\\sigma_{Rd}$ to the smaller $\\sigma_{Rd,w}$. The block on the left uses the FreeCAD colours of the field.</p></div>`;
 }
 
 
@@ -1087,7 +1087,7 @@ function draw3D() {
     const addL = (arr, t, col, b, fs, maxW) => wrapT(t, fs, b, maxW).forEach(l => arr.push([l, col, b, fs]));
     const hdrW = Wc - 28 - (VIEW.mode === 'sig' && !narrow ? 100 : 0);
     addL(HDR, `${S.mat}, ρ = ${fmt(S.rho, 0)} kg/m³ (design γ_G·ρ = ${fmt(S.rhoD, 0)}): w_d × l_d × h_d = ${fmt(L, 2)} × ${fmt(W, 2)} × ${fmt(H, 2)} m, V = ${fmt(L * W * H, 3)} m³`, '#00554c', 1, 13, hdrW);
-    addL(HDR, `on ${S.soil}, c_u,k = ${fmt(S.cuk / 1e3, 0)} kPa, design c_u,d = ${fmt(S.cud / 1e3, 2)} kPa`, '#5b4a33', 0, 12, hdrW);
+    addL(HDR, `on ${S.soil}, σ_Rd = ${fmt(S.cuk / 1e3, 0)} kPa, design σ_Rd,w = ${fmt(S.cud / 1e3, 2)} kPa`, '#5b4a33', 0, 12, hdrW);
     addL(HDR, VIEW.locked ? '🔒 View locked – the page scrolls over the picture. Tap “View locked” to rotate and zoom.'
         : (touch ? 'Drag to rotate, pinch to zoom. Lock the view to scroll the page again.' : 'Drag to rotate, mouse wheel to zoom.'), '#6b7372', 0, 11, hdrW);
     if (VIEW.mesh && S.s > 0) {
@@ -1170,7 +1170,7 @@ function draw3D() {
     for (const f of faces) if (f.k[0] !== 'z') { const a = f.p[0].slice(), b = f.p[1].slice(); a[2] = b[2] = z; line(a, b, '#ffffff', 4); line(a, b, '#1f2328', 1.6); }
     const corners = (zz) => [[0, 0], [L, 0], [L, W], [0, W]].map(([x, y]) => P(x, y, zz));
     if (!narrow) { const pr = corners(z).reduce((a, q) => q[0] > a[0] ? q : a); text(pr[0] + 12, pr[1] + 4, `σzz = ${fmt(sz / 1e3, 2)} kPa`, { a: 'start', fs: 12, b: 1 }); }
-    const zt = document.getElementById('z3dtxt'); if (zt) zt.textContent = `z = ${fmt(z, 2)} m: σzz = ${fmt(sz, 0)} Pa (${fmt(-sz / S.cud * 100, 1)} % of c_u,d)`;
+    const zt = document.getElementById('z3dtxt'); if (zt) zt.textContent = `z = ${fmt(z, 2)} m: σzz = ${fmt(sz, 0)} Pa (${fmt(-sz / S.cud * 100, 1)} % of σ_Rd,w)`;
     /* supports and load */
     if (VIEW.bc) {
         const cone = (q, dir, col) => {   // cone pointing at q from direction dir (unit vector in 3D)
@@ -1258,7 +1258,7 @@ function exportMacro() {
 # HWK02 - stored material on subsoil - FreeCAD model of the designed block with DESIGN loads
 # (partial factors: density gamma_G * rho, pressure q_d = gamma_Q * q_k on the top face)
 # Generated by the ARCHIP answer check (${stamp}) for: ${ascii(selectedStudent().name || 'student')}
-# Material: ${ascii(S.mat)}, subsoil: ${ascii(S.soil)} (c_u,k = ${fmt(S.cuk / 1e3, 0)} kPa, c_u,d = ${fmt(S.cud / 1e3, 2)} kPa)
+# Material: ${ascii(S.mat)}, subsoil: ${ascii(S.soil)} (sigma_Rd = ${fmt(S.cuk / 1e3, 0)} kPa, sigma_Rd,w = ${fmt(S.cud / 1e3, 2)} kPa)
 #
 # How to run (FreeCAD 1.x):  Macro -> Macros... -> select this file -> Execute
 #   (or in the Python console:  exec(open(r"<path to this file>").read()) )
@@ -1421,7 +1421,7 @@ function exportIFC() {
     const uR = e('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)'), uM = e('IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.)'), uP = e('IFCSIUNIT(*,.PRESSUREUNIT.,$,.PASCAL.)'), uF = e('IFCSIUNIT(*,.FORCEUNIT.,$,.NEWTON.)');
     const uD = e(`IFCDERIVEDUNIT((${e(`IFCDERIVEDUNITELEMENT(${uM},1)`)},${e(`IFCDERIVEDUNITELEMENT(${uL},-3)`)}),.MASSDENSITYUNIT.,$)`);
     const units = e(`IFCUNITASSIGNMENT((${[uL, uA, uV, uR, uM, uP, uF, uD].join(',')}))`);
-    const proj = e(`IFCPROJECT(${gid()},$,${str('ARCHIP HWK02 – Stored material on subsoil (safety factors)')},${str('Structural Engineering, ARCHIP – Architectural Institute in Prague. Limit state design with partial factors, checked by a FreeCAD (CalculiX) model.')},$,$,$,(${ctx}),${units})`);
+    const proj = e(`IFCPROJECT(${gid()},$,${str('ARCHIP HWK02 – Stored material on subsoil (load factors and groundwater)')},${str('Structural Engineering, ARCHIP – Architectural Institute in Prague. Limit state design with partial factors, checked by a FreeCAD (CalculiX) model.')},$,$,$,(${ctx}),${units})`);
     const sitePl = e(`IFCLOCALPLACEMENT($,${ax})`);
     const site = e(`IFCSITE(${gid()},$,'Storage site',$,$,${sitePl},$,$,.ELEMENT.,$,$,$,$,$)`);
     e(`IFCRELAGGREGATES(${gid()},$,$,$,${proj},(${site}))`);
@@ -1451,14 +1451,14 @@ function exportIFC() {
     const okc = S.sig <= S.cud && H < S.hmax;
     const ps = [sv('Student', `IFCLABEL(${str(ST.name || '–')})`), sv('Material', `IFCLABEL(${str(S.mat)})`), sv('Density', `IFCMASSDENSITYMEASURE(${r(S.rho)})`),
         sv('RequiredVolume', `IFCVOLUMEMEASURE(${r(S.V0)})`), sv('GravityHandCalculation', `IFCREAL(${r(S.gA)})`),
-        sv('PartialFactor_G', `IFCREAL(${r(S.gG)})`), sv('PartialFactor_Q', `IFCREAL(${r(S.gQ)})`), sv('PartialFactor_M', `IFCREAL(${r(S.gM)})`),
+        sv('PartialFactor_G', `IFCREAL(${r(S.gG)})`), sv('PartialFactor_Q', `IFCREAL(${r(S.gQ)})`), sv('GroundwaterReduction', `IFCREAL(${r(S.kw)})`),
         sv('GravitationalForce_k', `IFCFORCEMEASURE(${r(S.Fgk)})`), sv('PermanentLoad_d', `IFCFORCEMEASURE(${r(S.Fgd)})`),
         sv('VariableLoad_k', `IFCPRESSUREMEASURE(${r(S.qk)})`), sv('VariableLoad_d', `IFCPRESSUREMEASURE(${r(S.q)})`),
         sv('MinimalArea', `IFCAREAMEASURE(${r(S.Amin)})`), sv('MaximalHeight', `IFCLENGTHMEASURE(${r(S.hmax)})`),
         sv('DesignContactPressure', `IFCPRESSUREMEASURE(${r(S.sig)})`), sv('SubsoilResistance_k', `IFCPRESSUREMEASURE(${r(S.cuk)})`), sv('SubsoilResistance_d', `IFCPRESSUREMEASURE(${r(S.cud)})`), sv('Utilization', `IFCRATIOMEASURE(${r(S.util)})`),
         sv('CheckResult', `IFCLABEL(${str(okc ? 'satisfied' : 'NOT satisfied')})`),
         sv('FEA_DesignDensity', `IFCMASSDENSITYMEASURE(${r(S.rhoD)})`), sv('FEA_ExpectedStressZZ_Top', `IFCPRESSUREMEASURE(${r(-S.q)})`), sv('FEA_ExpectedStressZZ_Base', `IFCPRESSUREMEASURE(${r(-(S.rhoD * G_STD * H + S.q))})`),
-        sv('Note', `IFCTEXT(${str('Design values (HWK02): loads multiplied by gamma_G, gamma_Q, soil resistance divided by gamma_M. Pressures in Pa, utilization as a ratio. FEA values with g = 9.80665 m/s2.')})`)];
+        sv('Note', `IFCTEXT(${str('Design values (HWK02): loads multiplied by gamma_G, gamma_Q, soil strength multiplied by 0.70 because of the groundwater. Pressures in Pa, utilization as a ratio. FEA values with g = 9.80665 m/s2.')})`)];
     e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${block}),${e(`IFCPROPERTYSET(${gid()},$,'ARCHIP_HWK02_DesignCheck',$,(${ps.join(',')}))`)})`);
     const ps2s = [sv('SoilType', `IFCLABEL(${str(S.soil)})`), sv('BearingResistance_k', `IFCPRESSUREMEASURE(${r(S.cuk)})`), sv('BearingResistance_d', `IFCPRESSUREMEASURE(${r(S.cud)})`)];
     e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${soil}),${e(`IFCPROPERTYSET(${gid()},$,'ARCHIP_Subsoil',$,(${ps2s.join(',')}))`)})`);
@@ -1480,7 +1480,7 @@ END-ISO-10303-21;
 
 /* ---------------- parameters ---------------- */
 function readParams() {
-    return { V0: num('p_V0'), qk: num('p_qk'), g: num('p_g'), gG: num('p_gG'), gQ: num('p_gQ'), gM: num('p_gM') };
+    return { V0: num('p_V0'), qk: num('p_qk'), g: num('p_g'), gG: num('p_gG'), gQ: num('p_gQ'), kw: num('p_kw') };
 }
 function selectedStudent() {   // → { custom, row, name }
     const v = document.getElementById('sid').value;
@@ -1491,7 +1491,7 @@ function selectedStudent() {   // → { custom, row, name }
 
 /* ---------------- calculation ---------------- */
 function calc(P, rho, cukPa) {
-    const Fgk = rho * P.V0 * P.g, Fgd = P.gG * Fgk, qd = P.gQ * P.qk, cud = cukPa / P.gM, avail = cud - qd;
+    const Fgk = rho * P.V0 * P.g, Fgd = P.gG * Fgk, qd = P.gQ * P.qk, cud = cukPa * P.kw, avail = cud - qd;
     const Amin = Fgd / avail, hmax = avail / (P.gG * rho * P.g);
     const hmaxk = (cukPa - P.qk) / (rho * P.g), Amink = Fgk / (cukPa - P.qk);   // HWK01 (characteristic values)
     return { rho, cuk: cukPa, Fgk, Fgd, qd, cud, avail, Amin, hmax, hmaxk, Amink };
@@ -1514,7 +1514,7 @@ function refreshUnitLabels() {
 }
 function assignInfo() {
     const ST = selectedStudent(), el = document.getElementById('assignInfo');
-    el.innerHTML = ST.row ? `Assigned: <b>${esc(ST.row[2])}</b> (ρ = ${fmt(ST.row[3], 0)} kg/m³) on <b>${esc(ST.row[4])}</b> (c<sub>u,k</sub> = ${fmt(ST.row[5], 0)} kPa)` : 'Custom: enter the density and the subsoil resistance below.';
+    el.innerHTML = ST.row ? `Assigned: <b>${esc(ST.row[2])}</b> (ρ = ${fmt(ST.row[3], 0)} kg/m³) on <b>${esc(ST.row[4])}</b> (σ<sub>Rd</sub> = ${fmt(ST.row[5], 0)} kPa)` : 'Custom: enter the density and the design strength of the soil below.';
 }
 
 /* ---------------- main ---------------- */
@@ -1527,7 +1527,7 @@ function calculate() {
     const ST = selectedStudent(), student = ST.name;
     document.getElementById('nameRow').style.display = ST.custom ? '' : 'none';
     document.getElementById('chkRow').style.display = ST.custom ? 'none' : '';
-    const parOK = ['V0', 'qk', 'g', 'gG', 'gQ', 'gM'].every(k => ok(P[k]) && P[k] > 0);
+    const parOK = ['V0', 'qk', 'g', 'gG', 'gQ', 'kw'].every(k => ok(P[k]) && P[k] > 0);
     const useInputs = !ST.row || document.getElementById('chk_with').value === 'inputs';
     const rhoU = num('rho'), cuU = num('cuk');
     const rhoT = ST.row ? ST.row[3] : rhoU, cuT = ST.row ? ST.row[5] : cuU;
@@ -1543,10 +1543,10 @@ function calculate() {
     ['rho', 'cuk'].forEach(k => document.getElementById(k).classList.remove('ok', 'near', 'bad', 'follow'));
     if (ST.row) {
         asgHtml = `<h2>0. Assigned values – ${ST.row[0]}: ${esc(ST.row[1])}</h2>`;
-        const items = [['rho', rhoU, rhoT, 'density', 'kg/m³', '\\rho'], ['cuk', cuU, cuT, 'subsoil resistance c_u,k', 'kPa', 'c_{u,k}']];
+        const items = [['rho', rhoU, rhoT, 'density', 'kg/m³', '\\rho'], ['cuk', cuU, cuT, 'design strength of the soil sigma_Rd', 'kPa', '\\sigma_{Rd}']];
         const miss = items.filter(i => !ok(i[1])), wrong = items.filter(i => ok(i[1]) && Math.abs(i[1] - i[2]) > 1e-9);
         items.forEach(i => { if (ok(i[1])) document.getElementById(i[0]).classList.add(wrong.includes(i) ? 'bad' : 'ok'); });
-        const asg = `${esc(mat)}, $\\rho = ${tx(rhoT, 0)}$ kg/m³; ${esc(soil)}, $c_{u,k} = ${tx(cuT, 0)}$ kPa`;
+        const asg = `${esc(mat)}, $\\rho = ${tx(rhoT, 0)}$ kg/m³; ${esc(soil)}, $\\sigma_{Rd} = ${tx(cuT, 0)}$ kPa`;
         if (miss.length) { FB.missing.push(miss.map(i => i[3]).join(', ')); asgHtml += `<div class="msg warn">Not filled in: ${miss.map(i => i[3]).join(', ')} – the assigned values are used.</div>`; }
         if (wrong.length) {
             wrong.forEach(i => FB.errors.push(`Assigned ${i[3]} (you used ${fmt(i[1], 0)} ${i[4]}, the assigned value is ${fmt(i[2], 0)} ${i[4]})`));
@@ -1557,7 +1557,7 @@ function calculate() {
         }
     }
     if (!parOK || !(ok(rho) && rho > 0 && ok(cu) && cu > 0)) {
-        html += asgHtml + `<div class="msg warn">${!parOK ? 'Fill in all values given by the tutor (open “Values given by the tutor”).' : 'Enter the density $\\rho$ and the subsoil resistance $c_{u,k}$.'}</div>`;
+        html += asgHtml + `<div class="msg warn">${!parOK ? 'Fill in all values given by the tutor (open “Values given by the tutor”).' : 'Enter the density $\\rho$ and the design strength of the soil $\\sigma_{Rd}$.'}</div>`;
         clearMarks(ANSWERS); SCENE = null;
         return render(html);
     }
@@ -1566,7 +1566,7 @@ function calculate() {
     const KIND = { Fgk: 'F', Fgd: 'F', qd: 'P', cud: 'P', hmax: 'l', hd: 'l', wmin: 'l', wd: 'l', ld: 'l', sig: 'P', fe_R: 'F', fe_vm: 'FS', fe_szmax: 'FS', fe_szmin: 'FS' };
     const fU = id => num(id) * (KIND[id] ? unitOf(KIND[id])[0] : 1);
     if (R.avail <= 0) {
-        html += asgHtml + msg('fail', `<b>No solution.</b> The design variable load $q_d = ${tx(R.qd, 0)}$ Pa alone exceeds the design resistance $c_{u,d} = ${tx(R.cud, 0)}$ Pa – the material cannot be stored on this subsoil. Check the assigned values.`, null);
+        html += asgHtml + msg('fail', `<b>No solution.</b> The design variable load $q_d = ${tx(R.qd, 0)}$ Pa alone exceeds the soil strength $\\sigma_{Rd,w} = ${tx(R.cud, 0)}$ Pa – the material cannot be stored on this subsoil. Check the assigned values.`, null);
         clearMarks(ANSWERS); SCENE = null;
         return render(html);
     }
@@ -1575,51 +1575,51 @@ function calculate() {
 
     /* summary */
     const sigOK = ok(Dz.sig) ? Dz.sig <= R.cud : null, volOK = ok(Dz.Vdes) ? Dz.Vdes >= P.V0 - 1e-9 && Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 : null;
-    html += `<p>Given values: ${esc(mat)} $\\rho = ${tx(rho, 0)}$ kg/m³, ${esc(soil)} $c_{u,k} = ${tx(cu, 0)}$ kPa${ST.row && useInputs && ((ok(rhoU) && rhoU !== rhoT) || (ok(cuU) && cuU !== cuT)) ? ' (written by the student)' : ''}, $V_0 = ${tx(P.V0, 1)}$ m³, $q_k = ${tx(P.qk, 0)}$ Pa, $g_a = ${tx(P.g, 2)}$ m/s², $\\gamma_G = ${tx(P.gG, 2)}$, $\\gamma_Q = ${tx(P.gQ, 2)}$, $\\gamma_M = ${tx(P.gM, 2)}$.</p>`;
+    html += `<p>Given values: ${esc(mat)} $\\rho = ${tx(rho, 0)}$ kg/m³, ${esc(soil)} $\\sigma_{Rd} = ${tx(cu, 0)}$ kPa${ST.row && useInputs && ((ok(rhoU) && rhoU !== rhoT) || (ok(cuU) && cuU !== cuT)) ? ' (written by the student)' : ''}, $V_0 = ${tx(P.V0, 1)}$ m³, $q_k = ${tx(P.qk, 0)}$ Pa, $g_a = ${tx(P.g, 2)}$ m/s², $\\gamma_G = ${tx(P.gG, 2)}$, $\\gamma_Q = ${tx(P.gQ, 2)}$, groundwater close to the footing (soil strength × ${fmt(P.kw, 2)}).</p>`;
     html += `<div class="summary">
         ${box('Limits', 'teal', fmt(R.Amin, 2) + ' m²', `A<sub>min</sub>; h<sub>max,d</sub> = ${fmt(R.hmax, 3)} m`)}
-        ${sigOK === null ? box('Student\'s design', 'none', '–', 'dimensions not entered') : box('Student\'s design', sigOK && volOK ? 'pass' : 'fail', fmt(Dz.util * 100, 1) + ' %', `σ<sub>d</sub> ${sigOK ? '≤' : '>'} c<sub>u,d</sub>; V = ${fmt(Dz.Vdes, 2)} m³`)}
+        ${sigOK === null ? box('Student\'s design', 'none', '–', 'dimensions not entered') : box('Student\'s design', sigOK && volOK ? 'pass' : 'fail', fmt(Dz.util * 100, 1) + ' %', `σ<sub>d</sub> ${sigOK ? '≤' : '>'} σ<sub>Rd,w</sub>; V = ${fmt(Dz.Vdes, 2)} m³`)}
         <div id="errBox"></div>
     </div>` + asgHtml + '<!--3D-->';
 
     /* ----- 1. loads and resistance ----- */
     const uFgk = fU('Fgk'), uFgd = fU('Fgd'), uqd = fU('qd'), ucud = fU('cud');
-    html += `<h2>1. Loads and resistance – applying the partial factors</h2>`;
+    html += `<h2>1. Loads and soil strength – load factors and groundwater</h2>`;
     html += compareRows([
         { label: 'Characteristic weight $F_{g,k}$', id: 'Fgk', c: R.Fgk, kind: 'F', plain: 'Characteristic gravitational force F_g,k',
           alts: [['mass instead of weight – g_a missing', rho * P.V0], ['g = 9.81 used instead of g_a = 10', rho * P.V0 * 9.81], ['volume missing (weight of 1 m³)', rho * P.g]] },
         { label: 'Design permanent load $F_{g,d}$', id: 'Fgd', c: R.Fgd, kind: 'F', plain: 'Design permanent load F_g,d', follow: [P.gG * uFgk],
-          alts: [['gamma_Q used instead of gamma_G', P.gQ * R.Fgk], ['divided by gamma_G instead of multiplied', R.Fgk / P.gG], ['partial factor missing', R.Fgk], ['multiplied by gamma_M', P.gM * R.Fgk]] },
+          alts: [['gamma_Q used instead of gamma_G', P.gQ * R.Fgk], ['divided by gamma_G instead of multiplied', R.Fgk / P.gG], ['partial factor missing', R.Fgk]] },
         { label: 'Design variable load $q_d$', id: 'qd', c: R.qd, kind: 'P', plain: 'Design variable load q_d',
           alts: [['gamma_G used instead of gamma_Q', P.gG * P.qk], ['partial factor missing', P.qk], ['divided by gamma_Q instead of multiplied', P.qk / P.gQ]] },
-        { label: 'Design subsoil resistance $c_{u,d}$', id: 'cud', c: R.cud, kind: 'P', plain: 'Design subsoil resistance c_u,d',
-          alts: [['multiplied by gamma_M instead of divided – the resistance must be reduced', R.cuk * P.gM], ['partial factor missing', R.cuk], ['divided by gamma_G instead of gamma_M', R.cuk / P.gG]] }
+        { label: 'Soil strength with groundwater $\\sigma_{Rd,w}$', id: 'cud', c: R.cud, kind: 'P', plain: 'Soil strength with groundwater sigma_Rd,w',
+          alts: [['groundwater missing – multiply the soil strength by ' + fmt(P.kw, 2), R.cuk], ['divided by ' + fmt(P.kw, 2) + ' instead of multiplied – the groundwater makes the soil weaker', R.cuk / P.kw], ['divided by 1.40 – multiply by ' + fmt(P.kw, 2) + ' for the groundwater', R.cuk / 1.4], ['reduced by the wrong part (multiplied by ' + fmt(1 - P.kw, 2) + ')', R.cuk * (1 - P.kw)]] }
     ]);
     html += String.raw`<div class="formula-box"><h4>Calculation – loads and resistance</h4>
     $$\begin{aligned}
     F_{g,k} &= \rho\cdot V_0\cdot g_a = ${tx(rho, 0)}\cdot ${tx(P.V0, 1)}\cdot ${tx(P.g, 2)} = ${tx(R.Fgk, 0)}\ \text{N} \\[4pt]
     F_{g,d} &= F_{g,k}\cdot\gamma_G = ${tx(R.Fgk, 0)}\cdot ${tx(P.gG, 2)} = ${tx(R.Fgd, 0)}\ \text{N} \\[4pt]
     q_d &= q_k\cdot\gamma_Q = ${tx(P.qk, 0)}\cdot ${tx(P.gQ, 2)} = ${tx(R.qd, 0)}\ \text{Pa} \\[4pt]
-    c_{u,d} &= \frac{c_{u,k}}{\gamma_M} = \frac{${tx(R.cuk, 0)}}{${tx(P.gM, 2)}} = ${tx(R.cud, 0)}\ \text{Pa}
+    \sigma_{Rd,w} &= ${tx(P.kw, 2)}\cdot\sigma_{Rd} = ${tx(P.kw, 2)}\cdot ${tx(R.cuk, 0)} = ${tx(R.cud, 0)}\ \text{Pa}
     \end{aligned}$$
-    <p class="note">Loads are multiplied by their partial factors (made larger), the resistance is divided by its partial factor (made smaller) – both changes act on the safe side.</p></div>`;
+    <p class="note">Loads are multiplied by their partial factors (made larger). The soil strength from the report is already a safe design value, so it is not divided by a safety factor. It is reduced only because the groundwater really makes the soil weaker.</p></div>`;
 
     /* ----- 2. limits ----- */
     const uA = num('Amin'), uh = fU('hmax');
     html += `<h2>2. Minimal area and maximal height</h2>
-    <div class="msg info">Design condition $\\sigma_d = F_{g,d}/A + q_d \\le c_{u,d}$. The capacity left for the material is $c_{u,d} - q_d = ${tx(R.avail, 0)}$ Pa (${fmt(R.avail / R.cud * 100, 1)} % of $c_{u,d}$; the variable load uses ${fmt(R.qd / R.cud * 100, 1)} %). Together, the partial factors act like a global safety factor of about ${fmt(R.hmaxk / R.hmax, 2)} on the height: $h_{max,k}/h_{max,d} = ${tx(R.hmaxk, 3)}/${tx(R.hmax, 3)}$ (HWK01 without factors vs. HWK02) – not simply the product of the factors, because they act on different terms.</div>`;
+    <div class="msg info">Design condition $\\sigma_d = F_{g,d}/A + q_d \\le \\sigma_{Rd,w}$. The capacity left for the material is $\\sigma_{Rd,w} - q_d = ${tx(R.avail, 0)}$ Pa (${fmt(R.avail / R.cud * 100, 1)} % of $\\sigma_{Rd,w}$; the variable load uses ${fmt(R.qd / R.cud * 100, 1)} %). Together, the load factors and the groundwater reduce the height about ${fmt(R.hmaxk / R.hmax, 2)} times: $h_{max,k}/h_{max,d} = ${tx(R.hmaxk, 3)}/${tx(R.hmax, 3)}$ (HWK01 without factors vs. HWK02) – not simply the product of the factors, because they act on different terms.</div>`;
     html += compareRows([
         { label: 'Minimal area $A_{min}$', id: 'Amin', c: R.Amin, kind: 'm2', plain: 'Minimal storage area A_min', follow: [uFgd / (ucud - uqd)],
-          alts: [['q_d missing (F_g,d / c_u,d)', R.Fgd / R.cud], ['q_d added instead of subtracted', R.Fgd / (R.cud + R.qd)], ['characteristic values (HWK01: F_g,k / (c_u,k − q_k))', R.Amink], ['c_u,k used instead of c_u,d', R.Fgd / (R.cuk - R.qd)], ['F_g,k used instead of F_g,d', R.Fgk / R.avail]] },
+          alts: [['q_d missing (F_g,d / sigma_Rd,w)', R.Fgd / R.cud], ['q_d added instead of subtracted', R.Fgd / (R.cud + R.qd)], ['no load factors, no groundwater (F_g,k / (sigma_Rd − q_k))', R.Amink], ['sigma_Rd used instead of sigma_Rd,w', R.Fgd / (R.cuk - R.qd)], ['F_g,k used instead of F_g,d', R.Fgk / R.avail]] },
         { label: 'Maximal height $h_{max,d}$', id: 'hmax', c: R.hmax, kind: 'l', plain: 'Maximal stored height h_max,d', follow: [(ucud - uqd) / (P.gG * rho * P.g), P.V0 / uA],
-          alts: [['gamma_G missing in the denominator', R.avail / (rho * P.g)], ['characteristic values (HWK01: (c_u,k − q_k)/(rho·g))', R.hmaxk], ['q_d missing (c_u,d / (gamma_G·rho·g))', R.cud / (P.gG * rho * P.g)], ['c_u,k used instead of c_u,d', (R.cuk - R.qd) / (P.gG * rho * P.g)]] }
+          alts: [['gamma_G missing in the denominator', R.avail / (rho * P.g)], ['no load factors, no groundwater ((sigma_Rd − q_k)/(rho·g))', R.hmaxk], ['q_d missing (sigma_Rd,w / (gamma_G·rho·g))', R.cud / (P.gG * rho * P.g)], ['sigma_Rd used instead of sigma_Rd,w', (R.cuk - R.qd) / (P.gG * rho * P.g)]] }
     ]);
     html += String.raw`<div class="formula-box"><h4>Calculation – limits</h4>
     $$\begin{aligned}
-    \frac{F_{g,d}}{A_{min}} + q_d \le c_{u,d} \quad&\Rightarrow\quad A_{min} \ge \frac{F_{g,d}}{c_{u,d} - q_d} = \frac{${tx(R.Fgd, 0)}}{${tx(R.cud, 0)} - ${tx(R.qd, 0)}} = \frac{${tx(R.Fgd, 0)}}{${tx(R.avail, 0)}} = ${tx(R.Amin, 3)}\ \text{m}^2 \\[8pt]
-    \gamma_G\,\rho\,g_a\,h + q_d \le c_{u,d} \quad&\Rightarrow\quad h_{max,d} = \frac{c_{u,d} - q_d}{\gamma_G\cdot\rho\cdot g_a} = \frac{${tx(R.avail, 0)}}{${tx(P.gG, 2)}\cdot ${tx(rho, 0)}\cdot ${tx(P.g, 2)}} = ${tx(R.hmax, 3)}\ \text{m}
+    \frac{F_{g,d}}{A_{min}} + q_d \le \sigma_{Rd,w} \ &\Rightarrow\  A_{min} \ge \frac{F_{g,d}}{\sigma_{Rd,w} - q_d} = \frac{${tx(R.Fgd, 0)}}{${tx(R.cud, 0)} - ${tx(R.qd, 0)}} = ${tx(R.Amin, 3)}\ \text{m}^2 \\[8pt]
+    \gamma_G\,\rho\,g_a\,h + q_d \le \sigma_{Rd,w} \ &\Rightarrow\  h_{max,d} = \frac{\sigma_{Rd,w} - q_d}{\gamma_G\cdot\rho\cdot g_a} = \frac{${tx(R.avail, 0)}}{${tx(P.gG, 2)}\cdot ${tx(rho, 0)}\cdot ${tx(P.g, 2)}} = ${tx(R.hmax, 3)}\ \text{m}
     \end{aligned}$$
-    <p class="note">Check: $A_{min}\cdot h_{max,d} = ${tx(R.Amin * R.hmax, 3)}$ m³ $= V_0$ – the smallest area and the largest height describe the same limit state. For comparison, HWK01 with characteristic values: $A_{min,k} = ${tx(R.Amink, 3)}$ m², $h_{max,k} = ${tx(R.hmaxk, 3)}$ m.</p></div>`;
+    <p class="note">Check: $A_{min}\cdot h_{max,d} = ${tx(R.Amin * R.hmax, 3)}$ m³ $= V_0$ – the smallest area and the largest height describe the same limit state. For comparison, without load factors and groundwater: $A_{min,k} = ${tx(R.Amink, 3)}$ m², $h_{max,k} = ${tx(R.hmaxk, 3)}$ m.</p></div>`;
 
     /* ----- 3. design ----- */
     html += `<h2>3. Designer's choice and final checks</h2>`;
@@ -1641,7 +1641,7 @@ function calculate() {
         add('ld', Math.abs(ldU - wdU) < 1e-9, `$l_d ${Math.abs(ldU - wdU) < 1e-9 ? '=' : '\\ne'} w_d$ – ${Math.abs(ldU - wdU) < 1e-9 ? 'square base' : 'the base is not square'}`, `Designed length l_d = ${fmt(ldU, 2)} m is not equal to w_d = ${fmt(wdU, 2)} m (square base required)`);
         add('V', Dz.Vdes >= P.V0 - 1e-9, `$V_{designed} = ${tx(Dz.Vdes, 3)}$ m³ ${Dz.Vdes >= P.V0 - 1e-9 ? '≥' : '<'} $V_0 = ${tx(P.V0, 1)}$ m³ ${Dz.Vdes >= P.V0 - 1e-9 ? '(enough space)' : '(the material does not fit)'}`, `Designed volume ${fmt(Dz.Vdes, 3)} m³ is less than V0 = ${fmt(P.V0, 1)} m³`);
         add('V', Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9, `$V_{designed} ${Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 ? '\\le' : '>'} ${tx(DESIGN.vMax * P.V0, 1)}$ m³ ${Dz.Vdes <= DESIGN.vMax * P.V0 + 1e-9 ? '(economical)' : '(not economical)'}`, `Designed volume ${fmt(Dz.Vdes, 3)} m³ is larger than ${fmt(DESIGN.vMax * P.V0, 1)} m³ (not economical)`);
-        add('sig', Dz.sig <= R.cud, `$\\sigma_{d,actual} = ${tx(Dz.sig, 0)}$ Pa ${Dz.sig <= R.cud ? '≤' : '>'} $c_{u,d} = ${tx(R.cud, 0)}$ Pa (utilization ${tx(Dz.util * 100, 1)} %)`, `Actual design stress ${fmt(Dz.sig, 0)} Pa exceeds c_u,d = ${fmt(R.cud, 0)} Pa`);
+        add('sig', Dz.sig <= R.cud, `$\\sigma_{d,actual} = ${tx(Dz.sig, 0)}$ Pa ${Dz.sig <= R.cud ? '≤' : '>'} $\\sigma_{Rd,w} = ${tx(R.cud, 0)}$ Pa (utilization ${tx(Dz.util * 100, 1)} %)`, `Actual design stress ${fmt(Dz.sig, 0)} Pa exceeds sigma_Rd,w = ${fmt(R.cud, 0)} Pa`);
         rules.push([Dz.Ades >= R.Amin - 1e-9, `area $w_d\\cdot l_d = ${tx(Dz.Ades, 3)}$ m² ${Dz.Ades >= R.Amin - 1e-9 ? '≥' : '<'} $A_{min} = ${tx(R.Amin, 3)}$ m² (follows from the checks above)`, true]);
         let t = '<table class="cmp"><tr><th>Design rule</th><th>Result</th></tr>';
         for (const [okr, text, warn] of rules) t += `<tr><td style="text-align:left">${text}</td><td class="${okr ? 'ok' : (warn ? 'near' : 'bad')}">${okr ? '✔ met' : (warn ? '≈ warning' : '✘ not met')}</td></tr>`;
@@ -1660,14 +1660,14 @@ function calculate() {
             { label: 'Actual design stress $\\sigma_{d,actual}$', id: 'sig', c: Dz.sig, kind: 'P', plain: 'Actual design stress sigma_d,actual', follow: [P.gG * rho * P.g * hdU + uqd],
               alts: [['q_d missing', Dz.sig - R.qd], ['gamma_G missing', rho * P.g * hdU + R.qd], ['h_max,d used instead of h_d', P.gG * rho * P.g * R.hmax + R.qd], ['characteristic values (rho·g·h_d + q_k)', rho * P.g * hdU + P.qk]] },
             { label: 'Utilization', id: 'util', c: Dz.util * 100, kind: 'pct', plain: 'Utilization', follow: [uSig / ucud * 100],
-              alts: [['compared with c_u,k instead of c_u,d', Dz.sig / R.cuk * 100], ['ratio not multiplied by 100 %', Dz.util], ['inverted ratio', 100 / Dz.util]] }
+              alts: [['compared with sigma_Rd instead of sigma_Rd,w', Dz.sig / R.cuk * 100], ['ratio not multiplied by 100 %', Dz.util], ['inverted ratio', 100 / Dz.util]] }
         ]);
         html += String.raw`<div class="formula-box"><h4>Calculation – final checks with the student's dimensions</h4>
         $$\begin{aligned}
         w_{min} &= \sqrt{\frac{V_0}{h_d}} = \sqrt{\frac{${tx(P.V0, 1)}}{${tx(hdU, 2)}}} = ${tx(Dz.wmin, 3)}\ \text{m} \\[6pt]
         V_{designed} &= h_d\cdot w_d\cdot l_d = ${tx(hdU, 2)}\cdot ${tx(wdU, 2)}\cdot ${tx(ldU, 2)} = ${tx(Dz.Vdes, 3)}\ \text{m}^3 \\[6pt]
         \sigma_{d,actual} &= \rho\cdot h_d\cdot g_a\cdot\gamma_G + q_d = ${tx(rho, 0)}\cdot ${tx(hdU, 2)}\cdot ${tx(P.g, 2)}\cdot ${tx(P.gG, 2)} + ${tx(R.qd, 0)} = ${tx(Dz.sig, 0)}\ \text{Pa} \\[6pt]
-        \text{utilization} &= \frac{\sigma_{d,actual}}{c_{u,d}} = \frac{${tx(Dz.sig, 0)}}{${tx(R.cud, 0)}} = \mathbf{${tx(Dz.util * 100, 1)}\,\%}
+        \text{utilization} &= \frac{\sigma_{d,actual}}{\sigma_{Rd,w}} = \frac{${tx(Dz.sig, 0)}}{${tx(R.cud, 0)}} = \mathbf{${tx(Dz.util * 100, 1)}\,\%}
         \end{aligned}$$
         <p class="note">Suggested design for comparison (largest height in 5 cm steps below $h_{max,d}$, width rounded up to 5 cm): ${suggest(P, R)}.</p></div>`;
     }
@@ -1702,7 +1702,7 @@ function suggest(P, R) {   // a simple valid design for orientation
 function feedbackText(student, mat, soil, rho, cu) {   // one paragraph of plain text (for is.archip.eu)
     const S = [];
     if (student) S.push(`Student: ${student}.`);
-    S.push(`HWK02, ${mat} (rho = ${fmt(rho, 0)} kg/m3) on ${soil} (c_u,k = ${fmt(cu, 0)} kPa).`);
+    S.push(`HWK02, ${mat} (rho = ${fmt(rho, 0)} kg/m3) on ${soil} (sigma_Rd = ${fmt(cu, 0)} kPa).`);
     S.push(`Number of found errors: ${FB.errors.length}.`);
     S.push(FB.errors.length ? `Location of errors: ${FB.errors.join('; ')}.` : 'Location of errors: none – all checked values are correct.');
     if (FB.follow.length) S.push(`Follow-up errors (not counted): ${FB.follow.join('; ')}.`);

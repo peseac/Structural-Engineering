@@ -4148,6 +4148,8 @@ import Part
 
 # Build only some part types, e.g. ONLY = ["gird", "colB"]. Leave empty for everything in this file.
 # Type keys are the keys of TYPES below.
+# Buckling analysis of a column: apply only about 10 % of the critical force calculated by hand.
+# The solver looks for buckling factors close to 1, so the factor should then be close to 10.
 ONLY = []
 
 MATERIALS = {  # name, grade, colour, density kg/m3
@@ -4319,6 +4321,8 @@ const TOOLS='https://peseac.github.io/Structural-Engineering/tools/'; /* address
 const SITE='https://peseac.github.io/Structural-Engineering/ARCHIP/Building/'; /* published address, links in a saved copy lead here */
 /* links to separate apps, shown in the menu Calculate: part (key of STATIC) to [text, address], e.g. pad:['Footing calculator','concrete/footing/footing.html'] */
 const MORE=window.MORE||(window.MORE={});
+/* short hints under the result of a part */
+const BUCKLING='<b>Buckling in FreeCAD:</b> apply only about 10 % of the critical force from your hand calculation. The solver looks for buckling factors close to 1, so with a larger force it can miss the first buckling shape. The factor should then be close to 10, and critical force = factor × applied force.',HINT={colB:BUCKLING,colC:BUCKLING};
 /* start state of the 3D view. lock:true = the picture stands still until the visitor unlocks it */
 const START={col:'material',off:[],stage:6,path:'',step:-1,mod:'',co:'CO1',q:'M',cut:'',pos:38.208,thru:true,glz:false,sel:-1,mat:'',tab:''};
 const S={...START,off:[],lock:true,view:'iso'};
@@ -4426,6 +4430,7 @@ const TAB={
   return`<h2>Calculate a part</h2><div class="two"><label>Part<select id="s-mod">${Object.entries(STATIC).map(([k,q])=>`<option value="${k}"${k==S.mod?' selected':''}>${q.n}</option>`).join('')}</select></label><label>Combination<select id="s-co">${m.combinations.map(c=>`<option value="${c.id}"${c.id==S.co?' selected':''}>${esc(c.type)}: ${esc(c.name)}</option>`).join('')}</select></label></div>
 ${row([['M','Moment M'],['V','Shear V'],['N','Axial N']].map(q=>btn('q',q[0],q[1],S.q==q[0])).join(''))}${scheme(m,S.co,r,S.q)}
 <p><b>${S.q} from ${num(Math.min(...a))} to ${num(Math.max(...a))} ${UNIT[S.q]}</b></p><p class="fine">Reactions in kN${r.re.some(q=>q.M!=null)?' and kNm':''}: ${r.re.map(q=>`${q.node} (${['H','V','M'].filter(k=>q[k]!=null).map(k=>k+' '+num(q[k])).join(', ')})`).join(', ')}. ${S.q=='M'?'M is drawn on the tension side.':S.q=='N'?'Tension is positive.':''} Linear elastic, shear deformation neglected.</p>
+${HINT[S.mod]?`<p class="fine">${HINT[S.mod]}</p>`:''}
 ${MORE[S.mod]?`<div class="row" style="margin-bottom:8px"><a class="btn pri" href="${MORE[S.mod][1]}">${MORE[S.mod][0]}</a></div>`:''}${row(`<a class="btn${MORE[S.mod]?'':' pri'}" target="_blank" rel="noopener" href="${eduBeamLink(toEduBeam(m,S.co))}">Open in EduBeam</a>${btn('file','edu','EduBeam file')}${btn('file','sk','Sketch2EduBeam file')}`)}<details><summary>Assumptions</summary><ul>${m.meta.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`},
  build:()=>`<h2>Build it step by step</h2><ol>${STAGE.map((s,i)=>`<li>${btn('stage',i+1,s,S.stage==i+1)}</li>`).join('')}</ol>`,
  view:()=>`<h2>Look at it</h2>${row(Object.entries(VIEWS).map(([k,n])=>btn('view',k,n,S.view==k)).join(''))}<h3>Cut</h3>${row(btn('cut','','No cut',S.cut=='')+btn('cut','x','Across',S.cut=='x')+btn('cut','y','Along',S.cut=='y'))}${S.cut?`<input type="range" id="pos" min="0" max="100" step="any" value="${S.pos}" aria-label="Position of the cut">`:''}
@@ -4525,9 +4530,9 @@ const HAND={
    ['G','N_{G,k}','Permanent force of the column','kN',()=>-STATIC.colB.m.nodalLoads.find(l=>l.lc=='G').fz],
    ['Q','N_{Q,k}','Imposed force of the column','kN',()=>-STATIC.colB.m.nodalLoads.find(l=>l.lc=='Q').fz],
    ['a','a_f','Side of the square pad','m',()=>1.6],['h','h_f','Thickness of the pad','m',()=>.5],
-   ['R','\\sigma_{R,k}','Strength of the soil','kPa',()=>250]],
-  const:'Always used here: $\\gamma_G = 1.35$, $\\gamma_Q = 1.50$, $\\gamma_R = 1.40$, concrete $\\rho = 2500$ kg/m³, $g = 10$ m/s². The soil strength is an assumed value.',
-  solve(p){const N=1.35*p.G+1.5*p.Q,A=p.a**2,w=1.35*p.h*2500*10/1e3,s=N/A+w,Rd=p.R/1.4,U=s/Rd*100,Am=Rd>w?N/(Rd-w):NaN;return{N,A,w,s,Rd,U,Am,ok:s<=Rd}},
+   ['R','\\sigma_{Rd}','Design strength of the soil','kPa',()=>200]],
+  const:'Always used here: $\\gamma_G = 1.35$, $\\gamma_Q = 1.50$, concrete $\\rho = 2500$ kg/m³, $g = 10$ m/s². The soil is stiff clay (class F6), 200 kPa for a footing about 1 m deep. This is already a safe design value, so it is not divided again.',
+  solve(p){const N=1.35*p.G+1.5*p.Q,A=p.a**2,w=1.35*p.h*2500*10/1e3,s=N/A+w,Rd=p.R,U=s/Rd*100,Am=Rd>w?N/(Rd-w):NaN;return{N,A,w,s,Rd,U,Am,ok:s<=Rd}},
   steps:(p,r)=>[
    {t:'Force from the column',d:'Multiply the permanent and the imposed force by their partial factors and add them.',q:'N_{Ed}',u:'kN',v:r.N,n:1,
     f:[`N_{Ed} & = \\gamma_G \\cdot N_{G,k} + \\gamma_Q \\cdot N_{Q,k}`,`& = 1.35 \\cdot ${fx(p.G)} + 1.50 \\cdot ${fx(p.Q)}`,`& = ${fx(r.N,2)}\\,\\text{kN}`],
@@ -4542,14 +4547,12 @@ const HAND={
     f:[`\\sigma_f & = \\frac{N_{Ed}}{A_f} + g_{d,f}`,`& = \\frac{${fx(r.N,2)}}{${fx(r.A,3)}} + ${fx(r.w,2)}`,`& = ${fx(r.s)}\\,\\text{kPa}`],
     bad:[[r.N/r.A,'the weight of the pad is missing'],[r.N/r.A+r.w/1.35,'the weight of the pad is without γ_G']],
     note:'1 kN/m² = 1 kPa, so kN and m² give kPa directly.'},
-   {t:'Design strength of the soil',d:'A load is multiplied by its factor. A strength is divided by its factor.',q:'\\sigma_{R,d}',u:'kPa',v:r.Rd,n:1,
-    f:[`\\sigma_{R,d} & = \\frac{\\sigma_{R,k}}{\\gamma_R} = \\frac{${fx(p.R)}}{1.40} = ${fx(r.Rd)}\\,\\text{kPa}`],bad:[[p.R*1.4,'divide by γ_R, do not multiply'],[p.R,'γ_R is missing'],[p.R/1.35,'the soil strength uses γ_R = 1.40']]},
    {t:'Compare',d:'The stress must not be larger than the design strength. Their ratio tells how much of the strength is used.',q:'UF_f',u:'%',v:r.U,n:1,
-    f:[`\\sigma_f & ${r.ok?'\\le':'\\gt'} \\sigma_{R,d}`,`${fx(r.s)} & ${r.ok?'\\le':'\\gt'} ${fx(r.Rd)}\\,\\text{kPa}`,`UF_f & = \\frac{\\sigma_f}{\\sigma_{R,d}} = \\frac{${fx(r.s)}}{${fx(r.Rd)}} = ${fx(r.U)}\\,\\%`,...(r.Am?[`a_{min} & = \\sqrt{\\frac{N_{Ed}}{\\sigma_{R,d} - g_{d,f}}}`,`& = \\sqrt{\\frac{${fx(r.N,2)}}{${fx(r.Rd)} - ${fx(r.w,2)}}} = ${fx(Math.sqrt(r.Am),2)}\\,\\text{m}`]:[])],
-    bad:[[r.U/100,'multiply by 100 to get per cent'],[1e4/r.U,'the ratio is upside down']],
+    f:[`\\sigma_f & ${r.ok?'\\le':'\\gt'} \\sigma_{Rd}`,`${fx(r.s)} & ${r.ok?'\\le':'\\gt'} ${fx(r.Rd)}\\,\\text{kPa}`,`UF_f & = \\frac{\\sigma_f}{\\sigma_{Rd}} = \\frac{${fx(r.s)}}{${fx(r.Rd)}} = ${fx(r.U)}\\,\\%`,...(r.Am?[`a_{min} & = \\sqrt{\\frac{N_{Ed}}{\\sigma_{Rd} - g_{d,f}}}`,`& = \\sqrt{\\frac{${fx(r.N,2)}}{${fx(r.Rd)} - ${fx(r.w,2)}}} = ${fx(Math.sqrt(r.Am),2)}\\,\\text{m}`]:[])],
+    bad:[[r.U/100,'multiply by 100 to get per cent'],[1e4/r.U,'the ratio is upside down'],[r.U*1.4,'the soil strength is already a design value, do not divide it by 1.40'],[r.U/.7,'without groundwater, do not reduce the soil strength']],
     note:r.Am?'The last line is the smallest side of the pad that this soil allows. Round it up.':'The weight of the pad alone is more than this soil can carry.'}],
   verdict:r=>r.ok?`The soil is strong enough. ${fx(r.U)} % of its design strength is used.`:`The soil is not strong enough: ${fx(r.U)} %. ${r.Am?`The pad needs a side of at least ${(Math.ceil(Math.sqrt(r.Am)*20-1e-9)/20).toFixed(2)} m.`:'Choose a stronger soil layer.'}`,
-  left:'Left out to keep it simple: the soil and floor on top of the pad (they would add roughly 15 to 20 kPa in the building), the weight of the column and its pedestal, any eccentricity of the force, and settlement.',
+  left:'Left out to keep it simple: groundwater (it would reduce the soil strength to 70 %), the soil and floor on top of the pad (they would add roughly 15 to 20 kPa in the building), the weight of the column and its pedestal, any eccentricity of the force, and settlement.',
   figure(p,r){
    const W=440,cx=220,sc=Math.min(150,250/p.a),b=p.a*sc,h=Math.min(110,Math.max(16,p.h*sc)),yt=170,yb=yt+h,x0=cx-b/2,x1=cx+b/2,m=Math.max(r.s,r.Rd),k=95/m,ys=yb+r.s*k,yr=yb+r.Rd*k,n=v=>v.toFixed(1),L=r.ok?'var(--load)':'light-dark(#b3261e,#ff9c92)';
    const ar=(x,y1,y2,w,c)=>{const e=y2>y1?-1:1;return`<path d="M${n(x)} ${n(y1)}V${n(y2+e*w*3)}" stroke="${c}" stroke-width="${w}"/><path d="M${n(x)} ${n(y2)}l${w*2} ${e*w*3.6}h${-w*4}z" fill="${c}"/>`};
@@ -4559,7 +4562,7 @@ const HAND={
 ${ar(cx,2,40,4,'var(--ink)')}${T(cx+18,22,`${S('N','Ed')}= ${fx(r.N)} kN`,'start','var(--ink)')}
 <rect x="${n(x0)}" y="${n(yb)}" width="${n(b)}" height="${n(r.s*k)}" fill="${L}" opacity=".22"/>${[.07,.24,.41,.59,.76,.93].map(t=>ar(x0+b*t,ys,yb+1,2,L)).join('')}
 <path d="M${n(x0-22)} ${n(yr)}H${n(x1+22)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>
-${T(cx,yb+118,`${S('σ','f')}= ${fx(r.s)} kPa`,'middle',L)}${T(cx,yb+140,`dashed line: ${S('σ','R,d')}= ${fx(r.Rd)} kPa`,'middle')}
+${T(cx,yb+118,`${S('σ','f')}= ${fx(r.s)} kPa`,'middle',L)}${T(cx,yb+140,`dashed line: ${S('σ','Rd')}= ${fx(r.Rd)} kPa`,'middle')}
 <path d="M${n(x0)} 150H${cx-24}M${cx+24} 150H${n(x1)}M${n(x0)} 144v22M${n(x1)} 144v22" stroke="var(--ink)" fill="none"/>${T(x0+4,144,`${S('a','f')}= ${fx(p.a,2)} m`)}
 <path d="M${n(x1+12)} ${yt}V${n(yb)}M${n(x1+7)} ${yt}h10M${n(x1+7)} ${n(yb)}h10" stroke="var(--ink)"/>${T(x1+20,(yt+yb)/2+5,`${fx(p.h,2)} m`)}</svg>`}}};
 /* the page part that shows one example */

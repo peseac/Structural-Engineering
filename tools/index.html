@@ -4297,6 +4297,8 @@ import Part
 
 # Build only some part types, e.g. ONLY = ["gird", "colB"]. Leave empty for everything in this file.
 # Type keys are the keys of TYPES below.
+# Buckling analysis of a column: apply only about 10 % of the critical force calculated by hand.
+# The solver looks for buckling factors close to 1, so the factor should then be close to 10.
 ONLY = []
 
 MATERIALS = {  # name, grade, colour, density kg/m3
@@ -4468,6 +4470,8 @@ const TOOLS=''; /* address of the tools page, empty = this page */
 const SITE='https://peseac.github.io/Structural-Engineering/tools/'; /* published address, links in a saved copy lead here */
 /* links to separate apps, shown in the menu Calculate: part (key of STATIC) to [text, address], e.g. pad:['Footing calculator','concrete/footing/footing.html'] */
 const MORE=window.MORE||(window.MORE={});
+/* short hints under the result of a part */
+const BUCKLING='<b>Buckling in FreeCAD:</b> apply only about 10 % of the critical force from your hand calculation. The solver looks for buckling factors close to 1, so with a larger force it can miss the first buckling shape. The factor should then be close to 10, and critical force = factor × applied force.',HINT={colB:BUCKLING,colC:BUCKLING};
 /* start state of the 3D view. lock:true = the picture stands still until the visitor unlocks it */
 const START={col:'material',off:[],stage:6,path:'',step:-1,mod:'',co:'CO1',q:'M',cut:'',pos:38.208,thru:true,glz:false,sel:-1,mat:'',tab:''};
 const S={...START,off:[],lock:true,view:'iso'};
@@ -4575,6 +4579,7 @@ const TAB={
   return`<h2>Calculate a part</h2><div class="two"><label>Part<select id="s-mod">${Object.entries(STATIC).map(([k,q])=>`<option value="${k}"${k==S.mod?' selected':''}>${q.n}</option>`).join('')}</select></label><label>Combination<select id="s-co">${m.combinations.map(c=>`<option value="${c.id}"${c.id==S.co?' selected':''}>${esc(c.type)}: ${esc(c.name)}</option>`).join('')}</select></label></div>
 ${row([['M','Moment M'],['V','Shear V'],['N','Axial N']].map(q=>btn('q',q[0],q[1],S.q==q[0])).join(''))}${scheme(m,S.co,r,S.q)}
 <p><b>${S.q} from ${num(Math.min(...a))} to ${num(Math.max(...a))} ${UNIT[S.q]}</b></p><p class="fine">Reactions in kN${r.re.some(q=>q.M!=null)?' and kNm':''}: ${r.re.map(q=>`${q.node} (${['H','V','M'].filter(k=>q[k]!=null).map(k=>k+' '+num(q[k])).join(', ')})`).join(', ')}. ${S.q=='M'?'M is drawn on the tension side.':S.q=='N'?'Tension is positive.':''} Linear elastic, shear deformation neglected.</p>
+${HINT[S.mod]?`<p class="fine">${HINT[S.mod]}</p>`:''}
 ${MORE[S.mod]?`<div class="row" style="margin-bottom:8px"><a class="btn pri" href="${MORE[S.mod][1]}">${MORE[S.mod][0]}</a></div>`:''}${row(`<a class="btn${MORE[S.mod]?'':' pri'}" target="_blank" rel="noopener" href="${eduBeamLink(toEduBeam(m,S.co))}">Open in EduBeam</a>${btn('file','edu','EduBeam file')}${btn('file','sk','Sketch2EduBeam file')}`)}<details><summary>Assumptions</summary><ul>${m.meta.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`},
  build:()=>`<h2>Build it step by step</h2><ol>${STAGE.map((s,i)=>`<li>${btn('stage',i+1,s,S.stage==i+1)}</li>`).join('')}</ol>`,
  view:()=>`<h2>Look at it</h2>${row(Object.entries(VIEWS).map(([k,n])=>btn('view',k,n,S.view==k)).join(''))}<h3>Cut</h3>${row(btn('cut','','No cut',S.cut=='')+btn('cut','x','Across',S.cut=='x')+btn('cut','y','Along',S.cut=='y'))}${S.cut?`<input type="range" id="pos" min="0" max="100" step="any" value="${S.pos}" aria-label="Position of the cut">`:''}
