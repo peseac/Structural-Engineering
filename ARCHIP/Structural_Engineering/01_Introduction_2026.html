@@ -623,8 +623,8 @@ ul.clean.onteal li:before{background:var(--coral)}
     <div>
       <div class="kicker rise" style="--i:1;color:var(--teal)">Instructions</div>
       <div class="chips">
-        <div class="chip c rise" style="--i:2"><div class="k">ρ</div><div class="v" style="font-size:40px">density</div><div class="d">of your material: steel, concrete, timber or glass</div></div>
-        <div class="chip rise" style="--i:3"><div class="k">c<sub>u</sub></div><div class="v" style="font-size:40px">strength</div><div class="d">of your soil type: sand, clay or rock</div></div>
+        <div class="chip c rise" style="--i:2"><div class="k">ρ</div><div class="v" style="font-size:40px">density</div><div class="d">of your material: steel, concrete, glass or hardwood</div></div>
+        <div class="chip rise" style="--i:3"><div class="k">σ<sub>Rd</sub></div><div class="v" style="font-size:40px">strength</div><div class="d">of your soil, from the geologist’s report</div></div>
         <div class="chip rise" style="--i:4;background:var(--teal2)"><div class="k">A</div><div class="v" style="font-size:40px">area</div><div class="d">then calculate the minimum area</div></div>
       </div>
     </div>
@@ -653,15 +653,16 @@ ul.clean.onteal li:before{background:var(--coral)}
 
 <!-- 18 SOIL -->
 <section class="slide" data-title="Soil strength">
-  <header><div class="kicker">Workshop · Input values</div><h2>Soil strength <small>c<sub>u</sub></small></h2></header>
+  <header><div class="kicker">Workshop · Input values</div><h2>Design strength of the soil <small>σ<sub>Rd</sub></small></h2></header>
   <div class="body">
     <div class="col" style="width:420px;flex:none">
-      <p class="lead rise" style="--i:0"><b>Eurocode 8, Table 3.1</b></p>
-      <p class="lead small muted rise" style="--i:1">From loose soil to rock, the strength grows about forty times.</p>
-      <div class="card tint rise" style="--i:2"><div class="muted small">Example from the IS: soft clay</div><div class="bigstat" style="color:#e46c3f">95 <small>kPa</small></div></div>
+      <p class="lead small rise" style="--i:0">For simple buildings, the standard <b>ČSN 73 1004</b> gives safe values based on long experience (there called q<sub>dt</sub>).</p>
+      <p class="lead small muted rise" style="--i:1">The table is for footings about 1 m below the ground. We assume the same for our block.</p>
+      <div class="card tint rise" style="--i:2"><div class="muted small">Example: the geologist’s report says firm clay</div><div class="bigstat" style="color:#e46c3f">95 <small>kPa</small></div></div>
     </div>
     <div class="dist rise" style="--i:1"><svg id="soilArt" viewBox="0 0 980 600"></svg></div>
   </div>
+  <div class="src">Clay and silt (classes F1 to F8), footing 0.8 to 1.5 m deep, up to 3 m wide. Table values from ČSN 73 1001, to be compared with ČSN 73 1004, Annex A.</div>
 </section>
 
 <!-- 19 HAND CALCULATION -->
@@ -693,7 +694,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <header><div class="kicker">Workshop · Method A</div><h2>From pressure to the design <small>example from the IS</small></h2></header>
   <div class="body">
     <div class="col" style="width:560px;flex:none">
-      <p class="lead small rise" style="--i:0">Store <b>10 m³</b> of <b>aluminium</b> (ρ = 2700 kg·m⁻³) on <b>soft clay</b> (<span class="m">c</span><sub>u</sub> = 95 kPa). Choose the height <span class="m">h</span>, the square base follows from the volume.</p>
+      <p class="lead small rise" style="--i:0">Store <b>10 m³</b> of <b>aluminium</b> (ρ = 2700 kg·m⁻³) on <b>firm clay</b> (<span class="m">σ</span><sub>Rd</sub> = 95 kPa). Choose the height <span class="m">h</span>, the square base follows from the volume.</p>
       <div class="card rise" style="--i:1">
         <div class="calc"><span>Height <span class="m">h</span></span><input type="range" id="s20h" min="0.5" max="5" step="0.05" value="2"><output id="s20ho"></output></div>
         <table class="cmpt" style="margin-top:12px" id="s20tab"></table>
@@ -784,7 +785,7 @@ ul.clean.onteal li:before{background:var(--coral)}
       <a class="rise" style="--i:6" data-go="fc-7"><div class="n">STEP 7 · FEM</div><h4>Results</h4><p>von Mises stress</p><svg data-mini="res"></svg></a>
       <a class="rise" style="--i:7" data-go="fc-8"><div class="n">STEP 8 · FEM</div><h4>In detail</h4><p>σ<sub>zz</sub> along the height</p><svg data-mini="line"></svg></a>
     </div>
-    <div class="small muted rise" style="--i:8">Worked example from the IS: aluminium block 1.70 × 1.70 × 3.50 m on soft clay. Click a step to jump to it.</div>
+    <div class="small muted rise" style="--i:8">Worked example from the IS: aluminium block 1.70 × 1.70 × 3.50 m on firm clay. Click a step to jump to it.</div>
   </div>
 </section>
 
@@ -933,7 +934,7 @@ ul.clean.onteal li:before{background:var(--coral)}
           <tr><td>top</td><td><b>0</b></td><td>0</td><td>0</td></tr>
           <tr><td>base</td><td><b>−94.50</b></td><td>−92.67</td><td>1.9 %</td></tr>
         </table>
-        <div class="eq" style="font-size:21px;margin-top:10px">base: <i>σ</i> = −<i>ρ</i> · <i>g</i> · <i>h</i> &emsp; limit: <i>c</i><sub>u</sub> = 95 kPa</div>
+        <div class="eq" style="font-size:21px;margin-top:10px">base: <i>σ</i> = −<i>ρ</i> · <i>g</i> · <i>h</i> &emsp; limit: <i>σ</i><sub>Rd</sub> = 95 kPa</div>
       </div>
       <div class="why rise" style="--i:1;font-size:19px"><b>Why the difference?</b> Only the gravity: 10 m/s² by hand, 9.81 m/s² in FreeCAD. 9.81 / 10 = 0.98, i.e. about 2 % less – not an error.</div>
       <div class="why rise" style="--i:2;font-size:19px;border-left-color:var(--teal)"><b>For your conclusions:</b> hand calculation = fast and transparent, FEM = also shows where the stress is and how it changes.</div>
@@ -947,7 +948,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <header><div class="kicker">Workshop · Worked example</div><h2>Example from the IS</h2></header>
   <div class="body" style="gap:36px">
     <div class="col" style="width:400px;flex:none">
-      <div class="card rise" style="--i:0"><div class="muted small">Materials</div><div class="lead small" style="margin:4px 0 0">Aluminium <b>2700 kg·m⁻³</b><br>Soft clay <b>95 kPa</b></div></div>
+      <div class="card rise" style="--i:0"><div class="muted small">Materials</div><div class="lead small" style="margin:4px 0 0">Aluminium <b>2700 kg·m⁻³</b><br>Firm clay <b>95 kPa</b></div></div>
       <div class="card rise" style="--i:1"><div class="muted small">Dimensions</div><div class="bigstat" style="font-size:38px">170 × 170 × 350 <small>cm</small></div></div>
       <div class="card teal rise" style="--i:2"><div style="font-size:19px;opacity:.85">Foundation pressure</div><div class="bigstat" style="color:#fff">94.5 <small style="color:#cfe7e2">kPa expected</small></div></div>
     </div>
@@ -955,17 +956,17 @@ ul.clean.onteal li:before{background:var(--coral)}
       <div class="ph">Minimal area of the foundation</div>
       <div class="pr"><span>Building material volume</span><span><i>V</i><sub>0</sub> = 10 m³</span></div>
       <div class="pr"><span>Material density</span><span><i>ρ</i> = 2700 kg·m⁻³</span></div>
-      <div class="pr"><span>Subsoil resistance</span><span><i>c</i><sub>u</sub> = 95 kPa = 95 000 Pa</span></div>
+      <div class="pr"><span>Design strength of the soil</span><span><i>σ</i><sub>Rd</sub> = 95 kPa = 95 000 Pa</span></div>
       <div class="pr"><span>Gravitational force</span><span><i>F</i><sub>g</sub> = <i>ρ</i> · <i>V</i><sub>0</sub> · 10 m·s⁻² = 270 000 N</span></div>
-      <div class="pr key"><span>Minimal foundation area</span><span><i>A</i><sub>min</sub> = <i>F</i><sub>g</sub> / <i>c</i><sub>u</sub> = 2.842 m²</span></div>
+      <div class="pr key"><span>Minimal foundation area</span><span><i>A</i><sub>min</sub> = <i>F</i><sub>g</sub> / <i>σ</i><sub>Rd</sub> = 2.842 m²</span></div>
       <div class="ph">Designed dimensions <small>(designer’s choice)</small></div>
       <div class="pr"><span>Foundation edge length</span><span><i>a</i> = 1.700 m &nbsp;≥ √<i>A</i><sub>min</sub> = 1.686 m</span></div>
       <div class="pr"><span>Height</span><span><i>h</i> = 3.500 m &nbsp;≤ <i>V</i><sub>0</sub> / <i>A</i><sub>min</sub> = 3.519 m</span></div>
       <div class="ph">Design checks</div>
       <div class="pr"><span>Volume check</span><span><i>V</i> = <i>h</i> · <i>a</i>² = 10.115 m³ ≥ 10 m³ <b class="okc">OK</b></span></div>
       <div class="pr"><span>Stress check</span><span><i>σ</i> = <i>ρ</i> · <i>h</i> · 10 m·s⁻² = 94 500 Pa &lt; 95 000 Pa <b class="okc">OK</b></span></div>
-      <div class="pr key"><span>Stress to strength</span><span><i>σ</i> / <i>c</i><sub>u</sub> = 99.47 %</span></div>
-      <div class="pnote">Safe and economical: volume between 10 and 11 m³, stress between 85 and 100 % of the soil strength. This design does not include safety factors yet – they follow in the 2<sup>nd</sup> lecture.</div>
+      <div class="pr key"><span>Stress to strength</span><span><i>σ</i> / <i>σ</i><sub>Rd</sub> = 99.47 %</span></div>
+      <div class="pnote">Safe and economical: volume between 10 and 11 m³, stress between 85 and 100 % of the soil strength. This design has no load factors, no storage load and no groundwater yet. They follow in the 2<sup>nd</sup> lecture.</div>
     </div>
   </div>
 </section>
@@ -1197,26 +1198,22 @@ ladder(document.getElementById('prefSub'),[['1 m','Meter','factor 1','m'],['c','
   el('text',{x:X(2700)+10,y:28,'font-size':19,'font-weight':800,fill:C_C2},svg,'aluminium 2700');
 })();
 
-/* ---- Soil strength ---- */
+/* ---- Soil strength: range of the table values for clay and silt by consistency, class F6 marked ---- */
 (function(){
-  const svg=document.getElementById('soilArt');const ml=90,mr=40,W=980,X=v=>ml+v/1000*(W-ml-mr);
-  const d=el('defs',{},svg);
-  const pat=(id,draw)=>{const p=el('pattern',{id,width:40,height:40,patternUnits:'userSpaceOnUse'},d);draw(p);};
-  pat('sD',p=>{el('rect',{width:40,height:40,fill:'#efe3d3'},p);[[6,8],[22,14],[34,30],[12,30],[28,4]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:2,fill:'#c9b391'},p));});
-  pat('sC',p=>{el('rect',{width:40,height:40,fill:'#e3cfa9'},p);[[6,8],[22,14],[34,30],[12,30],[28,4],[18,24],[4,20],[30,18]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:3,fill:'#bf9d66'},p));});
-  pat('sB',p=>{el('rect',{width:40,height:40,fill:'#d8c3a5'},p);el('ellipse',{cx:10,cy:10,rx:8,ry:6,fill:'#a98a5f'},p);el('ellipse',{cx:30,cy:26,rx:9,ry:7,fill:'#b89a6e'},p);el('ellipse',{cx:12,cy:32,rx:6,ry:4,fill:'#9b7c52'},p);});
-  pat('sA',p=>{el('rect',{width:40,height:40,fill:'#9aa3a8'},p);el('path',{d:'M0 14 L18 10 L40 18 M8 40 L14 24 L40 30',stroke:'#6f7a80','stroke-width':2,fill:'none'},p);});
-  const rows=[['D',20,'Deposits of loose-to-medium cohesionless soil','sD'],['C',70,'Dense or medium dense sand, gravel or stiff clay','sC'],['B',250,'Very dense sand, gravel or very stiff clay','sB'],['A',800,'Rock or other rock-like formation','sA']];
-  for(let v=0;v<=1000;v+=100){el('line',{x1:X(v),x2:X(v),y1:30,y2:520,stroke:'#e6eeec'},svg);el('text',{x:X(v),y:552,'text-anchor':'middle','font-size':18,fill:C_M},svg,v);}
-  el('text',{x:(ml+W-mr)/2,y:590,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'c_u [kPa]');
-  el('line',{x1:X(95),x2:X(95),y1:30,y2:520,stroke:C_C2,'stroke-width':3,'stroke-dasharray':'8 6'},svg);
-  rows.forEach(([n,v,txt,p],i)=>{const y=80+i*118;
-    el('rect',{x:10,y:y-34,width:64,height:68,rx:10,fill:`url(#${p})`,stroke:'#8b7457','stroke-width':1.5},svg);
-    el('text',{x:42,y:y+12,'text-anchor':'middle','font-size':30,'font-weight':900,fill:'#fff',stroke:'#5b4a33','stroke-width':4,'paint-order':'stroke'},svg,n);
-    const r=el('rect',{x:X(0),y:y-34,width:Math.max(8,X(v)-X(0)),height:30,rx:7,fill:i%2?C_C:C_T,class:'hbarx'},svg);r.style.setProperty('--d',(i*150)+'ms');
-    el('text',{x:X(v)+12,y:y-11,'stroke':'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':24,'font-weight':800,fill:i%2?C_C2:C_T},svg,v+' kPa');
-    el('text',{x:X(0)+8,y:y+26,'stroke':'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':19,fill:C_M},svg,txt);});
-  el('text',{x:X(95)+10,y:28,'font-size':19,'font-weight':800,fill:C_C2},svg,'soft clay 95');
+  const svg=document.getElementById('soilArt');const ml=150,mr=40,W=980,X=v=>ml+v/500*(W-ml-mr);
+  const rows=[['Soft',40,110,50,'you can press your thumb into it easily'],['Firm',80,200,100,'the thumb still makes a clear mark'],['Stiff',160,300,200,'only the thumbnail makes a mark'],['Hard',300,500,350,'the thumbnail hardly makes a mark']];
+  for(let v=0;v<=500;v+=100){el('line',{x1:X(v),x2:X(v),y1:40,y2:520,stroke:'#e6eeec'},svg);el('text',{x:X(v),y:552,'text-anchor':'middle','font-size':18,fill:C_M},svg,v);}
+  el('text',{x:(ml+W-mr)/2,y:590,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'σ_Rd [kPa]');
+  rows.forEach(([n,a,b,m,txt],i)=>{const y=92+i*116;
+    el('text',{x:ml-20,y:y+9,'text-anchor':'end','font-size':28,'font-weight':800,fill:C_INK},svg,n);
+    const r=el('rect',{x:X(a),y:y-22,width:X(b)-X(a),height:44,rx:8,fill:i%2?C_C:C_T,class:'hbarx'},svg);r.style.setProperty('--d',(i*150)+'ms');
+    el('circle',{cx:X(m),cy:y,r:9,fill:'#fff',stroke:C_INK,'stroke-width':3},svg);
+    const right=X(b)+130<W;
+    el('text',{x:right?X(b)+14:X(a)-14,y:y+9,'text-anchor':right?'start':'end',stroke:'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':24,'font-weight':800,fill:i%2?C_C2:C_T},svg,a+' – '+b);
+    el('text',{x:i<2?X(a):X(b),y:y+50,'text-anchor':i<2?'start':'end',stroke:'#fff','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round','font-size':19,fill:C_M},svg,txt);});
+  el('line',{x1:X(95),x2:X(95),y1:34,y2:520,stroke:C_BAD,'stroke-width':3,'stroke-dasharray':'8 6'},svg);
+  el('text',{x:X(95)+10,y:28,'font-size':19,'font-weight':800,fill:C_BAD},svg,'our report: 95');
+  el('circle',{cx:X(330),cy:22,r:9,fill:'#fff',stroke:C_INK,'stroke-width':3},svg);el('text',{x:X(330)+18,y:29,'font-size':19,fill:C_M},svg,'common clay (class F6)');
 })();
 
 /* ---- Hand calculation: sand on a tile ---- */
@@ -1250,7 +1247,7 @@ ladder(document.getElementById('prefSub'),[['1 m','Meter','factor 1','m'],['c','
   function draw(){
     const h=+inp.value,A=V/h,a=Math.sqrt(A),s=rho*g*h,ok=s<=cu;
     document.getElementById('s20ho').textContent=fmt(h,2)+' m';
-    document.getElementById('s20tab').innerHTML=`<tr><td>base area <i class="m">A</i> = <i class="m">V</i> / <i class="m">h</i></td><td><b>${fmt(A,2)} m²</b></td></tr><tr><td>edge <i class="m">a</i> = √<i class="m">A</i></td><td><b>${fmt(a,2)} m</b></td></tr><tr><td>pressure <i class="m">σ</i> = <i class="m">ρ g h</i></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/1000,1)} kPa</b></td></tr><tr><td>σ / <i class="m">c</i><sub>u</sub></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/cu*100,1)} %</b></td></tr>`;
+    document.getElementById('s20tab').innerHTML=`<tr><td>base area <i class="m">A</i> = <i class="m">V</i> / <i class="m">h</i></td><td><b>${fmt(A,2)} m²</b></td></tr><tr><td>edge <i class="m">a</i> = √<i class="m">A</i></td><td><b>${fmt(a,2)} m</b></td></tr><tr><td>pressure <i class="m">σ</i> = <i class="m">ρ g h</i></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/1000,1)} kPa</b></td></tr><tr><td>σ / <i class="m">σ</i><sub>Rd</sub></td><td><b style="color:${ok?C_OK:C_BAD}">${fmt(s/cu*100,1)} %</b></td></tr>`;
     svg.innerHTML='';
     const P=isoP(300,500,46);
     poly(svg,P,[[-3.3,-3.3,0],[3.3,-3.3,0],[3.3,3.3,0],[-3.3,3.3,0]],{fill:'#efe3d3',stroke:'#c9b391','stroke-width':1.5});
@@ -1260,7 +1257,7 @@ ladder(document.getElementById('prefSub'),[['1 m','Meter','factor 1','m'],['c','
     // bars
     const bx=620,base=540,sc=380/140000;
     const bar=(x,v,col,lab,val)=>{el('rect',{x,y:base-v*sc,width:90,height:v*sc,rx:8,fill:col},svg);el('text',{x:x+45,y:base-v*sc-14,'text-anchor':'middle','font-size':22,'font-weight':800,fill:col},svg,val);el('text',{x:x+45,y:base+30,'text-anchor':'middle','font-size':20,'font-weight':700,fill:C_INK},svg,lab);};
-    bar(bx,s,ok?C_OK:C_BAD,'σ',fmt(s/1000,1)+' kPa');bar(bx+130,cu,C_T,'c_u','95 kPa');
+    bar(bx,s,ok?C_OK:C_BAD,'σ',fmt(s/1000,1)+' kPa');bar(bx+130,cu,C_T,'σ_Rd','95 kPa');
     el('line',{x1:bx-20,x2:bx+240,y1:base-cu*sc,y2:base-cu*sc,stroke:C_T,'stroke-dasharray':'6 6','stroke-width':2},svg);
     el('line',{x1:bx-20,x2:bx+240,y1:base,y2:base,stroke:C_INK,'stroke-width':2},svg);
     el('text',{x:bx+110,y:44,'text-anchor':'middle','font-size':24,'font-weight':800,fill:ok?C_OK:C_BAD},svg,ok?'SAFE':'THE SOIL FAILS');
@@ -1398,7 +1395,7 @@ ladder(document.getElementById('prefSub'),[['1 m','Meter','factor 1','m'],['c','
   el('text',{x:(ml+W-mr)/2,y:Hh-20,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK},svg,'σ_zz [kPa]  (compression is negative)');
   el('text',{x:26,y:(mt+Hh-mb)/2,'text-anchor':'middle','font-size':20,'font-weight':600,fill:C_INK,transform:`rotate(-90 26 ${(mt+Hh-mb)/2})`},svg,'height z [mm]');
   el('line',{x1:X(-95),x2:X(-95),y1:mt,y2:Hh-mb,stroke:C_BAD,'stroke-width':3},svg);
-  el('text',{x:X(-95)+8,y:mt+24,'font-size':18,'font-weight':800,fill:C_BAD},svg,'−c_u = −95 kPa');
+  el('text',{x:X(-95)+8,y:mt+24,'font-size':18,'font-weight':800,fill:C_BAD},svg,'−σ_Rd = −95 kPa');
   el('text',{x:ml+12,y:mt+24,'font-size':17,fill:C_BAD},svg,'soil fails');
   const hand=z=>-(2700*10*(3500-z)/1e6),fe=z=>-(2700*9.80665*(3500-z)/1e6);
   const l1=el('line',{x1:X(fe(3500)),y1:Y(3500),x2:X(fe(0)),y2:Y(0),stroke:C_C,'stroke-width':6,'stroke-linecap':'round',pathLength:1,class:'draw'},svg);l1.style.animationDelay='.4s';

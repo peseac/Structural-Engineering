@@ -685,22 +685,48 @@ input[type=range]{accent-color:var(--teal);width:100%}
   </div>
 </section>
 
+<section class="slide" data-title="Design strength – timber and soil">
+  <header><div class="kicker">Limit state design and factor of safety · Resistance</div><h2>Design strength <small>timber and soil</small></h2></header>
+  <div class="body" style="gap:36px;align-items:stretch">
+    <div class="card rise" style="--i:0;flex:1;display:flex;flex-direction:column;gap:20px">
+      <h3 style="font-size:32px;margin:0">Timber, steel, concrete</h3>
+      <div class="lead small" style="margin:0;font-size:26px">Made and tested again and again. <b>Statistics</b> give the characteristic strength. Then we <b>divide</b> it by a safety factor.</div>
+      <svg viewBox="0 0 620 220" width="100%" style="flex:1;min-height:0" role="img" aria-label="Bell curve of test results with the characteristic and the design strength"><path d="M150 180C260 178 290 30 370 30S480 178 590 180Z" fill="#cfe3df" stroke="#00554c" stroke-width="3"/><path d="M40 180H600" stroke="#1b2a28" stroke-width="2"/><path d="M235 180V70M150 180V70" stroke="#e46c3f" stroke-width="4"/><path d="M227 100H166" stroke="#e46c3f" stroke-width="3"/><path d="M154 100l14 -8v16z" fill="#e46c3f"/><text x="370" y="130" text-anchor="middle" font-size="20" fill="#00554c">test results</text><text x="225" y="58" text-anchor="middle" font-size="19" font-weight="700" fill="#b8431c">characteristic</text><text x="140" y="90" text-anchor="end" font-size="19" font-weight="700" fill="#b8431c">design</text><text x="600" y="208" text-anchor="end" font-size="18" fill="#5d6f6c">strength</text></svg>
+      <div class="eqbox" style="margin:0">
+        <div class="eq" style="font-size:26px"><i>f</i><sub>m,k</sub> = 24 MPa <span class="u" style="font-size:20px;color:#5d6f6c">timber C24</span></div>
+        <div class="eq" style="font-size:26px"><i>f</i><sub>m,d</sub> = <span class="frac"><span><i>k</i><sub>mod</sub> · <i>f</i><sub>m,k</sub></span><span><i>γ</i><sub>M</sub></span></span> = <span class="frac"><span>0.8 · 24</span><span>1.3</span></span> = <b>14.8 MPa</b></div>
+        <div class="eq" style="font-size:20px;color:#5d6f6c"><i>k</i><sub>mod</sub>: how long the load acts, and moisture</div>
+      </div>
+    </div>
+    <div class="card rise" style="--i:1;flex:1;display:flex;flex-direction:column;gap:20px">
+      <h3 style="font-size:32px;margin:0">Soil under simple buildings</h3>
+      <div class="lead small" style="margin:0;font-size:26px">Different at every site. The standard gives a safe design value based on <b>long experience</b>. The safety is already inside, so we <b>do not divide again</b>.</div>
+      <svg viewBox="0 0 620 220" width="100%" style="flex:1;min-height:0" role="img" aria-label="A footing on soil layers that change from place to place"><path d="M0 70H620V220H0Z" fill="#ead9bf"/><path d="M0 118C140 96 250 150 380 122S560 96 620 128V220H0Z" fill="#d3b98f"/><path d="M0 178C160 200 260 158 400 186S560 200 620 172V220H0Z" fill="#a98a5f"/><path d="M0 70H620" stroke="#8b7457" stroke-width="3"/><path d="M240 84h140v28H240zM290 20h40v64h-40z" fill="#b7d4ce" stroke="#00554c" stroke-width="2.5"/><text x="24" y="102" font-size="18" fill="#5b4a33">topsoil</text><text x="24" y="158" font-size="18" fill="#5b4a33">clay</text><text x="24" y="212" font-size="18" fill="#fff">gravel</text></svg>
+      <div class="eqbox coral" style="margin:0">
+        <div class="eq" style="font-size:26px"><i>σ</i><sub>Rd</sub> = <b>100 kPa</b> <span class="u" style="font-size:20px;color:#5d6f6c">firm clay, class F6</span></div>
+        <div class="eq" style="font-size:20px;color:#5d6f6c">straight from the table or from the geologist’s report</div>
+      </div>
+    </div>
+  </div>
+  <div class="src">Larger or more complicated buildings need a full calculation to Eurocode 7 by a geotechnical engineer.</div>
+</section>
+
 <!-- 16 SOIL -->
-<section class="slide" data-title="Partial factors for soil parameters">
-  <header><div class="kicker">Limit state design and factor of safety · Resistance</div><h2>Partial factors for soil parameters</h2></header>
+<section class="slide" data-title="Soil strength and groundwater">
+  <header><div class="kicker">Limit state design and factor of safety · Resistance</div><h2>Soil strength and groundwater</h2></header>
   <div class="body">
     <div class="col" style="width:600px;flex:none">
       <ul class="clean rise" style="--i:0">
-        <li><b>Eurocode 7</b></li>
-        <li>Shear strength, tensile pile resistance, anchorage…</li>
-        <li>Safety factor: <span class="pill" style="font-size:22px">γ<sub>M</sub> = 1.40</span></li>
+        <li><b>Water makes the soil weaker:</b> it lifts the grains, so they press together less</li>
+        <li>Groundwater close to the footing: <span class="pill" style="font-size:22px">× 0.70</span></li>
+        <li>This is not a safety factor. It describes the real soil.</li>
       </ul>
-      <div class="lead small rise" style="--i:1"><b>Example:</b> resistance of 2.5 m² of soil<br><span class="muted">Gravel, characteristic strength <span class="m">c</span><sub>u</sub> = 70 kPa</span></div>
+      <div class="lead small rise" style="--i:1"><b>Example:</b> resistance of 2.5 m² of soil<br><span class="muted">Soft silt F5, <span class="m">σ</span><sub>Rd</sub> = 70 kPa, with groundwater</span></div>
       <div class="eqbox rise" style="--i:2">
-        <div class="eq" style="font-size:27px"><i>F</i><sub>R,d</sub> = <i>c</i><sub>u</sub> · <i>A</i> / <i>γ</i><sub>M</sub> = 70 <span class="u">kPa</span> · 2.5 <span class="u">m²</span> / 1.40</div>
-        <div class="eq" style="font-size:27px">&emsp;&ensp;&nbsp; = <b>125 000 N</b></div>
+        <div class="eq" style="font-size:27px"><i>F</i><sub>R,d</sub> = 0.70 · <i>σ</i><sub>Rd</sub> · <i>A</i> = 0.70 · 70 <span class="u">kPa</span> · 2.5 <span class="u">m²</span></div>
+        <div class="eq" style="font-size:27px">&emsp;&ensp;&nbsp; = <b>122 500 N</b></div>
       </div>
-      <div class="small muted rise" style="--i:3">Note: for resistance we <b style="color:var(--teal)">divide</b> by the factor, for actions we <b style="color:#e46c3f">multiply</b>.</div>
+      <div class="small muted rise" style="--i:3">Note: loads are <b style="color:#e46c3f">increased</b> by their factors, the soil strength is <b style="color:var(--teal)">reduced</b> by the water.</div>
     </div>
     <svg class="rise" style="--i:2;flex:1" viewBox="0 0 700 600">
       <defs>
@@ -710,9 +736,10 @@ input[type=range]{accent-color:var(--teal);width:100%}
         </pattern>
         <marker id="a16t" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00554c"/></marker>
       </defs>
-      <rect x="0" y="230" width="700" height="370" fill="url(#gravel)"/>
+      <rect x="0" y="230" width="700" height="370" fill="#ead9bf"/>
+      <rect x="0" y="292" width="700" height="308" fill="#7fc0f0" opacity=".38"/><path d="M0 292H700" stroke="#2f75b5" stroke-width="3" stroke-dasharray="14 8"/><path d="M60 274h24l-12 17z" fill="#2f75b5"/><text x="24" y="320" font-size="20" font-weight="700" fill="#1f5c94">groundwater</text>
       <line x1="0" y1="230" x2="700" y2="230" stroke="#8b7457" stroke-width="3"/>
-      <text x="24" y="580" font-size="22" font-weight="800" fill="#8b7457">GRAVEL</text>
+      <text x="24" y="580" font-size="22" font-weight="800" fill="#8b7457">SOFT SILT</text>
       <!-- footing area -->
       <polygon points="190,230 260,190 530,190 460,230" fill="#cfe3df" stroke="#00554c" stroke-width="2.5"/>
       <rect x="190" y="130" width="270" height="100" fill="#e6f1ef" stroke="#00554c" stroke-width="2.5"/>
@@ -724,13 +751,13 @@ input[type=range]{accent-color:var(--teal);width:100%}
         <line x1="210" y1="430" x2="210" y2="244"/><line x1="255" y1="430" x2="255" y2="244"/><line x1="300" y1="430" x2="300" y2="244"/><line x1="345" y1="430" x2="345" y2="244"/><line x1="390" y1="430" x2="390" y2="244"/><line x1="435" y1="430" x2="435" y2="244"/>
       </g>
       <g stroke="#00554c" stroke-width="5" marker-end="url(#a16t)">
-        <line x1="210" y1="377" x2="210" y2="244"/><line x1="255" y1="377" x2="255" y2="244"/><line x1="300" y1="377" x2="300" y2="244"/><line x1="345" y1="377" x2="345" y2="244"/><line x1="390" y1="377" x2="390" y2="244"/><line x1="435" y1="377" x2="435" y2="244"/>
+        <line x1="210" y1="370" x2="210" y2="244"/><line x1="255" y1="370" x2="255" y2="244"/><line x1="300" y1="370" x2="300" y2="244"/><line x1="345" y1="370" x2="345" y2="244"/><line x1="390" y1="370" x2="390" y2="244"/><line x1="435" y1="370" x2="435" y2="244"/>
       </g>
       <line x1="470" y1="430" x2="620" y2="430" stroke="#00554c" stroke-dasharray="6 6" opacity=".5"/>
-      <line x1="470" y1="377" x2="620" y2="377" stroke="#00554c" stroke-width="2"/>
-      <text x="560" y="466" font-size="21" fill="#5d6f6c"><tspan class="mt">c</tspan><tspan font-size="14" dy="5">u</tspan><tspan dy="-5"> = 70 kPa</tspan></text>
-      <text x="560" y="365" font-size="21" font-weight="800" fill="#00554c"><tspan class="mt">c</tspan><tspan font-size="14" dy="5">u,d</tspan><tspan dy="-5"> = 50 kPa</tspan></text>
-      <text x="560" y="405" font-size="18" fill="#e46c3f" font-weight="700">÷ 1.40</text>
+      <line x1="470" y1="370" x2="620" y2="370" stroke="#00554c" stroke-width="2"/>
+      <text x="530" y="458" font-size="21" fill="#5d6f6c"><tspan class="mt">σ</tspan><tspan font-size="14" dy="5">Rd</tspan><tspan dy="-5"> = 70 kPa</tspan></text>
+      <text x="530" y="357" font-size="21" font-weight="800" fill="#00554c"><tspan class="mt">σ</tspan><tspan font-size="14" dy="5">Rd,w</tspan><tspan dy="-5"> = 49 kPa</tspan></text>
+      <text x="530" y="407" font-size="18" fill="#b8431c" font-weight="700">× 0.70</text>
     </svg>
   </div>
 </section>
@@ -747,8 +774,8 @@ input[type=range]{accent-color:var(--teal);width:100%}
       <div class="lead small rise" style="--i:1"><b>Example:</b> calculation of structure utilization</div>
       <div class="eqbox rise" style="--i:2">
         <div class="eq" style="font-size:26px">Sum of actions: <i>F</i><sub>E,d</sub> = <i>F</i><sub>G,d</sub> + <i>F</i><sub>Q,d</sub> = 106 + 11.3 = <b style="color:#e46c3f">117.3 kN</b></div>
-        <div class="eq" style="font-size:26px">Soil resistance: <i>F</i><sub>R,d</sub> = <b>125 kN</b></div>
-        <div class="eq" style="font-size:26px"><i>F</i><sub>E,d</sub> / <i>F</i><sub>R,d</sub> = 117.3 / 125 = <b>0.94</b> <span class="u" style="font-size:20px;color:#5d6f6c">(i.e. 94 % of <i>R</i><sub>d</sub> used)</span></div>
+        <div class="eq" style="font-size:26px">Soil resistance: <i>F</i><sub>R,d</sub> = <b>122.5 kN</b></div>
+        <div class="eq" style="font-size:26px"><i>F</i><sub>E,d</sub> / <i>F</i><sub>R,d</sub> = 117.3 / 122.5 = <b>0.96</b> <span class="u" style="font-size:20px;color:#5d6f6c">(i.e. 96 % of <i>R</i><sub>d</sub> used)</span></div>
       </div>
     </div>
     <svg class="rise" style="--i:3;width:560px;flex:none" viewBox="0 0 560 600" id="util17"></svg>
@@ -765,11 +792,11 @@ input[type=range]{accent-color:var(--teal);width:100%}
         <div class="eq" style="font-size:25px">Self-weight: <i>g</i><sub>d</sub> = <i>γ</i><sub>G</sub> · <i>ρ</i> · <i>g</i> · <i>V</i> / <i>A</i></div>
         <div class="eq" style="font-size:25px">&emsp;&emsp; = 1.35 · 7850 <span class="u">kg/m³</span> · 10 <span class="u">m/s²</span> · 1 <span class="u">m³</span> / 2.5 <span class="u">m²</span> = <b style="color:#e46c3f">42.39 kN/m²</b></div>
         <div class="eq" style="font-size:25px">Imposed load: <i>q</i><sub>d</sub> = <i>γ</i><sub>Q</sub> · <i>q</i><sub>k</sub> = 1.5 · 3.0 <span class="u">kN/m²</span> = <b style="color:#e46c3f">4.5 kN/m²</b></div>
-        <div class="eq" style="font-size:25px">Soil design strength: <i>c</i><sub>u,d</sub> = <i>c</i><sub>u</sub> / <i>γ</i><sub>M</sub> = 70 <span class="u">kPa</span> / 1.40 = <b>50 kN/m²</b></div>
+        <div class="eq" style="font-size:25px">Soil with groundwater: <i>σ</i><sub>Rd,w</sub> = 0.70 · <i>σ</i><sub>Rd</sub> = 0.70 · 70 <span class="u">kPa</span> = <b>49 kN/m²</b></div>
       </div>
       <div class="eqbox coral rise" style="--i:2">
         <div class="eq" style="font-size:25px">Sum of actions: <i>f</i><sub>E,d</sub> = <i>g</i><sub>d</sub> + <i>q</i><sub>d</sub> = 42.39 + 4.5 = <b style="color:#e46c3f">46.89 kN/m²</b></div>
-        <div class="eq" style="font-size:25px">Soil resistance: <i>f</i><sub>R,d</sub> = <b>50 kN/m²</b>, &nbsp;i.e. <i>f</i><sub>E,d</sub> / <i>f</i><sub>R,d</sub> = <b>94 %</b></div>
+        <div class="eq" style="font-size:25px">Soil resistance: <i>f</i><sub>R,d</sub> = <b>49 kN/m²</b>, &nbsp;i.e. <i>f</i><sub>E,d</sub> / <i>f</i><sub>R,d</sub> = <b>96 %</b></div>
       </div>
     </div>
     <svg class="rise" style="--i:3;width:440px;flex:none" viewBox="0 0 440 600" id="util18"></svg>
@@ -780,14 +807,14 @@ input[type=range]{accent-color:var(--teal);width:100%}
 <section class="slide" data-title="Workshop – 2nd homework">
   <header><div class="kicker">Workshop</div><h2>Submit as the 2<sup style="font-size:.55em">nd</sup> Homework</h2></header>
   <div class="body" style="flex-direction:column;gap:40px;justify-content:center">
-    <div class="lead rise" style="--i:0;max-width:1300px;font-size:30px"><b>Task:</b> Re-design the structure from the 1<sup>st</sup> Homework, considering <span class="hl">imposed loads</span> and <span class="hl">safety factors</span>. Compare design values of the sum of actions and resistance.</div>
+    <div class="lead rise" style="--i:0;max-width:1300px;font-size:30px"><b>Task:</b> Re-design the structure from the 1<sup>st</sup> Homework, considering <span class="hl">storage load</span>, <span class="hl">load factors</span> and <span class="hl">groundwater</span>, which the geologist found close to the footing. Compare design values of the sum of actions and resistance.</div>
     <div>
       <div class="kicker rise" style="--i:1;color:var(--teal)">Recommended values</div>
       <div class="chips">
         <div class="chip c rise" style="--i:2"><div class="k">q<sub>k</sub></div><div class="v">7.5 <small>kN/m²</small></div><div class="d">imposed load (storage)</div></div>
         <div class="chip rise" style="--i:3"><div class="k">γ<sub>G</sub></div><div class="v">1.35</div><div class="d">permanent actions</div></div>
         <div class="chip rise" style="--i:4"><div class="k">γ<sub>Q</sub></div><div class="v">1.50</div><div class="d">variable actions</div></div>
-        <div class="chip rise" style="--i:5"><div class="k">γ<sub>M</sub></div><div class="v">1.40</div><div class="d">soil strength</div></div>
+        <div class="chip rise" style="--i:5"><div class="k">water</div><div class="v">× 0.70</div><div class="d">soil strength σ<sub>Rd</sub></div></div>
       </div>
     </div>
     <div>
@@ -824,18 +851,18 @@ input[type=range]{accent-color:var(--teal);width:100%}
         <line x1="365" y1="100" x2="365" y2="300" stroke="#00554c" stroke-width="2"/><line x1="355" y1="100" x2="375" y2="100" stroke="#00554c" stroke-width="2"/><line x1="355" y1="300" x2="375" y2="300" stroke="#00554c" stroke-width="2"/>
         <text x="385" y="208" font-size="30" font-weight="700" fill="#00554c" class="mt">h</text>
         <g stroke="#00554c" stroke-width="3" marker-end="url(#a20t)"><line x1="110" y1="380" x2="110" y2="312"/><line x1="160" y1="380" x2="160" y2="312"/><line x1="210" y1="380" x2="210" y2="312"/><line x1="260" y1="380" x2="260" y2="312"/><line x1="310" y1="380" x2="310" y2="312"/></g>
-        <text x="330" y="370" font-size="22" fill="#00554c" class="mt">c<tspan font-size="14" dy="5">u,d</tspan></text>
+        <text x="330" y="370" font-size="22" fill="#00554c" class="mt">σ<tspan font-size="14" dy="5">Rd,w</tspan></text>
         <text x="210" y="420" text-anchor="middle" font-size="18" fill="#5d6f6c">contact area <tspan class="mt">A</tspan></text>
       </svg>
     </div>
     <div class="col" style="flex:1;justify-content:center">
       <div class="eqbox" style="padding:22px 30px">
-        <div class="eq step" data-s="1"><i>γ</i><sub>G</sub> · <i>g</i><sub>k</sub> + <i>γ</i><sub>Q</sub> · <i>q</i><sub>k</sub> = <i>c</i><sub>u,k</sub> / <i>γ</i><sub>M</sub> <span class="u" style="font-size:19px;color:#5d6f6c;font-family:var(--font)">&emsp;actions = resistance</span></div>
-        <div class="eq step" data-s="2"><i>g</i><sub>d</sub> + <i>q</i><sub>d</sub> = <i>c</i><sub>u,d</sub></div>
-        <div class="eq step" data-s="3"><i>g</i><sub>d</sub> = <i>c</i><sub>u,d</sub> − <i>q</i><sub>d</sub></div>
-        <div class="eq step" data-s="4"><span class="frac"><span><i>γ</i><sub>G</sub> · <i>V</i><sub>0</sub> · <i>ρ</i> · <i>g</i></span><span><i>A</i></span></span> = <i>c</i><sub>u,d</sub> − <i>q</i><sub>d</sub> <span class="u" style="font-size:19px;color:#5d6f6c;font-family:var(--font)">&emsp;with <span class="m">V</span><sub>0</sub> / <span class="m">A</span> = <span class="m">h</span></span></div>
-        <div class="eq step" data-s="5"><i>γ</i><sub>G</sub> · <i>h</i> · <i>ρ</i> · <i>g</i> = <i>c</i><sub>u,d</sub> − <i>q</i><sub>d</sub></div>
-        <div class="eq step" data-s="6" style="font-size:40px;margin-top:8px"><span style="background:#fde3d7;border-radius:12px;padding:4px 18px"><i>h</i> = <span class="frac"><span><i>c</i><sub>u,d</sub> − <i>q</i><sub>d</sub></span><span><i>γ</i><sub>G</sub> · <i>ρ</i> · <i>g</i></span></span></span></div>
+        <div class="eq step" data-s="1"><i>γ</i><sub>G</sub> · <i>g</i><sub>k</sub> + <i>γ</i><sub>Q</sub> · <i>q</i><sub>k</sub> = 0.70 · <i>σ</i><sub>Rd</sub> <span class="u" style="font-size:19px;color:#5d6f6c;font-family:var(--font)">&emsp;actions = resistance</span></div>
+        <div class="eq step" data-s="2"><i>g</i><sub>d</sub> + <i>q</i><sub>d</sub> = <i>σ</i><sub>Rd,w</sub></div>
+        <div class="eq step" data-s="3"><i>g</i><sub>d</sub> = <i>σ</i><sub>Rd,w</sub> − <i>q</i><sub>d</sub></div>
+        <div class="eq step" data-s="4"><span class="frac"><span><i>γ</i><sub>G</sub> · <i>V</i><sub>0</sub> · <i>ρ</i> · <i>g</i></span><span><i>A</i></span></span> = <i>σ</i><sub>Rd,w</sub> − <i>q</i><sub>d</sub> <span class="u" style="font-size:19px;color:#5d6f6c;font-family:var(--font)">&emsp;with <span class="m">V</span><sub>0</sub> / <span class="m">A</span> = <span class="m">h</span></span></div>
+        <div class="eq step" data-s="5"><i>γ</i><sub>G</sub> · <i>h</i> · <i>ρ</i> · <i>g</i> = <i>σ</i><sub>Rd,w</sub> − <i>q</i><sub>d</sub></div>
+        <div class="eq step" data-s="6" style="font-size:40px;margin-top:8px"><span style="background:#fde3d7;border-radius:12px;padding:4px 18px"><i>h</i> = <span class="frac"><span><i>σ</i><sub>Rd,w</sub> − <i>q</i><sub>d</sub></span><span><i>γ</i><sub>G</sub> · <i>ρ</i> · <i>g</i></span></span></span></div>
       </div>
       <div class="muted small noprint" style="font-size:15px">→ / Space reveals the next line.</div>
     </div>
@@ -987,7 +1014,7 @@ input[type=range]{accent-color:var(--teal);width:100%}
       <ol class="rise" style="--i:1">
         <li><b>von Mises stress</b> (Show result): min <b>12.75 kPa</b> at the top, max <b>61.79 kPa</b> at the base.</li>
         <li><b>Stress zz</b> in the pipeline: <b>−12.8 kPa</b> at the top (blue) to <b>−68.3 kPa</b> at the base (red).</li>
-        <li>Minus = <b>compression</b>. Compare σ<sub>zz</sub> at the base with <i class="m">c</i><sub>u,d</sub>.</li>
+        <li>Minus = <b>compression</b>. Compare σ<sub>zz</sub> at the base with <i class="m">σ</i><sub>Rd,w</sub> = 0.70 · 95 = 66.5 kPa. The small excess is a mesh error, see the next slide.</li>
       </ol>
       <div class="why rise" style="--i:2"><b>Units:</b> FreeCAD shows stress in Pa (here −6.830e+04 Pa = −68.3 kPa).</div>
     </div>
@@ -2398,8 +2425,8 @@ function utilBars(svg,o){
   el('text',{x:bx+bw/2,y:base+32,'text-anchor':'middle','font-size':19,'font-weight':700,fill:'#1b2a28'},svg,'Actions');
   el('text',{x:rx+bw/2,y:base+32,'text-anchor':'middle','font-size':19,'font-weight':700,fill:'#1b2a28'},svg,'Resistance');
 }
-utilBars(document.getElementById('util17'),{w:560,scale:2.8,parts:[[106,'G_d 106','#e46c3f'],[11.3,'Q_d 11.3','#f9b393']],total:117.3,R:125,totalLabel:'F_E,d = 117.3 kN',RLabel:'F_R,d = 125 kN',Rname:'Soil'});
-utilBars(document.getElementById('util18'),{w:440,bx:50,bw:130,gap:60,scale:7,parts:[[42.39,'g_d 42.39','#e46c3f'],[4.5,'q_d 4.5','#f9b393']],total:46.89,R:50,totalLabel:'46.89 kN/m²',RLabel:'50 kN/m²',Rname:'c_u,d'});
+utilBars(document.getElementById('util17'),{w:560,scale:2.8,parts:[[106,'G_d 106','#e46c3f'],[11.3,'Q_d 11.3','#f9b393']],total:117.3,R:122.5,totalLabel:'F_E,d = 117.3 kN',RLabel:'F_R,d = 122.5 kN',Rname:'Soil'});
+utilBars(document.getElementById('util18'),{w:440,bx:50,bw:130,gap:60,scale:7,parts:[[42.39,'g_d 42.39','#e46c3f'],[4.5,'q_d 4.5','#f9b393']],total:46.89,R:49,totalLabel:'46.89 kN/m²',RLabel:'49 kN/m²',Rname:'σ_Rd,w'});
 
 /* ================= Slide 21 FE drawings ================= */
 (function(){

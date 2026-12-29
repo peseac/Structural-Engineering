@@ -67,10 +67,12 @@ h1,h2,h3,.brand,.strip b{font-family:"Barlow Semi Condensed","Arial Narrow",Aria
 <div class="panel" id="panel" hidden></div>
 <div class="show">
 <div id="stage"><div id="tags"></div><button type="button" id="lock" data-a="lock:">Unlock 3D view</button></div>
-<div id="menu" class="row" role="group" aria-label="Explore the building"><button type="button" data-a="tab:loads">Loads</button><button type="button" data-a="tab:calc">Calculate</button><button type="button" data-a="tab:build">Construction</button><button type="button" data-a="tab:view">View</button><button type="button" data-a="tab:save">IFC and FreeCAD</button></div>
+<div id="menu" class="row" role="group" aria-label="Explore the building"><button type="button" data-a="tab:loads">Loads</button><button type="button" data-a="tab:calc">Calculate</button><button type="button" data-a="tab:build">Construction</button><button type="button" data-a="tab:view">View</button><button type="button" data-a="tab:save">IFC and FreeCAD</button><button type="button" data-a="file:html">Save as HTML</button></div>
 <p class="fine"><span id="hint">Click any part to ask why it is made of that material.</span> Invented teaching example, not a verified design. <b id="msg" role="status"></b></p>
 </div>
 </div>
+<!-- ===== end of the part shared with ARCHIP/Building ===== -->
+
 <nav class="strip" aria-label="Topics"><a class="timber" href="#timber"><b>Timber</b><span>5 tools</span></a><a class="steel" href="#steel"><b>Steel</b><span>1 tool</span></a><a class="concrete" href="#concrete"><b>Concrete</b><span>In preparation</span></a><a class="masonry" href="#masonry"><b>Masonry</b><span>In preparation</span></a><a class="mechanics" href="#mechanics"><b>Mechanics</b><span>2 tools</span></a></nav>
 
 <style>
@@ -199,6 +201,9 @@ footer{background:#171b1e;color:#eef0ef;padding:44px 4vw;display:grid;grid-templ
 <div><h2>For learning, not for sign-off</h2><p>These are educational tools. Verify every result independently before using it in a real design.</p><p>Inspired by the ArtCraft initiative and independent of it.</p><p>© 2026 Petr Sejkot</p></div>
 <nav aria-label="More"><h2>More</h2><a href="https://github.com/peseac/Structural-Engineering">Source code on GitHub</a><br><a href="https://github.com/peseac/Structural-Engineering/issues">Report an error</a></nav>
 </footer>
+<!-- ===== SAVE AS HTML: keep the page as it was before the scripts changed it; the scripts below are added when it is saved ===== -->
+<script id="src">const PAGE=document.documentElement.outerHTML;</script>
+<script id="state" type="application/json">{}</script>
 <script>
 document.getElementById('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('prompt').textContent);b.textContent='Copied'}catch{b.textContent='Select the text and copy it'}setTimeout(()=>b.textContent='Copy prompt',2000)});
 </script>
@@ -4459,9 +4464,14 @@ function solveFrame(m,co){
 /* ===== VIEW: the 3D building at the top of the page and its menu ===== */
 {
 const $=i=>document.getElementById(i),V=THREE,st=$('stage'),panel=$('panel');
+const TOOLS=''; /* address of the tools page, empty = this page */
+const SITE='https://peseac.github.io/Structural-Engineering/tools/'; /* published address, links in a saved copy lead here */
+/* links to separate apps, shown in the menu Calculate: part (key of STATIC) to [text, address], e.g. pad:['Footing calculator','concrete/footing/footing.html'] */
+const MORE=window.MORE||(window.MORE={});
 /* start state of the 3D view. lock:true = the picture stands still until the visitor unlocks it */
 const START={col:'material',off:[],stage:6,path:'',step:-1,mod:'',co:'CO1',q:'M',cut:'',pos:38.208,thru:true,glz:false,sel:-1,mat:'',tab:''};
 const S={...START,off:[],lock:true,view:'iso'};
+let saved={};try{saved=JSON.parse($('state').textContent);Object.assign(S,saved)}catch(e){}
 let R;try{R=new V.WebGLRenderer({antialias:true,alpha:true,stencil:true})}catch(e){st.insertAdjacentHTML('beforeend','<p class="nogl">This browser has no WebGL, so the 3D view cannot start. The menu below still calculates and saves files.</p>')}
 if(R)st.prepend(R.domElement);
 const scene=new V.Scene(),root=new V.Group();root.rotation.x=-Math.PI/2;scene.add(root);
@@ -4516,7 +4526,7 @@ const hot=()=>{if(S.mat)return Object.keys(T).filter(k=>T[k].m==S.mat);if(S.mod)
 let need=false;const draw=()=>{if(need||!R)return;need=true;requestAnimationFrame(()=>{need=false;R.render(scene,cam);tags()})};
 /* labels: topic, position, part type */
 const TAGS=[['mechanics',10,3.2,roofZ(3.2)+1.75,'deck'],['timber',5,10.2,roofZ(10.2),'deck'],['steel',7.5,12,3.2,'beamC'],['masonry',20.2,5.5,5,'gable'],['concrete',15,12.8,-.8,'pad']];
-$('tags').innerHTML=TAGS.map(t=>`<a class="tag ${t[0]}" href="#${t[0]}">${t[0][0].toUpperCase()+t[0].slice(1)}</a>`).join('');const tagE=[...$('tags').children];
+$('tags').innerHTML=TAGS.map(t=>`<a class="tag ${t[0]}" href="${TOOLS}#${t[0]}">${t[0][0].toUpperCase()+t[0].slice(1)}</a>`).join('');const tagE=[...$('tags').children];
 const lr=new V.Raycaster();
 const seen=p=>{const d=p.clone().sub(cam.position),l=d.length();lr.set(cam.position,d.normalize());lr.far=l-1.2;return!lr.intersectObjects(pick.filter(m=>m.parent.visible&&m.userData.big),false).some(q=>!S.cut||plane.distanceToPoint(q.point)>=0)};
 function tags(){const w=st.clientWidth,h=st.clientHeight,used=[];TAGS.forEach((t,i)=>{const p=w3(t[1],t[2],t[3]),e=tagE[i];let v=!S.path&&!S.mod&&!S.mat&&S.col=='material'&&(i?T[t[4]].st<=S.stage&&on(t[4]):LOADS.snow.visible)&&(!S.cut||plane.distanceToPoint(p)>=0)&&seen(p);
@@ -4565,13 +4575,13 @@ const TAB={
   return`<h2>Calculate a part</h2><div class="two"><label>Part<select id="s-mod">${Object.entries(STATIC).map(([k,q])=>`<option value="${k}"${k==S.mod?' selected':''}>${q.n}</option>`).join('')}</select></label><label>Combination<select id="s-co">${m.combinations.map(c=>`<option value="${c.id}"${c.id==S.co?' selected':''}>${esc(c.type)}: ${esc(c.name)}</option>`).join('')}</select></label></div>
 ${row([['M','Moment M'],['V','Shear V'],['N','Axial N']].map(q=>btn('q',q[0],q[1],S.q==q[0])).join(''))}${scheme(m,S.co,r,S.q)}
 <p><b>${S.q} from ${num(Math.min(...a))} to ${num(Math.max(...a))} ${UNIT[S.q]}</b></p><p class="fine">Reactions in kN${r.re.some(q=>q.M!=null)?' and kNm':''}: ${r.re.map(q=>`${q.node} (${['H','V','M'].filter(k=>q[k]!=null).map(k=>k+' '+num(q[k])).join(', ')})`).join(', ')}. ${S.q=='M'?'M is drawn on the tension side.':S.q=='N'?'Tension is positive.':''} Linear elastic, shear deformation neglected.</p>
-${row(`<a class="btn pri" target="_blank" rel="noopener" href="${eduBeamLink(toEduBeam(m,S.co))}">Open in EduBeam</a>${btn('file','edu','EduBeam file')}${btn('file','sk','Sketch2EduBeam file')}`)}<details><summary>Assumptions</summary><ul>${m.meta.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`},
+${MORE[S.mod]?`<div class="row" style="margin-bottom:8px"><a class="btn pri" href="${MORE[S.mod][1]}">${MORE[S.mod][0]}</a></div>`:''}${row(`<a class="btn${MORE[S.mod]?'':' pri'}" target="_blank" rel="noopener" href="${eduBeamLink(toEduBeam(m,S.co))}">Open in EduBeam</a>${btn('file','edu','EduBeam file')}${btn('file','sk','Sketch2EduBeam file')}`)}<details><summary>Assumptions</summary><ul>${m.meta.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`},
  build:()=>`<h2>Build it step by step</h2><ol>${STAGE.map((s,i)=>`<li>${btn('stage',i+1,s,S.stage==i+1)}</li>`).join('')}</ol>`,
  view:()=>`<h2>Look at it</h2>${row(Object.entries(VIEWS).map(([k,n])=>btn('view',k,n,S.view==k)).join(''))}<h3>Cut</h3>${row(btn('cut','','No cut',S.cut=='')+btn('cut','x','Across',S.cut=='x')+btn('cut','y','Along',S.cut=='y'))}${S.cut?`<input type="range" id="pos" min="0" max="100" step="any" value="${S.pos}" aria-label="Position of the cut">`:''}
 <h3>Colour by</h3>${row(btn('col','material','Material',S.col=='material')+btn('col','action','Main action',S.col=='action'))}${S.col=='action'?`<p class="fine">${Object.values(ACT).map(a=>`<span class="sw" style="background:${a[1]}"></span>${a[0]}`).join(' ')}</p>`:''}
 <h3>Show</h3><div class="checks">${['timber','steel','concrete','masonry'].map(k=>check(k,`${MAT[k].n}, ${(VOL[k]*MAT[k].rho/1000).toFixed(0)} t`,!S.off.includes(k))).join('')}${check('solid','Solid roof deck',!S.thru)}${check('glz','Glazing',S.glz)}</div>`,
  save:()=>`<h2>Take the model with you</h2><dl><div><dt>${btn('file','ifc','IFC model')}</dt><dd>IFC4 with materials, volumes and the reason for each material.</dd></div><div><dt>${btn('file','fc','FreeCAD macro')}</dt><dd>Builds the same solids in FreeCAD. Run it from the Macro menu.</dd></div><div><dt>${btn('file','all','Static models')}</dt><dd>All ${Object.keys(STATIC).length} static models in one JSON file, also easy for an AI to read.</dd></div></dl>`,
- part:()=>{const e=model[S.sel],t=T[e.t],m=MAT[t.m],g=modOf(e.t);return`<h2><span class="sw" style="background:${m.c}"></span>${t.n}</h2><p>${m.n}, ${m.g}. ${t.s}.</p><p><b>Main action: ${ACT[t.a][0].toLowerCase()}.</b> ${t.takes}</p><p><b>Why this material?</b> ${t.why}</p>${t.other?`<p><b>In another material:</b> ${t.other}</p>`:''}${row((g?btn('mod',g,'Calculate it'):'')+btn('file','part','FreeCAD macro of this part')+(t.m=='glass'?'':`<a class="btn" href="#${t.m}">${t.m[0].toUpperCase()+t.m.slice(1)} tools</a>`))}`}};
+ part:()=>{const e=model[S.sel],t=T[e.t],m=MAT[t.m],g=modOf(e.t);return`<h2><span class="sw" style="background:${m.c}"></span>${t.n}</h2><p>${m.n}, ${m.g}. ${t.s}.</p><p><b>Main action: ${ACT[t.a][0].toLowerCase()}.</b> ${t.takes}</p><p><b>Why this material?</b> ${t.why}</p>${t.other?`<p><b>In another material:</b> ${t.other}</p>`:''}${row((g?btn('mod',g,'Calculate it'):'')+btn('file','part','FreeCAD macro of this part')+(t.m=='glass'?'':`<a class="btn" href="${TOOLS}#${t.m}">${t.m[0].toUpperCase()+t.m.slice(1)} tools</a>`))}`}};
 function ui(){$('hero').classList.toggle('open',!!S.tab);panel.hidden=!S.tab;
  const f=document.activeElement,key=panel.contains(f)&&(f.dataset.a?`[data-a="${f.dataset.a}"]`:f.id?'#'+f.id:'');
  if(S.tab){panel.innerHTML='<button type="button" class="x" data-a="tab:" aria-label="Close this panel">Close</button>'+TAB[S.tab]();if(key){const q=panel.querySelector(key);q&&q.focus({preventScroll:true})}}
@@ -4615,7 +4625,13 @@ async function save(name,txt,type,z){try{if(host){if(z)await host.save({filename
  else if(window.claude&&claude.use)say('Saving is not available in this view. Open the page while signed in to claude.ai, or use the HTML file.');
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);say('Saved '+name+' to your downloads.')}}
  catch(e){say(e&&e.code=='declined'?'Not saved.':'Saving failed. Try again in a moment.')}}
+/* the page with its present view as one file that works offline */
+function pageHTML(){const home=/^http/.test(location.protocol)&&!window.claude?location.href.split('#')[0]:SITE,x='script';
+ const keep={...S,cam:S.lock?null:[...cam.position.toArray(),...ctl.target.toArray()]},all=[...document.scripts],from=all.findIndex(q=>q.id=='src');
+ const page=PAGE.replace(/<script(?! id="src")[\s\S]*?<\/script>/g,'').replace(/<\/body>\s*<\/html>\s*$/,'').replace(/ (href|src)="(?!#|[a-z]+:)([^"]*)"/g,(a,k,v)=>` ${k}="${new URL(v,home).href}"`);
+ return'<!DOCTYPE html>\n'+page+all.slice(from+1).filter(q=>!q.src&&document.body.contains(q)).map(q=>q.id=='state'?`<${x} id="state" type="application/json">${JSON.stringify(keep).replace(/</g,'\\u003c')}</${x}>`:q.outerHTML).join('\n')+'\n</body></html>\n'}
 function file(k){const m=S.mod&&STATIC[S.mod].m,j=v=>JSON.stringify(v,null,1);
+ if(k=='html')save(SITE.includes('/tools/')?'structural-engineering-tools.html':'four-material-building.html',pageHTML(),'text/html');
  if(k=='ifc')save('four-material-building.ifc',toIFC(),'application/x-step',true);
  if(k=='fc')save('four-material-building.FCMacro',toFreeCAD(),'text/x-python',true);
  if(k=='part')save(model[S.sel].name.replace(/\W+/g,'-').toLowerCase()+'.FCMacro',toFreeCAD([S.sel]),'text/x-python',true);
@@ -4624,7 +4640,7 @@ function file(k){const m=S.mod&&STATIC[S.mod].m,j=v=>JSON.stringify(v,null,1);
  if(k=='sk')save(S.mod+'.sketch2edubeam.json',j(m),'application/json')}
 if(R){R.shadowMap.enabled=true;R.shadowMap.type=V.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));
  const size=()=>{const w=st.clientWidth,h=st.clientHeight;if(w&&h){R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(S.lock)aim();draw()}};const ro=new ResizeObserver(size);ro.observe(st);size()}
-aim();ui();
+aim();if(saved.cam){cam.position.fromArray(saved.cam);ctl.target.fromArray(saved.cam,3);ctl.update()}ui();
 const mo=new MutationObserver(paint);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
 }
 </script>

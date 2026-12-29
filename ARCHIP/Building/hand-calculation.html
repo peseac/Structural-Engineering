@@ -1,0 +1,121 @@
+<!-- ===== HAND CALCULATION: only on the ARCHIP page. Opened from the menu Calculate or by the address four-material-building.html#hand-pad ===== -->
+<style>
+#hand{background:light-dark(#f1f2f1,#22272a);padding:36px 4vw 40px;scroll-margin-top:0}#hand[hidden]{display:none}
+.hc{max-width:1240px;margin:auto}.hc h2{font-size:clamp(30px,3vw,42px)}.hc h3{font-size:22px;margin:0 0 6px}
+.hc .lead{max-width:62ch;margin:10px 0 0}.hc .bar{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:12px 28px}
+.hc button{font:600 16px/1.25 Barlow,"Segoe UI",Arial,sans-serif;min-height:44px;padding:9px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.hc button:hover{border-color:var(--ink)}
+.hc .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;margin-top:24px;align-items:start}.hc .left{position:sticky;top:16px}
+.hc svg{display:block;width:100%;background:var(--bg)}.hc svg text{font:15px Barlow,Arial,sans-serif;fill:var(--ink)}
+.hc .given{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px 14px;margin:14px 0}.hc label{display:block;font-size:16px;line-height:1.3}
+.hc .in{display:flex;align-items:center;gap:8px;margin-top:4px}.hc input{font:400 17px Barlow,"Segoe UI",Arial,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink)}.hc .in span{flex:none;color:var(--mute)}
+.hc .step{border-top:1px solid var(--line);padding:18px 0}.hc .step:first-child{border:0;padding-top:0}.hc .step>p{max-width:64ch}
+.hc .own{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}.hc .own .in{width:215px;margin:0}.hc .mark{font-weight:600}
+.good{color:light-dark(#1d6b34,#7fd498)}.near{color:light-dark(#8a5200,#f0b95a)}.bad{color:light-dark(#b3261e,#ff9c92)}
+.hc input.good{border:2px solid light-dark(#1d6b34,#7fd498)}.hc input.near{border:2px solid light-dark(#8a5200,#f0b95a)}.hc input.bad{border:2px solid light-dark(#b3261e,#ff9c92)}
+.hc .sol{background:var(--bg);border:1px solid var(--line);padding:14px 18px;margin-top:12px;overflow-x:auto}.hc .sol[hidden]{display:none}.hc .sol p{margin-top:10px;font-size:16px;color:var(--mute);max-width:64ch}
+.hc math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",math;font-size:19px}.hc .sol math{font-size:21px;width:max-content;margin:0}.hc mtd{text-align:left;padding:7px 3px}.hc mtd:first-child{text-align:right}.hc label math{font-size:18px}
+.hc .verdict{font-size:19px;font-weight:600;margin-top:14px}
+@media(max-width:900px){.hc .cols{grid-template-columns:minmax(0,1fr)}.hc .left{position:static}.hc .sol math{font-size:18px}}
+@media print{.top,.hero,.strip,.filter,#topics,.use,footer,.hc button{display:none!important}.hc .left{position:static}#hand{padding:0}}
+</style>
+<section id="hand" aria-label="Hand calculation" hidden></section>
+<script>
+/* buttons in the menu Calculate: part of the building to [text, address] */
+window.MORE={pad:['Hand calculation, step by step','#hand-pad']};
+</script>
+<script>
+/* ===== HAND CALCULATIONS =====
+   A new example = a new entry in HAND with the same key as in STATIC, and a line in MORE above. It holds the given values, the steps and the picture.
+   Formulas are written in LaTeX as in the homework pages; tex() turns the small part used here into MathML, so nothing has to be loaded.
+   In a step: f = lines of the formula, split at & (left side & right side); v = result; bad = [value of a typical mistake, hint]. */
+const tex=(s,block)=>{
+ const G={gamma:'γ',sigma:'σ',rho:'ρ',tau:'τ',lambda:'λ',chi:'χ',alpha:'α',cdot:'·',le:'≤',ge:'≥',gt:'>',approx:'≈',Rightarrow:'⇒',pi:'π'},ID=/^[γσρτλχαπ]$/;let i=0;
+ const arg=()=>{if(s[i]=='{'){i++;const r=run('}');i++;return`<mrow>${r}</mrow>`}return atom()};
+ const sub=()=>{if(s[i]=='{'){const e=s.indexOf('}',i),t=s.slice(i+1,e);i=e+1;return/^\d+$/.test(t)?`<mn>${t}</mn>`:`<mtext>${t}</mtext>`}return s[i]>='0'&&s[i]<='9'?`<mn>${s[i++]}</mn>`:`<mi>${s[i++]}</mi>`};
+ const atom=()=>{const c=s[i];
+  if(c=='\\'){const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(i));i+=m[0].length;const k=m[1];
+   if(k=='frac'){const a=arg(),b=arg();return`<mfrac>${a}${b}</mfrac>`}if(k=='sqrt')return`<msqrt>${arg()}</msqrt>`;
+   if(k=='text'){const e=s.indexOf('}',i),t=s.slice(i+1,e);i=e+1;return`<mtext>${t}</mtext>`}
+   if(k==',')return'<mspace width="0.2em"></mspace>';if(k=='%')return'<mtext>%</mtext>';if(k=='quad')return'<mspace width="1em"></mspace>';
+   return ID.test(G[k])?`<mi>${G[k]}</mi>`:`<mo>${G[k]||k}</mo>`}
+  const n=/^\d[\d.\u202f]*/.exec(s.slice(i));if(n){i+=n[0].length;return`<mn>${n[0]}</mn>`}
+  i++;return/[a-zA-Z]/.test(c)?`<mi>${c}</mi>`:`<mo>${c=='-'?'−':c=='<'?'&lt;':c}</mo>`};
+ const run=end=>{let o='';while(i<s.length&&s[i]!=end){if(/\s/.test(s[i])){i++;continue}let a=atom(),lo='',up='';while(s[i]=='_'||s[i]=='^'){const k=s[i++];if(k=='_')lo=sub();else up=sub()}
+  o+=lo&&up?`<msubsup>${a}${lo}${up}</msubsup>`:lo?`<msub>${a}${lo}</msub>`:up?`<msup>${a}${up}</msup>`:a}return o};
+ if(!block)return`<math>${run()}</math>`;
+ const rows=s;return`<math display="block"><mtable displaystyle="true">${rows.map(r=>`<mtr>${r.split('&').map(q=>{s=q;i=0;return`<mtd>${run()}</mtd>`}).join('')}</mtr>`).join('')}</mtable></math>`};
+const mix=t=>t.replace(/\$([^$]+)\$/g,(a,b)=>tex(b)); /* text with $formulas$ */
+const fx=(v,d=1)=>{const[a,b]=Math.abs(v).toFixed(d).split('.');return(v<0?'-':'')+a.replace(/\B(?=(\d{3})+$)/g,'\u202f')+(b?'.'+b:'')};
+const HAND={
+ pad:{title:'Is the soil under the footing strong enough?',
+  lead:'The inner column stands on a square concrete pad. The pad spreads the column force over an area large enough for the soil. Work out each step yourself, type your value and compare. This is a course simplification, not a design to Eurocode 7.',
+  given:[
+   ['G','N_{G,k}','Permanent force of the column','kN',()=>-STATIC.colB.m.nodalLoads.find(l=>l.lc=='G').fz],
+   ['Q','N_{Q,k}','Imposed force of the column','kN',()=>-STATIC.colB.m.nodalLoads.find(l=>l.lc=='Q').fz],
+   ['a','a_f','Side of the square pad','m',()=>1.6],['h','h_f','Thickness of the pad','m',()=>.5],
+   ['R','\\sigma_{R,k}','Strength of the soil','kPa',()=>250]],
+  const:'Always used here: $\\gamma_G = 1.35$, $\\gamma_Q = 1.50$, $\\gamma_R = 1.40$, concrete $\\rho = 2500$ kg/m³, $g = 10$ m/s². The soil strength is an assumed value.',
+  solve(p){const N=1.35*p.G+1.5*p.Q,A=p.a**2,w=1.35*p.h*2500*10/1e3,s=N/A+w,Rd=p.R/1.4,U=s/Rd*100,Am=Rd>w?N/(Rd-w):NaN;return{N,A,w,s,Rd,U,Am,ok:s<=Rd}},
+  steps:(p,r)=>[
+   {t:'Force from the column',d:'Multiply the permanent and the imposed force by their partial factors and add them.',q:'N_{Ed}',u:'kN',v:r.N,n:1,
+    f:[`N_{Ed} & = \\gamma_G \\cdot N_{G,k} + \\gamma_Q \\cdot N_{Q,k}`,`& = 1.35 \\cdot ${fx(p.G)} + 1.50 \\cdot ${fx(p.Q)}`,`& = ${fx(r.N,2)}\\,\\text{kN}`],
+    bad:[[p.G+p.Q,'the partial factors are missing'],[1.35*(p.G+p.Q),'the imposed force needs γ_Q = 1.50'],[1.5*(p.G+p.Q),'the permanent force needs γ_G = 1.35'],[1.5*p.G+1.35*p.Q,'the two partial factors are swapped']],
+    note:'In the building this force is the reaction of the main girder: each inner column carries about 1.14 × 5 m of its length.'},
+   {t:'Area of the pad',d:'The whole base touches the soil and the force acts in its centre, so the full area counts.',q:'A_f',u:'m²',v:r.A,n:3,
+    f:[`A_f & = a_f^2 = ${fx(p.a,2)}^2 = ${fx(r.A,3)}\\,\\text{m}^2`],bad:[[4*p.a,'this is the perimeter'],[p.a*p.h,'this is the side face, not the base']]},
+   {t:'Weight of the pad',d:'The pad presses on the soil too. Its weight per square metre is thickness times density times g, multiplied by the partial factor.',q:'g_{d,f}',u:'kPa',v:r.w,n:2,
+    f:[`g_{d,f} & = \\gamma_G \\cdot h_f \\cdot \\rho \\cdot g`,`& = 1.35 \\cdot ${fx(p.h,2)} \\cdot 2500 \\cdot 10`,`& = ${fx(r.w*1e3,0)}\\,\\text{Pa} = ${fx(r.w,2)}\\,\\text{kPa}`],
+    bad:[[r.w/1.35,'γ_G is missing'],[r.w/10,'g is missing: this is a mass, not a weight'],[r.w*r.A,'this is the whole weight in kN, divide it by the area']]},
+   {t:'Stress in the soil',d:'Divide the column force by the area and add the weight of the pad.',q:'\\sigma_f',u:'kPa',v:r.s,n:1,
+    f:[`\\sigma_f & = \\frac{N_{Ed}}{A_f} + g_{d,f}`,`& = \\frac{${fx(r.N,2)}}{${fx(r.A,3)}} + ${fx(r.w,2)}`,`& = ${fx(r.s)}\\,\\text{kPa}`],
+    bad:[[r.N/r.A,'the weight of the pad is missing'],[r.N/r.A+r.w/1.35,'the weight of the pad is without γ_G']],
+    note:'1 kN/m² = 1 kPa, so kN and m² give kPa directly.'},
+   {t:'Design strength of the soil',d:'A load is multiplied by its factor. A strength is divided by its factor.',q:'\\sigma_{R,d}',u:'kPa',v:r.Rd,n:1,
+    f:[`\\sigma_{R,d} & = \\frac{\\sigma_{R,k}}{\\gamma_R} = \\frac{${fx(p.R)}}{1.40} = ${fx(r.Rd)}\\,\\text{kPa}`],bad:[[p.R*1.4,'divide by γ_R, do not multiply'],[p.R,'γ_R is missing'],[p.R/1.35,'the soil strength uses γ_R = 1.40']]},
+   {t:'Compare',d:'The stress must not be larger than the design strength. Their ratio tells how much of the strength is used.',q:'UF_f',u:'%',v:r.U,n:1,
+    f:[`\\sigma_f & ${r.ok?'\\le':'\\gt'} \\sigma_{R,d}`,`${fx(r.s)} & ${r.ok?'\\le':'\\gt'} ${fx(r.Rd)}\\,\\text{kPa}`,`UF_f & = \\frac{\\sigma_f}{\\sigma_{R,d}} = \\frac{${fx(r.s)}}{${fx(r.Rd)}} = ${fx(r.U)}\\,\\%`,...(r.Am?[`a_{min} & = \\sqrt{\\frac{N_{Ed}}{\\sigma_{R,d} - g_{d,f}}}`,`& = \\sqrt{\\frac{${fx(r.N,2)}}{${fx(r.Rd)} - ${fx(r.w,2)}}} = ${fx(Math.sqrt(r.Am),2)}\\,\\text{m}`]:[])],
+    bad:[[r.U/100,'multiply by 100 to get per cent'],[1e4/r.U,'the ratio is upside down']],
+    note:r.Am?'The last line is the smallest side of the pad that this soil allows. Round it up.':'The weight of the pad alone is more than this soil can carry.'}],
+  verdict:r=>r.ok?`The soil is strong enough. ${fx(r.U)} % of its design strength is used.`:`The soil is not strong enough: ${fx(r.U)} %. ${r.Am?`The pad needs a side of at least ${(Math.ceil(Math.sqrt(r.Am)*20-1e-9)/20).toFixed(2)} m.`:'Choose a stronger soil layer.'}`,
+  left:'Left out to keep it simple: the soil and floor on top of the pad (they would add roughly 15 to 20 kPa in the building), the weight of the column and its pedestal, any eccentricity of the force, and settlement.',
+  figure(p,r){
+   const W=440,cx=220,sc=Math.min(150,250/p.a),b=p.a*sc,h=Math.min(110,Math.max(16,p.h*sc)),yt=170,yb=yt+h,x0=cx-b/2,x1=cx+b/2,m=Math.max(r.s,r.Rd),k=95/m,ys=yb+r.s*k,yr=yb+r.Rd*k,n=v=>v.toFixed(1),L=r.ok?'var(--load)':'light-dark(#b3261e,#ff9c92)';
+   const ar=(x,y1,y2,w,c)=>{const e=y2>y1?-1:1;return`<path d="M${n(x)} ${n(y1)}V${n(y2+e*w*3)}" stroke="${c}" stroke-width="${w}"/><path d="M${n(x)} ${n(y2)}l${w*2} ${e*w*3.6}h${-w*4}z" fill="${c}"/>`};
+   const T=(x,y,t,a='start',c='')=>`<text x="${n(x)}" y="${n(y)}" text-anchor="${a}"${c?` style="fill:${c};font-weight:600"`:''}>${t}</text>`,S=(a,b)=>`${a}<tspan dy="4" font-size="12">${b}</tspan><tspan dy="-4"> </tspan>`;
+   return`<svg viewBox="0 0 ${W} 400" role="img" aria-label="Section of the footing with the column force and the stress in the soil"><rect y="128" width="${W}" height="272" fill="var(--soil)" opacity=".3"/><rect y="112" width="${W}" height="16" fill="${MAT.concrete.c}"/>
+<rect x="${cx-22}" y="128" width="44" height="42" fill="${MAT.concrete.c}"/><rect x="${n(x0)}" y="${yt}" width="${n(b)}" height="${n(h)}" fill="${MAT.concrete.c}"/><path d="M${cx-10} 40V112H${cx+10}V40M${cx} 40V112" fill="none" stroke="${MAT.steel.c}" stroke-width="4"/><rect x="${cx-16}" y="107" width="32" height="5" fill="${MAT.steel.c}"/>
+${ar(cx,2,40,4,'var(--ink)')}${T(cx+18,22,`${S('N','Ed')}= ${fx(r.N)} kN`,'start','var(--ink)')}
+<rect x="${n(x0)}" y="${n(yb)}" width="${n(b)}" height="${n(r.s*k)}" fill="${L}" opacity=".22"/>${[.07,.24,.41,.59,.76,.93].map(t=>ar(x0+b*t,ys,yb+1,2,L)).join('')}
+<path d="M${n(x0-22)} ${n(yr)}H${n(x1+22)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>
+${T(cx,yb+118,`${S('σ','f')}= ${fx(r.s)} kPa`,'middle',L)}${T(cx,yb+140,`dashed line: ${S('σ','R,d')}= ${fx(r.Rd)} kPa`,'middle')}
+<path d="M${n(x0)} 150H${cx-24}M${cx+24} 150H${n(x1)}M${n(x0)} 144v22M${n(x1)} 144v22" stroke="var(--ink)" fill="none"/>${T(x0+4,144,`${S('a','f')}= ${fx(p.a,2)} m`)}
+<path d="M${n(x1+12)} ${yt}V${n(yb)}M${n(x1+7)} ${yt}h10M${n(x1+7)} ${n(yb)}h10" stroke="var(--ink)"/>${T(x1+20,(yt+yb)/2+5,`${fx(p.h,2)} m`)}</svg>`}}};
+/* the page part that shows one example */
+const handOpen=(()=>{const box=document.getElementById('hand'),$=i=>document.getElementById(i);let key='',val={},own={},open=new Set(),P,H;
+ const rd=t=>{const v=parseFloat(String(t).replace(/[\s\u202f\u00a0]/g,'').replace(',','.'));return Number.isFinite(v)?v:null};
+ /* compare: 1 % is correct, 5 % is probably rounding, then the typical mistakes */
+ const judge=(s,t)=>{if(String(t||'').trim()=='')return['',''];const v=rd(t);if(v==null)return['bad','Type a number'];const e=q=>Math.abs(v-q)/Math.abs(q||1);if(e(s.v)<=.01)return['good','✓ Correct'];
+  for(const[q,h]of s.bad||[])if(Number.isFinite(q)&&e(q)<=.004)return['bad','✗ '+h.replace(/^[a-z]/,c=>c.toUpperCase())];if(e(s.v)<=.05)return['near','≈ Close, check the rounding'];
+  for(const k of[1e3,1e-3,1e6,1e-6])if(e(s.v*k)<=.01)return['bad','✗ Right digits, check the units'];return['bad','✗ Not yet, open the calculation']};
+ const marks=()=>P.forEach((s,i)=>{const[c,t]=judge(s,own[i]);$('h-own'+i).className=c;const m=$('h-mark'+i);m.className='mark '+c;m.innerHTML=t.replace(/γ_([GQR])/g,'γ<sub>$1</sub>')});
+ /* only the results are redrawn while typing, so the cursor stays where it is */
+ const update=()=>{const bad=H.given.some(g=>!(val[g[0]]>0||(val[g[0]]===0&&/^[GQ]$/.test(g[0]))));$('h-warn').hidden=!bad;$('h-out').style.opacity=bad?.35:1;if(bad)return;
+  const r=H.solve(val);P=H.steps(val,r);$('h-fig').innerHTML=H.figure(val,r);P.forEach((s,i)=>{const o=$('h-sol'+i);o.innerHTML=tex(s.f,1)+(s.note?`<p>${mix(s.note)}</p>`:'');o.hidden=!open.has(i);const b=$('h-btn'+i);b.textContent=open.has(i)?'Hide calculation':'Show calculation';b.setAttribute('aria-expanded',open.has(i))});
+  const all=open.has(P.length-1),v=$('h-ver');v.textContent=all?H.verdict(r):'';v.className='verdict '+(r.ok?'good':'bad');$('h-all').textContent=open.size==P.length?'Hide all steps':'Show all steps';marks()};
+ const reset=()=>{H.given.forEach(g=>{val[g[0]]=+g[4]().toFixed(3);$('h-g'+g[0]).value=val[g[0]]});update()};
+ const show=k=>{if(!HAND[k])return;if(k!=key){key=k;H=HAND[k];val={};own={};open=new Set();H.given.forEach(g=>val[g[0]]=+g[4]().toFixed(3));P=H.steps(val,H.solve(val));
+   box.innerHTML=`<div class="hc"><div class="bar"><div><h2>${H.title}</h2><p class="lead">${H.lead}</p></div><button type="button" id="h-close">Close</button></div>
+<div class="cols"><div class="left"><div id="h-fig"></div><h3 style="margin-top:18px">Given values</h3><div class="given">${H.given.map(g=>`<label for="h-g${g[0]}">${g[2]} ${tex(g[1])}<span class="in"><input id="h-g${g[0]}" data-g="${g[0]}" inputmode="decimal" autocomplete="off" value="${val[g[0]]}"><span>${g[3]}</span></span></label>`).join('')}</div><p class="bad" id="h-warn" role="alert" hidden>Fill in all given values with positive numbers.</p>
+<div class="row"><button type="button" id="h-reset">Values of the building</button></div><p class="fine" style="margin-top:12px">${mix(H.const)}</p></div>
+<div id="h-out">${P.map((s,i)=>`<div class="step"><h3>${s.t}</h3><p>${mix(s.d)}</p><div class="own"><label for="h-own${i}">Your ${tex(s.q)}</label><span class="in"><input id="h-own${i}" data-o="${i}" inputmode="decimal" autocomplete="off"><span>${s.u}</span></span><button type="button" id="h-btn${i}" data-s="${i}" aria-controls="h-sol${i}"></button><span class="mark" id="h-mark${i}" role="status"></span></div><div class="sol" id="h-sol${i}"></div></div>`).join('')}
+<p id="h-ver" class="verdict" role="status"></p><div class="row" style="margin-top:14px"><button type="button" id="h-all"></button></div><p class="fine" style="margin-top:14px;max-width:70ch">${H.left}</p></div></div></div>`;update()}
+  box.hidden=false;box.scrollIntoView({block:'start'})};
+ box.addEventListener('input',e=>{const g=e.target.dataset.g,o=e.target.dataset.o;if(g){val[g]=rd(e.target.value);update()}else if(o){own[o]=e.target.value;marks()}});
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){const i=+b.dataset.s;open.has(i)?open.delete(i):open.add(i);update()}
+  else if(b.id=='h-all'){open=open.size==P.length?new Set():new Set(P.map((s,i)=>i));update()}else if(b.id=='h-reset')reset();
+  else if(b.id=='h-close'){box.hidden=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}document.getElementById('hero').scrollIntoView()}});
+ return show})();
+/* the address #hand-... opens an example */
+{const go=()=>{const m=/^#hand-(\w+)$/.exec(location.hash);if(m)handOpen(m[1])};addEventListener('hashchange',go);go();
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#hand-"]');if(a&&a.hash==location.hash)go()})}
+</script>

@@ -32,9 +32,13 @@ This folder does not need anything outside itself. Links between its files are r
 
 A filtered list has its own address that can be sent to students: `index.html?show=connections`, `index.html?show=connections,czech`, `index.html?find=screw`.
 
+## Links from the building to separate apps
+
+`MORE` in the script of `index.html` connects a part of the building with an app. Its button then appears in the menu Calculate.
+
 ## A page for a school or course
 
-Make a separate page outside `tools/` and link to the tools here. Do not copy them, so that a correction reaches everyone.
+Make a separate page outside `tools/` and link to the tools here. Do not copy them, so that a correction reaches everyone. The ARCHIP page of the building is made from this page by `ARCHIP/Building/make_from_tools.py`. Run it after a change of the building.
 
 ## Third-party software
 
