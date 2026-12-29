@@ -50,10 +50,26 @@ const EXAMPLE = {
     t_chi: '0.5619',      // instability factor k_c [-]
     t_sig: '7.26',         // maximal design stress sigma_c,0,d [MPa]
     t_Nb: '290400',       // design buckling resistance N_c,0,d [N]
-    t_ut: '86.1'          // utilization factor [%]
+    t_ut: '86.1',         // utilization factor [%]
+    // ---- FreeCAD model of the timber column (example: CalculiX, 2nd order tetrahedra, 50 mm) ----
+    fe_Er: '3531',        // reduced modulus E_red = E_0,05 * N_c,0,d / N_cr [MPa]
+    fe_b: '200',          // Box Length [mm]
+    fe_h: '200',          // Box Width [mm]
+    fe_L: '2000',         // Box Height = half of the critical length [mm]
+    fe_bc: 'base',        // supports: 'base', 'z', 'both', 'side', 'none'
+    fe_F: '250000',       // force on the top face N_E,d [N]
+    fe_dir: 'down',       // force direction: 'down', 'up', 'side'
+    fe_mesh: '50',        // maximum element size [mm]
+    fe_ord: '2nd',        // element order: '1st', '2nd'
+    fe_type: 'buckling',  // analysis type
+    bf1: '2.427',         // buckling factor of run 1 with E_0,05 [-]
+    bf2: '1.158',         // buckling factor of run 2 with E_red [-]
+    fe_N: '289500',       // critical force = factor of run 2 * force [N]
+    shape_u: 'ok'         // plot of the first buckling shape: 'ok', 'wrong', 'missing' ('' = not assessed)
 };
 // The example (fixed): before the deadline only this case is checked in full
-const EX = { N: 250000, L: 4000, s_mat: '1.4307', D: 139.7, t: 6, t_mat: 'C24', b: 200 };
+const EX = { N: 250000, L: 4000, s_mat: '1.4307', D: 139.7, t: 6, t_mat: 'C24', b: 200,
+    fe: { fe_bc: 'base', fe_dir: 'down', fe_mesh: '50', fe_ord: '2nd', fe_type: 'buckling', bf1: '2.427', bf2: '1.158', fe_N: '289500', shape_u: 'ok' } };
 
 /* ==================================================================
    SETTINGS – materials and tolerances
@@ -372,7 +388,36 @@ table.cmp td:last-child:not(:first-child), table.cmp th:last-child:not(:first-ch
             <td><div class="inwrap"><input id="t_Nb" inputmode="decimal"><span class="u">N</span></div></td></tr>
         <tr><td class="lbl">Utilization factor $N_{E,d}/N_{R,d}$</td>
             <td><div class="inwrap"><input id="t_ut" inputmode="decimal"><span class="u">%</span></div></td></tr>
-    </table>
+<tr class="section"><td colspan="2">FreeCAD model of the timber column</td></tr>
+        <tr><td class="lbl">Reduced modulus $E_{red}$</td>
+            <td><div class="inwrap"><input id="fe_Er" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Box Length <small>(Part → Box)</small></td>
+            <td><div class="inwrap"><input id="fe_b" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Width</td>
+            <td><div class="inwrap"><input id="fe_h" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Height <small>(half of $L_{cr}$)</small></td>
+            <td><div class="inwrap"><input id="fe_L" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+<tr><td class="lbl">Supports <small>(ConstraintFixed)</small></td>
+            <td><select id="fe_bc" class="sel"><option value="">– not entered –</option><option value="base">only the base face fixed</option><option value="z">base face held only in z</option><option value="both">base and top face held</option><option value="side">another face fixed</option><option value="none">no support</option></select></td></tr>
+                <tr><td class="lbl">Force on the top face <small>($N_{E,d}$)</small></td>
+            <td><div class="inwrap"><input id="fe_F" inputmode="decimal"><span class="u">N</span></div></td></tr>
+<tr><td class="lbl">Force direction</td>
+            <td><select id="fe_dir" class="sel"><option value="">– not entered –</option><option value="down">down (arrows push the column)</option><option value="up">up (arrows pull the column)</option><option value="side">sideways</option></select></td></tr>
+                <tr><td class="lbl">Mesh maximum size <small>(Netgen or Gmsh)</small></td>
+            <td><div class="inwrap"><input id="fe_mesh" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+<tr><td class="lbl">Element order <small>(Netgen: “Second order”)</small></td>
+            <td><select id="fe_ord" class="sel"><option value="">– not entered –</option><option value="1st">1st (not ticked)</option><option value="2nd">2nd (ticked)</option></select></td></tr>
+        <tr><td class="lbl">Analysis type <small>(solver)</small></td>
+            <td><select id="fe_type" class="sel"><option value="">– not entered –</option><option value="buckling">Buckling</option><option value="static">Static</option><option value="frequency">Frequency</option><option value="thermo">Thermo mechanical</option><option value="check">Check Mesh</option></select></td></tr>
+                <tr><td class="lbl">Buckling factor, run 1 <small>(with $E_{0,05}$)</small></td>
+            <td><div class="inwrap"><input id="bf1" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Buckling factor, run 2 <small>(with $E_{red}$)</small></td>
+            <td><div class="inwrap"><input id="bf2" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Critical force from run 2 <small>(factor · force)</small></td>
+            <td><div class="inwrap"><input id="fe_N" inputmode="decimal"><span class="u">N</span></div></td></tr>
+<tr><td class="lbl">Plot of the 1st buckling shape <small>(visual check by the teacher)</small></td>
+            <td><select id="shape_u" class="sel"><option value="">– not assessed –</option><option value="ok">submitted, correct</option><option value="wrong">submitted, wrong shape</option><option value="missing">missing</option></select></td></tr>
+            </table>
 
     <button onclick="calculate()">Check the answers</button>
     <div class="btnrow">
@@ -411,10 +456,10 @@ const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>
 const LBL = {};
 document.querySelectorAll('.sidebar td.lbl').forEach(td => { const f = td.closest('tr').querySelector('input[id], select[id]'); if (f) LBL[f.id] = td.innerHTML; });
 const LOCK = '<td class="na lockc">🔒</td>';
-function valOf(id) { const v = $(id).value.trim(), u = $(id).closest('tr').querySelector('span.u'); return v ? e(v) + (u && u.textContent !== '–' ? ' ' + u.innerHTML : '') : '–'; }
-function table(p) {
+function valOf(id) { const el = $(id); if (el.tagName === 'SELECT') return el.value ? e(el.options[el.selectedIndex].text) : '–'; const v = $(id).value.trim(), u = $(id).closest('tr').querySelector('span.u'); return v ? e(v) + (u && u.textContent !== '–' ? ' ' + u.innerHTML : '') : '–'; }
+function table(p, ids) {
     return '<div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Correct value</th><th>Difference</th><th>Result</th></tr>'
-        + ROWS.map(r => p + r).map(id => `<tr><td>${LBL[id]}</td><td>${valOf(id)}</td>${LOCK}${LOCK}${LOCK}</tr>`).join('') + '</table></div>';
+        + (ids || ROWS.map(r => p + r)).map(id => `<tr><td>${LBL[id]}</td><td>${valOf(id)}</td>${LOCK}${LOCK}${LOCK}</tr>`).join('') + '</table></div>';
 }
 function countdown() {
     const el = $('lockCount'); if (!el) return;
@@ -439,7 +484,9 @@ function preview() {
     <b>The worked example is checked in full already now</b> – click “Load worked example”.
     You can fill in your values now and keep them with “Save HTML with filled values”; the saved page shows the full check after the deadline.</div>
     <p>Checked: every number of the answer sheet, step by step. If one step is wrong and the next ones follow from it correctly, they are marked as follow-up errors and not counted again. Values within 1 % are correct.</p>
-    <h2>1. Steel column</h2>` + table('s_') + gen(SY.s, '', '0.2', UTIL.s) + '<h2>2. Timber column</h2>' + table('t_') + gen(SY.t, '', '0.3', UTIL.t);
+    <h2>1. Steel column</h2>` + table('s_') + gen(SY.s, '', '0.2', UTIL.s) + '<h2>2. Timber column</h2>' + table('t_') + gen(SY.t, '', '0.3', UTIL.t) + '<h2>3. FreeCAD model of the timber column</h2>' + table('', FE_IDS)
+        + String.raw`<div class="formula-box"><h4>How it will be checked</h4><p>The same model is calculated twice with the load $N_{E,d}$: with $E_{0,05}$ (Euler) and with the reduced modulus (Eurocode). The base is fixed, the top is free and the height of the box is $L_{cr}/2$.</p>
+        $$E_{red} = E_{0,05}\cdot\frac{N_{c,0,d}}{N_{cr}},\qquad \text{factor 1} \approx \frac{N_{cr}}{N_{E,d}},\qquad \text{factor 2} \approx \frac{N_{c,0,d}}{N_{E,d}} = \frac{1}{\text{utilization}}$$</div>`;
     typeset(el); countdown();
     if (!tick) tick = setInterval(() => { countdown(); if (Date.now() >= unlockAt) { clearInterval(tick); tick = null; calculate(); } }, 30000);
 }
@@ -618,7 +665,7 @@ function diagFor(key, R) {
         chi: [[1 / (R.phi + Math.sqrt(R.phi ** 2 + R.lam ** 2)), 'There is a minus under the square root.'], [1 / (R.phi - Math.sqrt(R.phi ** 2 - R.lam ** 2)), 'There is a plus in front of the square root.'], [1 / (R.phi + R.phi ** 2 - R.lam ** 2), 'The square root is missing.'], [1 / R.lam ** 2, 'This is Euler’s curve 1/λ²; the Eurocode reduction factor includes the imperfections.']],
         sig: [[R.chi * R.fk, 'The characteristic strength was used instead of the design strength.'], [R.Ncr / R.A, 'This is Euler’s critical stress; the Eurocode critical stress is lower.'], [R.N / R.A, 'This is the stress caused by the load, not the maximal design stress.'], [R.fd, 'The reduction factor is missing.']],
         Nb: [[R.chi * R.fk * R.A, 'The characteristic strength was used instead of the design strength.'], [R.Ncr, 'This is Euler’s critical force; the Eurocode resistance is lower.']],
-        ut: [[R.NR / R.N * 100, 'The fraction is upside down: load divided by resistance.'], [R.N / R.Ncr * 100, 'The load was compared with Euler’s force – that is not enough, see part 3.'], [R.N / R.Nc * 100, 'The load was compared with the strength only; the buckling resistance is lower.'], [R.ut / 100, 'Write the utilization in per cent.']]
+        ut: [[R.NR / R.N * 100, 'The fraction is upside down: load divided by resistance.'], [R.N / R.Ncr * 100, 'The load was compared with Euler’s force – that is not enough, see part 4.'], [R.N / R.Nc * 100, 'The load was compared with the strength only; the buckling resistance is lower.'], [R.ut / 100, 'Write the utilization in per cent.']]
     }[key] || [];
     return (u, c) => { for (const [x, t] of T) if (ok(x) && relDiff(x, c) > TOL.ok && relDiff(u, x) <= 0.006) return t; return diagGeneric(u, c); };
 }
@@ -687,13 +734,438 @@ function columnHtml(R) {
     return h;
 }
 
+/* ---------------- FreeCAD: buckling analysis of the timber column, twice – with E_0,05 (Euler) and with E_red (Eurocode) ----------------
+   Model: cantilever (base fixed, top free) of the height L_cr / 2, so its critical length is L_cr. Load on the top: N_E,d. */
+const NU = 0.3, FEA = { ok: 0.03, near: 0.10, cMesh: 3.2, minEl1: 8, minEl2: 2 };
+const FE_IDS = ['fe_Er', 'fe_b', 'fe_h', 'fe_L', 'fe_bc', 'fe_F', 'fe_dir', 'fe_mesh', 'fe_ord', 'fe_type', 'bf1', 'bf2', 'fe_N', 'shape_u'];
+let SCENE = null;
+let VIEW = { yaw: -0.62, pitch: 0.32, zoom: 1, mode: 'shape', mesh: true, bc: true, zf: 0.5,
+             locked: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) };   // touch screens: locked, so the page scrolls
+const val = id => document.getElementById(id).value;
+const selTxt = id => { const el = document.getElementById(id); return el.value ? esc(el.options[el.selectedIndex].text) : '–'; };
+function typed(id) {   // the value as written by the student, decimal point and grouped thousands
+    const s = document.getElementById(id).value.replace(/[\s  ']/g, '').replace(',', '.').replace(/[<>&]/g, '');
+    const p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return p.join('.');
+}
+function unitSlip(u, c) {   // value off by a power of 10 typical for unit prefixes → unit error
+    for (const k of [3, 6, 9, 12, -3, -6, -9, -12, 2, 4, 8, -2, -4, -8]) {
+        if (relDiff(u * Math.pow(10, k), c) <= 0.01) {
+            const f = { 2: '100', 3: '1000', 4: '10^4', 6: '10^6', 8: '10^8', 9: '10^9', 12: '10^12' }[Math.abs(k)];
+            return `${f} times too ${k > 0 ? 'small' : 'large'} – check the units`;
+        }
+    }
+    return '';
+}
+function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function init3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE) return;
+    const pts = new Map();   // active pointers (fingers / mouse)
+    let pinch = null, tap = null;
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+    cv.addEventListener('pointerdown', e => {
+        if (VIEW.locked) { tap = [e.clientX, e.clientY, Date.now()]; return; }   // the page scrolls as usual
+        pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+        if (pts.size === 2) pinch = { d: dist(), z: VIEW.zoom };
+    });
+    cv.addEventListener('pointermove', e => {
+        if (VIEW.locked || !pts.has(e.pointerId)) return;
+        const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size >= 2) { if (pinch) { VIEW.zoom = Math.min(4, Math.max(0.4, pinch.z * dist() / pinch.d)); draw3D(); } return; }
+        VIEW.yaw -= (e.clientX - prev[0]) * 0.01;
+        VIEW.pitch = Math.min(1.45, Math.max(0.05, VIEW.pitch + (e.clientY - prev[1]) * 0.008));
+        draw3D();
+    });
+    const up = e => {
+        pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+        cv.style.cursor = VIEW.locked ? 'default' : 'grab';
+        if (VIEW.locked && tap && e.type === 'pointerup' && Date.now() - tap[2] < 400 && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 10) flashLock();
+        tap = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { if (VIEW.locked) return; e.preventDefault(); VIEW.zoom = Math.min(4, Math.max(0.4, VIEW.zoom * Math.exp(-e.deltaY * 0.0012))); draw3D(); }, { passive: false });
+    draw3D();
+}
+
+function flashLock() {   // a tap on the locked view points at the lock button
+    const b = document.getElementById('b3lock'); if (!b) return;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+window.addEventListener('resize', () => draw3D());
+window.addEventListener('beforeprint', () => draw3D());
+
+
+function statusTable(rows, head = 'FreeCAD input') {
+    let t = `<div class="wrap"><table class="cmp"><tr><th>${head}</th><th>Student's value</th><th>Expected</th><th>Result</th></tr>`;
+    for (const r of rows) {
+        const lbl = { ok: '✔ correct', near: '≈ acceptable', bad: '✘ wrong', na: '– not entered' }[r.st];
+        t += `<tr><td>${r.label}</td><td>${r.yours}</td><td>${r.exp}</td><td class="${r.st}">${lbl}${r.hint ? `<small>${r.hint}</small>` : ''}</td></tr>`;
+        markEl(r.id, r.st);
+        const plainHint = String(r.hint || '').replace(/<[^>]+>/g, '');
+        if (r.st === 'bad') FB.errors.push(`FreeCAD ${r.plain} (${r.fb ? r.fb + (plainHint ? ' – ' : '') : ''}${plainHint})`);
+        else if (r.st === 'near' && plainHint) FB.notes.push(`FreeCAD ${r.plain}: ${plainHint}`);
+        else if (r.st === 'na') FB.missing.push(`FreeCAD ${r.plain}`);
+    }
+    return t + '</table></div>';
+}
+
+
+function feaPrepare(R) {
+    const uF = num('fe_F'), F = ok(uF) && uF > 0 ? uF : R.N, s = num('fe_mesh'), ord = val('fe_ord');
+    const shear = 1 / (1 + R.Ncr / (5 / 6 * R.E / (2 * (1 + NU)) * R.A));   // the solid model includes the shear deformation
+    const mesh = q => ok(s) && s > 0 ? 1 + FEA.cMesh * Math.min(0.5, s / R.b) ** 2 : 1.05;   // 1st order tetrahedra are too stiff
+    const mf = ord === '1st' ? mesh() : 1, top = ord ? mf : mesh();   // order not entered: both orders are accepted
+    const Er = R.E * R.Nb / R.Ncr;
+    return { F, uF, s, ord, shear, mf, Er, H: R.L / 2, b1: R.Ncr / F * shear, b2: R.Nb / F * shear, e1: R.Ncr / F * shear * mf, e2: R.Nb / F * shear * mf, top: top / mf };
+}
+function gradeBf(u, e, top) {
+    if (!ok(u)) return 'na';
+    const lo = Math.min(e, e * top), hi = Math.max(e, e * top), inside = t => u >= lo * (1 - t) && u <= hi * (1 + t);
+    return inside(FEA.ok) ? 'ok' : inside(FEA.near) ? 'near' : 'bad';
+}
+function diagBf(u, e, R, FE, run) {
+    if (u < 0) return 'A negative buckling factor means that the force pulls the column. The arrows must point down – tick “Reverse direction”.';
+    const r = u / e, o = run === 1 ? FE.e2 : FE.e1;
+    if (near(u / o, 1)) return run === 1 ? 'This is the factor for E_red; the first run needs E_0,05.' : 'This is the factor for E_0,05; the second run needs the reduced modulus E_red.';
+    if (near(r, 0.25, 0.1)) return 'The factor is 4 times smaller: the box has probably the full height L_cr. The base is fixed and the top is free, so the model needs only half of the critical length.';
+    if (near(r, 4, 0.1)) return 'The factor is 4 times larger: the top of the column is probably held sideways, or the box is too short. The top must be free.';
+    if (near(r, 9, 0.1)) return 'This factor belongs to the 2nd buckling mode; the first one is needed.';
+    if (near(r, 12000 / (run === 1 ? R.E : FE.Er), 0.06)) return 'The model was calculated with E = 12 GPa from the material card. Type your own modulus of elasticity.';
+    if (near(r, 210000 / (run === 1 ? R.E : FE.Er), 0.06)) return 'The model was calculated with steel (E = 210 GPa). Check the material.';
+    if (near(r, R.N / R.Ncr * 10, 0.1)) return 'The model was probably loaded by 10 % of Euler’s force, as in HWK03. Here the load is N_E,d.';
+    return r > 1 ? 'The factor is higher than expected – check the mesh (first-order elements make the column too stiff), the modulus of elasticity, the supports and the force.' : 'The factor is lower than expected – check the force, the modulus of elasticity and the dimensions.';
+}
+function feaHtml(R) {
+    const FE = feaPrepare(R), H = FE.H, b = R.b, ord = FE.ord || '2nd';
+    const m = b / 1000, sM = (ok(FE.s) && FE.s > 0 ? FE.s : b / (ord === '1st' ? 10 : 4)) / 1000;
+    SCENE = { b: m, h: m, L: H / 1000, F: FE.F, A: m * m, s: sM, ord, mat: R.M.name.replace('timber', 'Timber'), E1: R.E, E2: FE.Er, e1: FE.e1, e2: FE.e2, bmm: b, N: R.N };
+    let h = `<h2>3. FreeCAD: from Euler to the Eurocode</h2>
+        <p>FreeCAD calculates the buckling of an ideal column, so with the real modulus of elasticity it gives <b>Euler’s</b> critical force. If the modulus is reduced so that Euler’s formula gives the Eurocode resistance, FreeCAD finds the <b>Eurocode</b> critical force:</p>
+        $$\\frac{\\pi^2\\cdot E_{red}\\cdot I}{L_{cr}^2} = N_{c,0,d} \\quad\\Rightarrow\\quad E_{red} = E_{0,05}\\cdot\\frac{N_{c,0,d}}{N_{cr}}$$
+        <p>The same model is therefore calculated twice, with the load $N_{E,d}$; only the modulus of elasticity is changed. The base is fixed and the top is free ($K = 2$), so the height of the box is $L_{cr}/2$.</p>`;
+    h += `<div class="view3d"><div class="bar">
+        <button id="b3geo" onclick="set3D('mode','geom')">Geometry</button><button id="b3shape" onclick="set3D('mode','shape')">Expected buckling shape</button>
+        <button id="b3mesh" onclick="set3D('mesh')">Mesh</button><button id="b3bc" onclick="set3D('bc')">Support and force</button>
+        <span class="sp"></span><button id="b3lock" onclick="set3D('lock')"></button><button onclick="set3D('reset')">Reset view</button></div>
+        <canvas id="cv3d" aria-label="3D view of the timber column with the expected buckling shape"></canvas>
+        <div class="zrow"><span>height z</span><input type="range" id="z3d" min="0" max="1000" step="1" value="${Math.round(VIEW.zf * 1000)}" oninput="set3D('z', this.value)"><b id="z3dtxt"></b></div>
+        <p class="note">Predicted first buckling shape in the FreeCAD colours, enlarged. The shape is the same for both runs, only the factor changes. The mesh is only a picture of the element size.</p></div>
+        <div class="exports"><button class="fbbtn" onclick="exportMacro()" title="Python macro that builds the FreeCAD model and calculates it with both moduli">Export FreeCAD macro (.FCMacro)</button></div>`;
+    if (!FE_IDS.some(id => val(id).trim() !== '')) {
+        clearMarks(FE_IDS); FB.missing.push('FreeCAD model (no values entered)');
+        return h + msg('warn', 'No FreeCAD values were entered.', null) + howtoHtml(R, FE);
+    }
+    /* reduced modulus */
+    const uv = (id, c) => ok(num(id)) ? num(id) : c, uE = uv('t_E', R.E) * uv('t_Nb', R.Nb) / uv('t_Ncr', R.Ncr);
+    h += '<h3>3.1 Reduced modulus of elasticity</h3>' + compareRows([{ id: 'fe_Er', label: 'Reduced modulus $E_{red}$', c: FE.Er, unit: 'MPa', f: F0, pf: F0, plain: 'FreeCAD: Reduced modulus E_red', fu: uE,
+        diag: (u, c) => { for (const [x, t] of [[R.E * R.Ncr / R.Nb, 'The fraction is upside down – the reduced modulus must be lower than E_0,05.'], [R.E * R.chi, 'E_0,05 was multiplied by k_c. The right ratio is N_c,0,d / N_cr.'], [R.E * R.Nc / R.Ncr, 'N_c,d (strength only) was used instead of the buckling resistance N_c,0,d.'], [R.E * R.N / R.Ncr, 'The load N_E,d was used instead of the resistance N_c,0,d.'], [11000 * R.Nb / R.Ncr, 'The mean modulus was reduced; start from the 5 % value E_0,05.']]) if (relDiff(u, x) <= 0.006) return t; return diagGeneric(u, c); } }]);
+    h += String.raw`<div class="formula-box"><h4>Calculation – reduced modulus of elasticity</h4>
+        $$E_{red} = E_{0,05}\cdot\frac{N_{c,0,d}}{N_{cr}} = ${tx(R.E, 0)}\cdot\frac{${tx(R.Nb, 0)}}{${tx(R.Ncr, 0)}} = ${tx(FE.Er, 0)}\ \text{MPa} = ${tx(FE.Er / 1000, 3)}\ \text{GPa}$$
+        $$\text{expected factors:}\qquad \frac{N_{cr}}{N_{E,d}} = \frac{${tx(R.Ncr, 0)}}{${tx(R.N, 0)}} = ${tx(R.Ncr / R.N, 3)}, \qquad \frac{N_{c,0,d}}{N_{E,d}} = \frac{${tx(R.Nb, 0)}}{${tx(R.N, 0)}} = ${tx(R.Nb / R.N, 3)} = \frac{1}{\text{utilization}}$$
+        <p class="note">$E_{red}$ is a calculation trick, not a property of timber. It is valid only for this cross-section and this critical length, and it must not be used for deflections.</p></div>`;
+    /* input */
+    const rows = [], mmv = id => ok(num(id)) ? typed(id) + ' mm' : '–';
+    [['fe_b', b, 'Box Length', 'box Length'], ['fe_h', b, 'Box Width', 'box Width'], ['fe_L', H, 'Box Height = $L_{cr}/2$', 'box Height']].forEach(([id, e, label, plain]) => {
+        const v = num(id); let st = 'na', hint = '';
+        if (ok(v)) { st = relDiff(v, e) <= 0.002 ? 'ok' : 'bad'; if (st === 'bad') hint = id === 'fe_L' && relDiff(v, 2 * e) <= 0.002 ? 'the full critical length was modelled; with a free top the model needs half of it' : unitSlip(v, e) || 'use your designed dimension'; }
+        rows.push({ id, label, plain, st, hint, yours: mmv(id), exp: F0(e) + ' mm', fb: `${mmv(id)} instead of ${F0(e)} mm` });
+    });
+    { const v = val('fe_bc'), T = { z: 'the base can slide and rotate – use the fixed boundary condition', both: 'the top must stay free', side: 'only the base face (Box:Face5) is fixed', none: 'without a support the solver fails' };
+      rows.push({ id: 'fe_bc', label: 'Supports', plain: 'supports', st: !v ? 'na' : v === 'base' ? 'ok' : 'bad', hint: T[v] || '', yours: selTxt('fe_bc'), exp: 'only the base face fixed' }); }
+    { const v = FE.uF; let st = 'na', hint = '';
+      if (ok(v)) { st = relDiff(v, R.N) <= 0.005 ? 'ok' : v > 0 ? 'near' : 'bad'; if (st === 'near') hint = unitSlip(v, R.N) || 'the task asks for N_E,d; the factors are checked for your force'; if (unitSlip(v, R.N)) st = 'bad'; }
+      rows.push({ id: 'fe_F', label: 'Force on the top face $N_{E,d}$', plain: 'force on the top face', st, hint, yours: ok(v) ? typed('fe_F') + ' N' : '–', exp: F0(R.N) + ' N', fb: `${typed('fe_F')} N instead of ${F0(R.N)} N` }); }
+    { const v = val('fe_dir'); rows.push({ id: 'fe_dir', label: 'Force direction', plain: 'force direction', st: !v ? 'na' : v === 'down' ? 'ok' : 'bad', hint: v === 'up' ? 'the force pulls the column – tick “Reverse direction”' : v === 'side' ? 'select a vertical edge (Box:Edge1) as the direction' : '', yours: selTxt('fe_dir'), exp: 'down' }); }
+    { const v = num('fe_mesh'), o = val('fe_ord'), need = o === '2nd' ? FEA.minEl2 : FEA.minEl1; let st = 'na', hint = '';
+      if (ok(v) && v > 0) { const n = b / v; st = n >= need - 1e-9 ? 'ok' : n >= need / 2 ? 'near' : 'bad'; if (st !== 'ok') hint = o === '2nd' ? `only ${fmt(n, 1)} elements across the width – use at most ${F0(b / 4)} mm` : `only ${fmt(n, 1)} elements across the width; first-order elements then raise the factor by about ${F0(FEA.cMesh * Math.min(0.5, v / b) ** 2 * 100)} % – tick “Second order”`; }
+      rows.push({ id: 'fe_mesh', label: 'Mesh maximum size', plain: 'mesh size', st, hint, yours: mmv('fe_mesh'), exp: `up to ${F0(b / 4)} mm (2nd order) or about ${F0(b / 10)} mm (1st order)`, fb: mmv('fe_mesh') });
+      rows.push({ id: 'fe_ord', label: 'Element order', plain: 'element order', st: !o ? 'na' : o === '2nd' ? 'ok' : 'near', hint: o === '1st' ? 'first-order elements show a higher factor than the real one, which is on the unsafe side; the second order is recommended here' : '', yours: selTxt('fe_ord'), exp: '2nd' }); }
+    { const v = val('fe_type'); rows.push({ id: 'fe_type', label: 'Analysis type', plain: 'analysis type', st: !v ? 'na' : v === 'buckling' ? 'ok' : 'bad', hint: v && v !== 'buckling' ? 'the analysis type must be Buckling' : '', yours: selTxt('fe_type'), exp: 'Buckling' }); }
+    h += '<h3>3.2 Input of the model</h3>' + statusTable(rows);
+    /* results */
+    const u1 = num('bf1'), u2 = num('bf2'), g1 = gradeBf(u1, FE.e1, FE.top); let g2 = gradeBf(u2, FE.e2, FE.top);
+    const uEr = num('fe_Er'); if (g2 !== 'ok' && ok(u2) && ok(uEr) && relDiff(uEr, FE.Er) > TOL.ok && gradeBf(u2, FE.e2 * uEr / FE.Er, FE.top) === 'ok') g2 = 'fu';
+    markEl('bf1', g1); markEl('bf2', g2);
+    const T = { ok: '✔ agrees', near: '≈ check the model', bad: '✘ wrong', fu: '↪ follow-up error', na: '– not entered' };
+    const line = (n, u, e, g) => `<tr><td>${n}</td><td>${fmt(u, 3)}</td><td>${fmt(e, 3)}</td><td>${ok(u) ? fmt((u / e - 1) * 100, 1) + ' %' : '–'}</td><td class="${g}">${T[g]}</td></tr>`;
+    const own = u2 * FE.F, uN = num('fe_N'), ref = ok(own) ? own : FE.e2 * FE.F, gN = grade(uN, ref); markEl('fe_N', gN);
+    h += `<h3>3.3 Results</h3><div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Expected</th><th>Difference</th><th>Result</th></tr>
+        ${line('Buckling factor, run 1 with $E_{0,05}$ (Euler)', u1, FE.e1, g1)}${line('Buckling factor, run 2 with $E_{red}$ (Eurocode)', u2, FE.e2, g2)}
+        <tr><td>Critical force = factor of run 2 · force</td><td>${ok(uN) ? F0(uN) : '–'}</td><td>${F0(ref)} N</td><td>${ok(uN) ? fmt((uN / ref - 1) * 100, 1) + ' %' : '–'}</td><td class="${gN}">${GRADE_TXT[gN]}</td></tr></table></div>`;
+    [[u1, FE.e1, g1, 1, 'FreeCAD buckling factor with E_0,05'], [u2, FE.e2, g2, 2, 'FreeCAD buckling factor with E_red']].forEach(([u, e, g, run, n]) => {
+        const l = `${n} (your value ${fmt(u, 3)}, expected about ${fmt(e, 3)})`;
+        if (g === 'bad') { FB.errors.push(l); const d = diagBf(u, e, R, FE, run); h += msg('fail', `<b>Run ${run}:</b> ${esc(d)}`, `FreeCAD, run ${run}: ${d}`); }
+        else if (g === 'near') FB.near.push(l); else if (g === 'fu') FB.followup.push(`${n} – correct for your (wrong) reduced modulus`); else if (g === 'na') FB.missing.push(n);
+    });
+    if (gN === 'bad') { FB.errors.push(`Critical force from FreeCAD (your value ${F0(uN)}, factor times force gives ${F0(ref)} N)`); h += msg('fail', '<b>Critical force from FreeCAD:</b> multiply the factor of run 2 by the applied force.', null); }
+    else if (gN === 'near') FB.near.push('Critical force from FreeCAD'); else if (gN === 'na') FB.missing.push('Critical force from FreeCAD (factor times force)');
+    if (g1 === 'ok' && g2 === 'ok') {
+        h += msg('pass', `<b>Both runs agree with the hand calculation.</b> By Euler the column could carry ${fmt(u1, 2)} times the load, by the Eurocode only ${fmt(u2, 2)} times. FreeCAD with $E_{red}$ gives ${F0(own)} N, the hand calculation ${F0(R.Nb)} N (difference ${fmt((own / R.Nb - 1) * 100, 1)} %).`, null);
+        FB.result.push(`FreeCAD: factor ${fmt(u1, 2)} with E_0,05 (Euler) and ${fmt(u2, 2)} with E_red (Eurocode), both agree with the hand calculation`);
+    }
+    const sh = val('shape_u'); markEl('shape_u', sh === 'ok' ? 'ok' : sh === 'wrong' ? 'bad' : 'na');
+    if (sh === 'wrong') { FB.errors.push('Plot of the first buckling shape – it does not show a column fixed at the base and free at the top'); h += msg('fail', '<b>Buckling shape:</b> the displacement must be zero at the base and largest at the free top.', null); }
+    else if (sh === 'missing') FB.missing.push('Plot of the first buckling shape'); else if (sh === 'ok') FB.result.push('Plot of the first buckling shape: correct');
+    h += `<div class="formula-box"><h4>Why are the expected factors slightly different from the hand calculation?</h4><table class="cmp"><tr><th>Step</th><th>Run 1</th><th>Run 2</th></tr>
+        <tr><td>Hand calculation: force / $N_{E,d}$</td><td>${fmt(R.Ncr / FE.F, 3)}</td><td>${fmt(R.Nb / FE.F, 3)}</td></tr>
+        <tr><td>with the shear deformation of the solid model</td><td>${fmt(FE.b1, 3)}</td><td>${fmt(FE.b2, 3)}</td></tr>
+        ${FE.mf > 1 ? `<tr><td>with first-order elements, which are too stiff (+${fmt((FE.mf - 1) * 100, 1)} %)</td><td>${fmt(FE.e1, 3)}</td><td>${fmt(FE.e2, 3)}</td></tr>` : ''}</table>
+        <p class="note">FreeCAD uses an isotropic material. Real timber has a much smaller shear modulus, so its real critical force is slightly lower.</p></div>`;
+    return h + howtoHtml(R, FE);
+}
+function howtoHtml(R, FE) {
+    return `<div class="howto"><h4>How to build the FreeCAD model</h4><ol>
+        <li><b>Geometry:</b> Part workbench → Box: Length ${F0(R.b)} mm, Width ${F0(R.b)} mm, Height ${F0(FE.H)} mm (half of the critical length).</li>
+        <li><b>Material:</b> FEM workbench → Analysis container → Material for solid, card <b>Wood-Generic</b> → tick “Use this task panel” and type Young’s modulus of run 1: <code>${F0(R.E)} MPa</code>.</li>
+        <li><b>Fixed end:</b> Fixed boundary condition on the base face (Box:Face5). The top stays free.</li>
+        <li><b>Force:</b> Force load on the top face (Box:Face6): <code>${R.N.toFixed(0)} N</code>, direction by a vertical edge (Box:Edge1). The arrows must point down.</li>
+        <li><b>Mesh:</b> FEM mesh from shape by Netgen, Max. size about ${F0(R.b / 4)} mm, tick <b>“Second order”</b>.</li>
+        <li><b>Run 1:</b> SolverCcxTools → <b>Buckling</b> → Write .inp file → Run CalculiX. Write down the first buckling factor (Euler).</li>
+        <li><b>Run 2:</b> change only Young’s modulus to <code>${F0(FE.Er)} MPa</code> and run the solver again. Write down the first buckling factor (Eurocode).</li>
+        <li><b>Critical force</b> = factor of run 2 · applied force. A factor above 1 means that the column is safe.</li></ol></div>`;
+}
+function set3D(k, v) {
+    if (k === 'mode') VIEW.mode = v;
+    else if (k === 'mesh' || k === 'bc') VIEW[k] = !VIEW[k];
+    else if (k === 'z') VIEW.zf = Number(v) / 1000;
+    else if (k === 'reset') { VIEW.yaw = -0.62; VIEW.pitch = 0.32; VIEW.zoom = 1; }
+    else if (k === 'lock') VIEW.locked = !VIEW.locked;
+    draw3D();
+}
+const CMAP = [[0, [0, 0, 255]], [0.25, [0, 255, 255]], [0.5, [0, 255, 0]], [0.75, [255, 255, 0]], [1, [255, 0, 0]]];
+function draw3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE || !cv.clientWidth) return;
+    { const b = document.getElementById('b3lock');
+      if (b) { b.textContent = VIEW.locked ? '🔒 View locked' : '🔓 Lock view'; b.classList.toggle('on', VIEW.locked);
+               b.title = VIEW.locked ? 'Unlock to rotate (drag) and zoom (pinch / mouse wheel) the 3D view' : 'Lock the view – then the page scrolls over the picture'; }
+      cv.style.touchAction = VIEW.locked ? 'auto' : 'none'; cv.style.cursor = VIEW.locked ? 'default' : 'grab'; }
+    [['b3geo', VIEW.mode === 'geom'], ['b3shape', VIEW.mode === 'shape'], ['b3mesh', VIEW.mesh], ['b3bc', VIEW.bc]].forEach(([id, on]) => { const b = document.getElementById(id); if (b) b.classList.toggle('on', on); });
+    const S = SCENE, b = S.b, h = S.h, H = S.L, shape = VIEW.mode === 'shape';
+    const dpr = window.devicePixelRatio || 1, Wc = cv.clientWidth, Hc = cv.clientHeight;
+    cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr);
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc);
+    const cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw), cp = Math.cos(VIEW.pitch), sp = Math.sin(VIEW.pitch);
+    const narrow = Wc < 480, amp = shape ? 0.26 * H : 0, arr = VIEW.bc ? 0.17 * H : 0.03 * H, th = 0.05 * H, mg = 0.07 * H;
+    const text = (x, y, t, o = {}) => { c.font = `${o.b ? '700 ' : ''}${o.fs || 12}px Arial, sans-serif`; c.textAlign = 'left'; const w = c.measureText(t).width, a = o.a || 'center'; let x0 = a === 'start' ? x : (a === 'end' ? x - w : x - w / 2); x0 = Math.max(4, Math.min(Wc - 4 - w, x0)); c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,0.92)'; c.strokeText(t, x0, y); c.fillStyle = o.c || '#1f2328'; c.fillText(t, x0, y); };
+    const wrapT = (t, fs, bold, maxW) => { c.font = `${bold ? '700 ' : ''}${fs}px Arial, sans-serif`; const out = []; let l = ''; for (const w of t.split(' ')) { const tr = l ? l + ' ' + w : w; if (l && c.measureText(tr).width > maxW) { out.push(l); l = w; } else l = tr; } if (l) out.push(l); return out; };
+    const HDR = [], LEG = [], add = (A, t, col, bo, fs, mw) => wrapT(t, fs, bo, mw).forEach(l => A.push([l, col, bo, fs]));
+    const hw = Wc - 28 - (shape && !narrow ? 110 : 0);
+    add(HDR, `${S.mat}: ${fmt(b * 1000, 0)} × ${fmt(h * 1000, 0)} mm, height ${fmt(H * 1000, 0)} mm = half of the critical length, F = ${fmt(S.F / 1e3, 1)} kN`, '#00554c', 1, 13, hw);
+    add(HDR, `Expected factor: ${fmt(S.e1, 2)} with E = ${fmt(S.E1, 0)} MPa (Euler), ${fmt(S.e2, 2)} with E_red = ${fmt(S.E2, 0)} MPa (Eurocode)`, '#b9502a', 1, 13, hw);
+    const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    add(HDR, VIEW.locked ? '🔒 View locked – tap “View locked” to rotate and zoom.' : (touch ? 'Drag to rotate, pinch to zoom.' : 'Drag to rotate, mouse wheel to zoom.'), '#6b7372', 0, 11, hw);
+    const nb = Math.max(1, Math.ceil(Math.min(b, h) / S.s - 1e-9));
+    if (VIEW.mesh) add(LEG, `Mesh ${fmt(S.s * 1000, 0)} mm, ${S.ord} order: ${nb} elements across the width, ${Math.ceil(H / S.s - 1e-9)} along the height`, '#00554c', 1, 12, Wc - 28);
+    if (VIEW.bc) add(LEG, 'Green: base face fixed (no displacement, no rotation). Red arrows: the force on the free top face.', '#5b6462', 0, 11, Wc - 28);
+    const hdrH = 14 + 18 * HDR.length, legH = LEG.length ? 14 + 16 * LEG.length : 0, legW = shape ? (narrow ? 62 : 100) : 0;
+    const tot = H + arr + th, sc = Math.min((Hc - hdrH - legH - 16) / (tot * cp + (b + h + 2 * mg) * sp), (Wc - legW - 150) / (b + h + 2 * mg + amp)) * VIEW.zoom;
+    const cx0 = (Wc - legW) / 2, cy0 = hdrH + (Hc - hdrH - legH) / 2, zc = (H + arr - th) / 2;
+    const P = (x, y, z) => { const X = x - b / 2 - amp / 2, Y = y - h / 2, Z = z - zc, x1 = X * cy - Y * sy, y1 = X * sy + Y * cy; return [cx0 + x1 * sc, cy0 - (y1 * sp + Z * cp) * sc, y1 * cp - Z * sp]; };
+    const u = z => 1 - Math.cos(Math.PI * z / (2 * H));   // Euler's buckling shape, 0 … 1
+    const D = (x, y, z) => { if (!shape) return P(x, y, z); const sl = amp * Math.PI / (2 * H) * Math.sin(Math.PI * z / (2 * H)); return P(x + amp * u(z), y, z - (x - b / 2) * sl); };
+    const cmap = t => { t = Math.min(1, Math.max(0, t)); for (let i = 1; i < CMAP.length; i++) if (t <= CMAP[i][0]) { const [t0, a] = CMAP[i - 1], [t1, d] = CMAP[i], f = (t - t0) / (t1 - t0); return a.map((v, j) => v + (d[j] - v) * f); } return CMAP[4][1]; };
+    const rgb = (a, f) => `rgb(${a.map(v => Math.round(v * f)).join(',')})`;
+    const quad = (q, fill, stroke, lw, diag) => { c.beginPath(); q.forEach((s, i) => i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1])); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); if (diag !== undefined) { const [m, n] = diag ? [0, 2] : [1, 3]; c.beginPath(); c.moveTo(q[m][0], q[m][1]); c.lineTo(q[n][0], q[n][1]); c.stroke(); } };
+    const front = q => { let a = 0; for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; a += p[0] * n[1] - n[0] * p[1]; } return a < 0; };   // counter-clockwise seen from outside
+    /* four side faces and the top as functions of (t, z), counter-clockwise seen from outside */
+    const SIDE = [[t => [b * t, 0], b, 0.92], [t => [b, h * t], h, 0.80], [t => [b * (1 - t), h], b, 0.74], [t => [0, h * (1 - t)], h, 1.0]];
+    const prism = (map, x0, x1, y0, y1, z0, z1, col, line) => {
+        const a = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+        a.forEach(([x, y], i) => { const [X, Y] = a[(i + 1) % 4], q = [map(x, y, z0), map(X, Y, z0), map(X, Y, z1), map(x, y, z1)]; if (front(q)) quad(q, rgb(col, SIDE[i][2]), line, 1); });
+        const q = a.map(([x, y]) => map(x, y, z1)); if (front(q)) quad(q, rgb(col, 1.05 > 1 ? 1 : 1), line, 1);
+    };
+    prism(P, -mg, b + mg, -mg, h + mg, -th, 0, [196, 203, 204], '#6b7372');
+    if (VIEW.bc) { c.fillStyle = '#2f855a'; for (let i = 0; i < 4; i++) for (const t of [0.1, 0.37, 0.63, 0.9]) { const [x, y] = SIDE[i][0](t), q = P(x, y, 0); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 5, q[1] + 10); c.lineTo(q[0] + 5, q[1] + 10); c.closePath(); c.fill(); } }
+    if (shape) {   // undeformed column
+        c.setLineDash([6, 5]); c.strokeStyle = '#8a9696'; c.lineWidth = 1.2;
+        [[0, 0], [b, 0], [b, h], [0, h]].forEach(([x, y]) => { const p = P(x, y, 0), q = P(x, y, H); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
+        c.beginPath(); [[0, 0], [b, 0], [b, h], [0, h], [0, 0]].forEach(([x, y], i) => { const p = P(x, y, H); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.setLineDash([]);
+    }
+    const nz = VIEW.mesh ? Math.min(120, Math.max(4, Math.ceil(H / S.s - 1e-9))) : 48, Q = [];
+    SIDE.forEach(([f, w, li]) => { const n = VIEW.mesh ? Math.min(20, Math.max(1, Math.ceil(w / S.s - 1e-9))) : 1;
+        for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) {
+            const [x0, y0] = f(i / n), [x1, y1] = f((i + 1) / n), z0 = H * j / nz, z1 = H * (j + 1) / nz, q = [D(x0, y0, z0), D(x1, y1, z0), D(x1, y1, z1), D(x0, y0, z1)];
+            if (front(q)) Q.push([(q[0][2] + q[2][2]) / 2, q, shape ? rgb(cmap(u((z0 + z1) / 2)), 0.72 + 0.28 * li) : rgb([176, 196, 214], li), (i + j) % 2 === 0]);
+        } });
+    Q.sort((a, d) => d[0] - a[0]).forEach(([, q, col, dg]) => quad(q, col, VIEW.mesh ? 'rgba(20,28,30,0.55)' : col, VIEW.mesh ? 0.6 : 0.8, VIEW.mesh ? dg : undefined));
+    { const n = VIEW.mesh ? Math.min(20, Math.ceil(b / S.s - 1e-9)) : 1, m = VIEW.mesh ? Math.min(20, Math.ceil(h / S.s - 1e-9)) : 1;
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, r]) => D(b * p / n, h * r / m, H)); if (front(q)) quad(q, shape ? rgb(cmap(1), 0.95) : 'rgb(200,216,230)', VIEW.mesh ? 'rgba(20,28,30,0.55)' : '#00554c', VIEW.mesh ? 0.6 : 1, VIEW.mesh ? (i + j) % 2 === 0 : undefined); } }
+    /* cut at the height z */
+    const z = VIEW.zf * H, ring = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => D(x, y, z));
+    c.beginPath(); ring.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#1f2328'; c.lineWidth = 1.6; c.stroke();
+    const right = ring.reduce((a, q) => q[0] > a[0] ? q : a);
+    if (!narrow) text(right[0] + 12, right[1] + 4, shape ? `u = ${fmt(u(z), 3)} · u_max` : `z = ${fmt(z, 2)} m`, { a: 'start', b: 1 });
+    { const zt = document.getElementById('z3dtxt'); if (zt) zt.textContent = `z = ${fmt(z, 2)} m: u = ${fmt(u(z) * 100, 1)} % of u_max, M = ${fmt(Math.cos(Math.PI * z / (2 * H)) * 100, 1)} % of M_max, σzz = −${fmt(S.F / S.A / 1e6, 2)} MPa from F`; }
+    if (VIEW.bc) {   // force on the top face
+        c.strokeStyle = c.fillStyle = '#c2143c'; const la = arr * 0.85;
+        for (const fx of [0.17, 0.5, 0.83]) for (const fy of [0.17, 0.5, 0.83]) { const t = D(b * fx, h * fy, H), L0 = la * cp * sc; c.lineWidth = 2.2; c.beginPath(); c.moveTo(t[0], t[1] - L0); c.lineTo(t[0], t[1] - 6); c.stroke(); c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(t[0] - 5, t[1] - 11); c.lineTo(t[0] + 5, t[1] - 11); c.closePath(); c.fill(); }
+        const t = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => D(x, y, H)).reduce((a, q) => q[0] > a[0] ? q : a);
+        text(t[0] + 10, t[1] - la * cp * sc * 0.6, `F = ${fmt(S.F / 1e3, 1)} kN`, { a: 'start', b: 1, fs: 13, c: '#c2143c' });
+    }
+    { const l = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => P(x, y, H / 2)).reduce((a, q) => q[0] < a[0] ? q : a); text(l[0] - 12, l[1] + 4, `L = ${fmt(H, 2)} m`, { a: 'end', b: 1, c: '#00554c' }); }
+    HDR.forEach(([t, col, bo, fs], i) => text(14, 22 + 18 * i, t, { a: 'start', fs, b: bo, c: col }));
+    { const o = [38, Hc - legH - 38]; [['x', 1, 0, 0, '#d62828'], ['y', 0, 1, 0, '#2b9348'], ['z', 0, 0, 1, '#1f4e8c']].forEach(([n, x, y, zz, col]) => { const vx = x * cy - y * sy, vy = -((x * sy + y * cy) * sp + zz * cp); c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(o[0] + vx * 24, o[1] + vy * 24); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); text(o[0] + vx * 32, o[1] + vy * 32 + 4, n, { c: col, fs: 11, b: 1 }); }); }
+    if (shape) {
+        const x0 = Wc - (narrow ? 54 : 84), y0 = narrow ? hdrH + 24 : 52, y1 = Hc - legH - 24, gr = c.createLinearGradient(0, y1, 0, y0);
+        CMAP.forEach(([t, col]) => gr.addColorStop(t, rgb(col, 1))); c.fillStyle = gr; c.fillRect(x0, y0, 18, y1 - y0); c.strokeStyle = '#6b7372'; c.lineWidth = 1; c.strokeRect(x0, y0, 18, y1 - y0);
+        text(x0 + 9, y0 - 24, 'displacement', { fs: 11, b: 1 }); text(x0 + 9, y0 - 9, 'u / u_max', { fs: 11, c: '#6b7372' });
+        for (let i = 0; i <= 4; i++) { const y = y1 + (y0 - y1) * i / 4; c.beginPath(); c.moveTo(x0 + 18, y); c.lineTo(x0 + 23, y); c.stroke(); text(x0 + 26, y + 4, fmt(i / 4, 2), { a: 'start', fs: 11 }); }
+    }
+    if (LEG.length) { const y0 = Hc - legH; c.fillStyle = 'rgba(255,255,255,0.88)'; c.fillRect(0, y0, Wc, Hc - y0); c.strokeStyle = '#dfe6e4'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0 + 0.5); c.lineTo(Wc, y0 + 0.5); c.stroke(); LEG.forEach(([t, col, bo, fs], i) => text(14, y0 + 18 + 16 * i, t, { a: 'start', fs, c: col, b: bo })); }
+}
+
+
+/* ---------------- export: FreeCAD macro ---------------- */
+function exportMacro() {
+    if (!SCENE) return;
+    const S = SCENE, ascii = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '-');
+    const py = `# -*- coding: utf-8 -*-
+# HWK04 - Eurocode critical stress - FreeCAD buckling analysis of the timber column
+# Generated by the ARCHIP answer check (${new Date().toISOString().slice(0, 16).replace('T', ' ')})
+# Column: ${ascii(S.mat)}, base fixed, top free, height = half of the critical length, loaded with N_E,d
+#
+# How to run (FreeCAD 1.x):  Macro -> Macros... -> select this file -> Execute
+# The macro builds the box and the FEM analysis. If RUN_SOLVER is True, it runs CalculiX twice:
+# with E_0,05 (Euler's critical force) and with E_red (Eurocode critical force).
+
+import FreeCAD as App
+import ObjectsFem
+
+# ---- input (FreeCAD works in mm) ----
+B = ${(S.b * 1000).toFixed(1)}    # box Length = side of the cross-section [mm]
+W = ${(S.h * 1000).toFixed(1)}    # box Width = side of the cross-section [mm]
+H = ${(S.L * 1000).toFixed(1)}    # box Height = half of the critical length [mm]
+E_005 = ${S.E1.toFixed(1)}    # run 1: 5 % modulus of elasticity [MPa]
+E_RED = ${S.E2.toFixed(1)}    # run 2: reduced modulus of elasticity [MPa]
+NU = ${NU}
+FORCE = ${S.F.toFixed(1)}    # design load N_E,d [N]
+MESH_MAX = ${(S.s * 1000).toFixed(1)}    # maximum element size [mm]
+ORDER = "${S.ord}"    # element order: "2nd" recommended
+RUN_SOLVER = True
+
+doc = App.newDocument("HWK04")
+
+# ---- geometry ----
+box = doc.addObject("Part::Box", "Box")
+box.Length, box.Width, box.Height = B, W, H
+doc.recompute()
+
+
+def face_at_z(shape, z):
+    """Name of the horizontal face at the height z."""
+    for i, f in enumerate(shape.Faces):
+        bb = f.BoundBox
+        if abs(bb.ZMin - z) < 1e-6 and abs(bb.ZMax - z) < 1e-6:
+            return "Face%d" % (i + 1)
+    raise RuntimeError("face at z = %g not found" % z)
+
+
+def vertical_edge(shape):
+    """Name of the first vertical edge (direction of the force)."""
+    for i, e in enumerate(shape.Edges):
+        bb = e.BoundBox
+        if bb.XLength < 1e-6 and bb.YLength < 1e-6:
+            return "Edge%d" % (i + 1)
+    raise RuntimeError("vertical edge not found")
+
+
+# ---- analysis, solver, material ----
+analysis = ObjectsFem.makeAnalysis(doc, "Analysis")
+solver = ObjectsFem.makeSolverCalculiXCcxTools(doc, "SolverCcxTools")
+solver.AnalysisType = "buckling"
+analysis.addObject(solver)
+
+material = ObjectsFem.makeMaterialSolid(doc, "MaterialSolid")
+mat = material.Material
+mat["Name"] = "${ascii(S.mat)} (HWK04)"
+mat["YoungsModulus"] = "%g MPa" % E_005
+mat["PoissonRatio"] = str(NU)
+mat["Density"] = "420 kg/m^3"
+material.Material = mat
+analysis.addObject(material)
+
+# ---- fixed base, the top stays free ----
+fixed = ObjectsFem.makeConstraintFixed(doc, "ConstraintFixed")
+fixed.References = [(box, face_at_z(box.Shape, 0.0))]
+analysis.addObject(fixed)
+
+# ---- force on the top face, downwards ----
+force = ObjectsFem.makeConstraintForce(doc, "ConstraintForce")
+force.References = [(box, face_at_z(box.Shape, H))]
+try:
+    force.Force = App.Units.Quantity("%.6f N" % FORCE)   # FreeCAD 1.x
+except Exception:
+    force.Force = FORCE                                  # older FreeCAD versions
+force.Direction = (box, [vertical_edge(box.Shape)])
+force.Reversed = False
+analysis.addObject(force)
+doc.recompute()
+if force.DirectionVector.z > 0:                          # the arrows must point down
+    force.Reversed = True
+    doc.recompute()
+
+# ---- mesh ----
+femmesh = ObjectsFem.makeMeshGmsh(doc, "FEMMeshGmsh")
+if hasattr(femmesh, "Shape"):
+    femmesh.Shape = box
+else:                                                    # older FreeCAD versions
+    femmesh.Part = box
+femmesh.ElementOrder = ORDER
+femmesh.CharacteristicLengthMax = "%g mm" % MESH_MAX
+analysis.addObject(femmesh)
+doc.recompute()
+
+print("HWK04 model: %.0f x %.0f x %.0f mm, force = %.0f N" % (B, W, H, FORCE))
+print("Expected buckling factors: about ${S.e1.toFixed(2)} (E_0,05) and ${S.e2.toFixed(2)} (E_red)")
+
+if RUN_SOLVER:
+    try:
+        from femmesh.gmshtools import GmshTools
+        err = GmshTools(femmesh).create_mesh()
+        if err:
+            print("Gmsh:", err)
+        doc.recompute()
+        from femtools import ccxtools
+        for name, modulus in (("Run 1, E_0,05 (Euler)", E_005), ("Run 2, E_red (Eurocode)", E_RED)):
+            mat = material.Material
+            mat["YoungsModulus"] = "%g MPa" % modulus
+            material.Material = mat
+            doc.recompute()
+            fea = ccxtools.FemToolsCcx(analysis, solver)
+            fea.purge_results()
+            fea.run()
+            dat = fea.inp_file_name[:-4] + ".dat"
+            lines = open(dat).read().splitlines()
+            k = [i for i, t in enumerate(lines) if "B U C K L I N G" in t][0]
+            factor = [float(t.split()[1]) for t in lines[k:] if len(t.split()) == 2 and t.split()[0] == "1"][0]
+            print("%s: E = %.0f MPa, buckling factor = %.3f, critical force = %.0f N" % (name, modulus, factor, factor * FORCE))
+    except Exception as ex:
+        print("Automatic meshing/solving did not run (%s)." % ex)
+        print("Do it by hand: double-click FEMMeshGmsh -> Apply -> OK, then double-click SolverCcxTools -> Buckling -> Write .inp file -> Run CalculiX.")
+
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+`;
+    const who = val('sid') === '0' ? 'Example' : ascii(val('student')).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    download('HWK04' + (who ? '_' + who : '') + '_FreeCAD_model.FCMacro', py, 'text/x-python;charset=utf-8');
+}
+
+
 /* ---------------- main ---------------- */
 function calculate() {
     const ex = document.getElementById('sid').value === '0';
     document.getElementById('nameRow').style.display = ex ? 'none' : '';
     if (deadlineGate()) return;   // DEADLINE LOCK (see the top of this script)
     fbReset();
-    const val = id => document.getElementById(id).value;
     // the worked example is always checked with its own fixed values
     const N = ex ? EX.N : num('N_u'), L = ex ? EX.L : num('L_u'), D = ex ? EX.D : num('s_D'), t = ex ? EX.t : num('s_t'), b = ex ? EX.b : num('t_b');
     const pos = x => ok(x) && x > 0, given = pos(N) && pos(L);
@@ -701,7 +1173,7 @@ function calculate() {
     const T = given && pos(b) ? column('t', TIMBER[ex ? EX.t_mat : val('t_mat')], N, L, [b]) : null;
     const student = ex ? 'Worked example' : val('student').trim();
     let html = banner(student);
-    clearMarks(['N_u', 'L_u', 's_D', 's_t', 't_b', 's_mat', 't_mat'].concat(ROWS.map(r => 's_' + r), ROWS.map(r => 't_' + r)));
+    clearMarks(['N_u', 'L_u', 's_D', 's_t', 't_b', 's_mat', 't_mat'].concat(ROWS.map(r => 's_' + r), ROWS.map(r => 't_' + r), FE_IDS)); SCENE = null;
     if (ex) {
         const diff = [['N_u', EX.N], ['L_u', EX.L], ['s_D', EX.D], ['s_t', EX.t], ['t_b', EX.b]].filter(([id, c]) => relDiff(num(id), c) > 1e-6 || !ok(num(id)));
         diff.forEach(([id]) => markEl(id, 'bad'));
@@ -719,17 +1191,19 @@ function calculate() {
     else { html += miss('1. Steel column', ok(D) && ok(t) && 2 * t >= D ? 'The wall is thicker than the radius – check the dimensions.' : 'Enter the outer diameter and the wall thickness of your steel column.'); FB.missing.push('Steel column'); }
     if (T) html += '<h2>2. Timber column</h2>' + columnHtml(T);
     else { html += miss('2. Timber column', 'Enter the side of your timber column.'); FB.missing.push('Timber column'); }
+    if (T) html += feaHtml(T);
     const cmp = [S && ['Steel', S], T && ['Timber', T]].filter(Boolean);
-    if (cmp.length) html += `<h2>3. Why Euler’s force is not enough</h2>
+    if (cmp.length) html += `<h2>4. Why Euler’s force is not enough</h2>
         <div class="wrap"><table class="cmp"><tr><th>Column</th><th>Load</th><th>Eurocode resistance</th><th>Euler’s force</th><th>Euler / Eurocode</th></tr>${cmp.map(([n, R]) => `<tr><td>${n}</td><td>${F0(R.N)} N</td><td><b>${F0(R.Nb)} N</b></td><td>${F0(R.Ncr)} N</td><td>${fmt(R.Ncr / R.Nb, 2)}</td></tr>`).join('')}</table></div>
         <p>Euler’s formula describes a perfectly straight column of a perfectly elastic material. A real column is slightly bent and its material has a limited strength, so it fails earlier. The Eurocode includes this in the factors $\\chi$ and $k_c$. A load below Euler’s force, but above the Eurocode resistance, is therefore not safe (orange area in the plots, slide 29 of lecture 04).</p>`;
-    html += `<h2>4. Feedback for the student (plain text)</h2>
+    html += `<h2>5. Feedback for the student (plain text)</h2>
         <textarea id="feedback" spellcheck="false">${esc(feedbackText(student))}</textarea>
         <div><button class="fbbtn" onclick="copyFeedback()">Copy feedback</button><span id="copied" class="copied"></span></div>
         <p class="note">The text can be edited before copying. It is generated again after every change in the answer sheet.</p>`;
     const nErr = FB.errors.length;
     html = html.replace('<div id="errBox"></div>', box('Answer sheet', String(nErr), nErr ? 'fail' : (FB.near.length || FB.followup.length || FB.missing.length ? 'warn' : 'pass'), `error${nErr === 1 ? '' : 's'}${FB.followup.length ? `, ${FB.followup.length} follow-up` : ''}${FB.missing.length ? `, ${FB.missing.length} not filled in` : ''}`));
     render(html);
+    init3D();
 }
 
 function render(html) {
@@ -777,12 +1251,14 @@ function loadWorked() {   // the button: always the worked example, also in a pa
     const S = column('s', STEEL[EX.s_mat], EX.N, EX.L, [EX.D, EX.t]), T = column('t', TIMBER[EX.t_mat], EX.N, EX.L, [EX.b]);
     const dec = { fd: 2, lam: 4, phi: 4, chi: 4, sig: 2, ut: 1 };
     ROWS.forEach(r => { W['s_' + r] = S[r].toFixed(dec[r] || 0); W['t_' + r] = T[r].toFixed(dec[r] || 0); });
+    const Er = T.E * T.Nb / T.Ncr;
+    Object.assign(W, { fe_Er: Er.toFixed(0), fe_b: EX.b, fe_h: EX.b, fe_L: EX.L / 2, fe_F: EX.N }, EX.fe);
     for (const [k, v] of Object.entries(W)) document.getElementById(k).value = String(v);
     calculate();
 }
 function clearAll() {
     document.querySelectorAll('.sidebar input').forEach(i => { if (i.id !== 'student') i.value = ''; i.classList.remove('ok', 'near', 'bad'); });
-    document.getElementById('sid').value = 'custom';
+    document.getElementById('sid').value = 'custom'; FE_IDS.forEach(id => { if (document.getElementById(id).tagName === 'SELECT') document.getElementById(id).value = ''; });
     calculate();
 }
 /* ---------------- save the page with the filled values ---------------- */
@@ -824,7 +1300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const fill = (id, O) => Object.keys(O).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = O[k].name; document.getElementById(id).appendChild(o); });
     fill('s_mat', STEEL); fill('t_mat', TIMBER);
     document.getElementById('sid').addEventListener('change', ev => { if (ev.target.value === '0') loadWorked(); else clearAll(); });
-    ['s_mat', 't_mat'].forEach(id => document.getElementById(id).addEventListener('change', calculate));
+    ['s_mat', 't_mat', 'fe_bc', 'fe_dir', 'fe_ord', 'fe_type', 'shape_u'].forEach(id => document.getElementById(id).addEventListener('change', calculate));
     document.querySelectorAll('.sidebar input').forEach(i => {
         i.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calculate, 500); });
         i.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); calculate(); } });
