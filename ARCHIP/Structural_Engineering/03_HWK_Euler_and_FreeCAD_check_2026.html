@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HWK03 – Euler's Critical Force and FreeCAD Buckling Analysis – Answer Check</title>
+
+<script>
+/* ==================================================================
+   INPUT VALUES – loaded when the page is opened and after clicking
+   "Load worked example". Decimal commas, spaces and 1,5e-3 or
+   1,5·10^-3 are allowed.
+   "Save HTML with filled values" writes the current values here.
+   ================================================================== */
+const EXAMPLE = {
+    sid: '0',             // student ID from the table ('custom' = student not in the table, given values entered by hand)
+    student: '',          // name of the student – only for 'custom' (used in the feedback and in the file name)
+    chk_with: 'table',    // results checked with: 'table' = correct values from the table, 'inputs' = values written by the student (follow-up errors)
+    mat: 'Aluminium',     // material – only for 'custom' (Aluminium, Steel, Concrete, Timber, Glass)
+    // ---- values given by the tutor (as written by the student) ----
+    E: '69',              // modulus of elasticity E [GPa]
+    fy: '310',            // strength or yield stress sigma_max [MPa]
+    b: '400',             // width of the cross-section b_cs [mm]
+    h: '400',             // length (depth) of the cross-section h_cs [mm]
+    L: '3200',            // height of the column L_col [mm]
+    // ---- hand calculation ----
+    A_u: '0,16',          // Step A: cross-sectional area A_cs [m2]
+    Fmax_u: '49 600 000', // Step B: compressive capacity F_max [N]
+    I_u: '0,002133',      // Step C: area moment of inertia I [m4]
+    K_u: '2',             // Step D: effective length factor K [-]
+    Le_u: '6,4',          // Step D: effective length L_e [m]
+    Fcr_u: '35 468 891',  // Step E: Euler's critical force F_cr [N]
+    sig_u: '221,68',      // Step F: critical stress sigma_cr [MPa]
+    concl_u: 'buckling',  // Step G: conclusion: 'buckling' or 'strength' (crushing / yielding first)
+    // ---- FreeCAD model (worked example: FreeCAD 1.0.2, Netgen 40 mm, 1st order, load 10 % of F_cr) ----
+    fe_b: '400',          // Box Length [mm]
+    fe_h: '400',          // Box Width [mm]
+    fe_L: '3200',         // Box Height [mm]
+    fe_E: '69',           // Young's modulus in the FreeCAD material [GPa]
+    fe_bc: 'base',        // supports: 'base' = only the base face fixed, 'z' = base held only in z, 'both' = base and top held, 'side', 'none'
+    Fapp_u: '3 546 889',  // force on the top face in FreeCAD [N] – 10 % of F_cr
+    fe_dir: 'down',       // force direction: 'down', 'up' (arrows point upwards), 'side'
+    fe_mesh: '40',        // maximum element size of the mesh (Netgen or Gmsh) [mm]
+    fe_ord: '1st',        // element order: '2nd', '1st' ("Second order" not ticked in Netgen = 1st)
+    fe_type: 'buckling',  // analysis type: 'buckling', 'static', 'frequency', 'thermo', 'check'
+    bf_u: '10,22',        // buckling factor of the first mode [-]
+    u_bF: 'N',            // unit of the critical force from FreeCAD: N, kN, MN
+    FcrFE_u: '36 249 206',// critical force from FreeCAD = buckling factor · applied force
+    shape_u: 'ok',        // plot of the first buckling shape: 'ok', 'wrong', 'missing' ('' = not assessed)
+    plot_u: 'ok',         // plot of the critical stress function sigma_cr(L): 'ok', 'wrong', 'missing' ('' = not assessed)
+    // ---- Annex A – self-weight (advanced settings; empty density = annex not shown) ----
+    rho: '2700',          // density rho [kg/m3]
+    ga: '9,81',           // gravitational acceleration g [m/s2]
+    W_u: '',              // optional: self-weight of the column W [N]
+    Psw_u: ''             // optional: critical top force with the self-weight F_cr,sw [N]
+};
+
+/* ==================================================================
+   SETTINGS – materials, table of the assignment and tolerances
+   ================================================================== */
+// Materials: E [GPa], strength or yield stress [MPa], Poisson's ratio (only for the shear correction of the FEA estimate)
+const MATERIALS = {
+    Aluminium: { E: 69, f: 310,  nu: 0.33 },
+    Steel:     { E: 210, f: 235, nu: 0.30 },
+    Concrete:  { E: 32, f: 30,   nu: 0.20 },
+    Timber:    { E: 12, f: 21,   nu: 0.30 },
+    Glass:     { E: 72, f: 1000, nu: 0.22 }
+};
+// Table of the assignment: ID, student, material, square side b = h [mm], height L [mm]
+const STUDENTS = [
+    [ 0, 'Example',                       'Aluminium', 400, 3200],
+    [ 1, 'Student 01',               'Steel',     210, 3600],
+    [ 2, 'Student 02',               'Steel',     220, 3700],
+    [ 3, 'Student 03',               'Steel',     230, 3800],
+    [ 4, 'Student 04',             'Steel',     240, 3900],
+    [ 5, 'Student 05',             'Steel',     250, 4000],
+    [ 6, 'Student 06',             'Steel',     260, 4100],
+    [ 7, 'Student 07',        'Steel',     270, 4200],
+    [ 8, 'Student 08',                     'Steel',     280, 4300],
+    [ 9, 'Student 09',                  'Concrete',  150, 3000],
+    [10, 'Student 10',              'Concrete',  160, 3100],
+    [11, 'Student 11',                  'Concrete',  170, 3200],
+    [12, 'Student 12',               'Concrete',  180, 3300],
+    [13, 'Student 13',                'Concrete',  190, 3400],
+    [14, 'Student 14',                'Concrete',  200, 3500],
+    [15, 'Student 15',             'Concrete',  210, 3600],
+    [16, 'Student 16',          'Concrete',  220, 3700],
+    [17, 'Student 17',         'Timber',    250, 3800],
+    [18, 'Student 18',             'Timber',    260, 3200],
+    [19, 'Student 19',                'Timber',    270, 3300],
+    [20, 'Student 20',                'Timber',    280, 3400],
+    [21, 'Student 21',                'Timber',    290, 3500],
+    [22, 'Student 22',                    'Timber',    300, 3600],
+    [23, 'Student 23',                  'Timber',    310, 3700],
+    [24, 'Student 24',              'Glass',     800, 5000],
+    [25, 'Student 25',                'Glass',     810, 5100],
+    [26, 'Student 26',                  'Glass',     820, 5200],
+    [27, 'Student 27',               'Glass',     830, 5300],
+    [28, 'Student 28',              'Glass',     840, 5400],
+    [29, 'Student 29',    'Glass',     850, 5500],
+    [30, 'Student 30',                     'Glass',     860, 5600]
+];
+const K_EFF = 2;   // effective length factor: fixed base, free top
+// Tolerances: hand calculation (relative difference) and FEA buckling factor (relative to the expected value)
+const TOL = { ok: 0.01, near: 0.05, feaOk: 0.03, feaNear: 0.10 };
+// Load in FreeCAD: the task asks for 10 % of Euler's force. CalculiX searches for the buckling factors closest to 1:
+// a load above the critical force can hide the first mode. Accepted: loMin–loMax of F_cr; up to loRisk only a warning.
+const LOAD = { target: 0.10, okRel: 0.02, loMin: 0.001, loMax: 0.5, loRisk: 1.0 };
+// Mesh: 1st order tetrahedra are too stiff in bending. Factor(1st) ≈ factor(2nd) · (1 + cMesh · (s / b)²), s = element size,
+// b = smaller side of the section (calibrated with CalculiX for aluminium, steel, concrete, timber and glass columns).
+const MESH = { cMesh: 3.2, minEl1: 8, minEl2: 2, maxElems: 300000 };
+</script>
+
+<style>
+/* ARCHIP colours (as in the course report template): dark teal #00554c, coral #f78f65, light peach #fef1eb */
+:root {
+    --primary-color: #00554c;
+    --primary-dark: #003d37;
+    --accent-color: #00554c;
+    --coral: #f78f65;
+    --coral-text: #b9502a;
+    --peach: #fef1eb;
+    --teal-tint: #e8f2f0;
+    --bg-color: #f3f5f4;
+    --card-bg: #ffffff;
+    --text-color: #1f2328;
+    --muted: #6b7372;
+    --border-color: #d6dadc;
+    --pass-color: #2f855a;
+    --pass-bg: #f0fff4;
+    --warn-color: #a8641a;
+    --warn-bg: #fffaf0;
+    --fail-color: #c53030;
+    --fail-bg: #fff5f5;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: Arial, 'Liberation Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-color); color: var(--text-color);
+    margin: 0; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start;
+}
+.card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: 4px; box-shadow: 0 4px 15px rgba(0,61,55,0.06);
+}
+.sidebar { padding: 0 0 24px 0; width: 100%; max-width: 470px; overflow: hidden; }
+.sidebar .sbhead { background: var(--primary-color); color: #fff; padding: 16px 24px 14px 24px; border-bottom: 5px solid var(--coral); }
+.sidebar .sbhead .inst { font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+.sidebar .sbhead .course { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 3px; }
+.sidebar h2 { margin: 10px 0 0 0; font-size: 1.15rem; color: #fff; line-height: 1.3; }
+.sidebar .sbbody { padding: 4px 24px 0 24px; }
+.sidebar p.hint { font-size: 0.85rem; color: var(--muted); margin: 12px 0 14px 0; line-height: 1.45; }
+.sheet { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.sheet td { padding: 4px; vertical-align: middle; }
+.sheet td.lbl { color: #3d4544; font-weight: 600; width: 46%; line-height: 1.2; }
+.sheet td.lbl small { font-weight: 400; color: var(--muted); }
+.sheet tr.section td {
+    padding-top: 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--primary-color); font-weight: 700; border-bottom: 2px solid var(--coral);
+}
+.sheet tr.req td.lbl::after { content: " *"; color: var(--fail-color); }
+.inwrap { display: flex; align-items: center; gap: 4px; }
+.inwrap span.u { font-size: 0.75rem; color: var(--muted); min-width: 42px; }
+input {
+    width: 100%; padding: 7px 8px; border: 1px solid var(--border-color); border-radius: 3px; min-width: 0;
+    font-size: 0.92rem; font-family: inherit; transition: border-color .2s, background .2s;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0,85,76,.18); }
+input.ok, select.ok   { border-color: #68d391; background: var(--pass-bg); }
+input.near, input.follow { border-color: #f6ad55; background: var(--warn-bg); }
+select.near { border-color: #f6ad55; background: var(--warn-bg); }
+input.bad, select.bad  { border-color: #fc8181; background: var(--fail-bg); }
+select.sel { width: 100%; padding: 7px; border: 1px solid var(--border-color); border-radius: 3px; font-size: 0.92rem; font-family: inherit; background: #fff; }
+.units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.units label { font-size: 0.7rem; color: var(--muted); display: block; }
+details.params { margin-top: 14px; font-size: 0.88rem; }
+details.params summary { cursor: pointer; color: var(--primary-color); font-weight: 700; }
+button {
+    width: 100%; padding: 11px; margin-top: 10px; background: var(--primary-color); color: #fff;
+    border: none; border-radius: 3px; cursor: pointer; font-weight: 700; font-size: 0.95rem; font-family: inherit;
+}
+button.grey { background: #4f5b5a; }
+button.green { background: var(--coral-text); }
+button:hover { opacity: .9; }
+.btnrow { display: flex; gap: 8px; }
+.legend { font-size: 0.8rem; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+.legend b.ok { color: var(--pass-color); } .legend b.near { color: var(--warn-color); } .legend b.bad { color: var(--fail-color); }
+
+.content { padding: 0 36px 36px 36px; flex: 1 1 520px; max-width: 920px; min-width: 0; overflow: hidden; }
+.banner { background: var(--primary-color); color: #fff; margin: 0 -36px 22px -36px; padding: 22px 36px 20px 36px; border-bottom: 6px solid var(--coral); }
+.banner .inst { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; }
+.banner .course { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 4px; }
+.banner h1 { font-size: 1.65rem; margin: 14px 0 0 0; color: #fff; line-height: 1.25; }
+.banner .who { margin-top: 8px; font-size: 1rem; }
+.content h2 {
+    font-size: 1.3rem; color: var(--primary-color); margin: 32px 0 14px 0;
+    border-bottom: 1px solid var(--border-color); padding-bottom: 8px;
+}
+.content h3 { font-size: 1.05rem; color: var(--primary-color); margin: 24px 0 8px 0; }
+.content p { line-height: 1.55; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.util { border-radius: 4px; padding: 18px; text-align: center; border: 1px solid; }
+.util .t { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.util .v { font-size: 2.2rem; font-weight: 700; margin: 6px 0; }
+.util .s { font-size: 0.88rem; }
+.util.pass { background: var(--pass-bg); border-color: #c6f6d5; color: var(--pass-color); }
+.util.warn { background: var(--warn-bg); border-color: #feebc8; color: var(--warn-color); }
+.util.fail { background: var(--fail-bg); border-color: #fed7d7; color: var(--fail-color); }
+.util.none { background: #f7f8f8; border-color: var(--border-color); color: var(--muted); }
+.util.teal { background: var(--teal-tint); border-color: #b9d6d1; color: var(--primary-color); }
+.msg { padding: 12px 16px; border-radius: 3px; margin: 12px 0; font-size: 0.95rem; line-height: 1.5; border: 1px solid; }
+.msg.pass { background: var(--pass-bg); border-color: #c6f6d5; color: #22543d; }
+.msg.warn { background: var(--warn-bg); border-color: #feebc8; color: #7b341e; }
+.msg.fail { background: var(--fail-bg); border-color: #fed7d7; color: #742a2a; }
+.msg.info { background: var(--teal-tint); border-color: #b9d6d1; color: #00403a; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 10px 0; }
+table.cmp th, table.cmp td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: right; vertical-align: top; }
+table.cmp th { background: var(--primary-color); color: #fff; font-weight: 700; }
+table.cmp tr:nth-child(odd) td { background: #fffaf7; }
+table.cmp td:first-child, table.cmp th:first-child { text-align: left; }
+table.cmp td.ok { color: var(--pass-color); font-weight: 700; }
+table.cmp td.near, table.cmp td.follow { color: var(--warn-color); font-weight: 700; }
+table.cmp td.bad { color: var(--fail-color); font-weight: 700; }
+table.cmp td.na { color: var(--muted); }
+table.cmp td small { display: block; font-weight: 400; color: #3d4544; max-width: 260px; margin-left: auto; text-align: right; }
+.formula-box, .howto {
+    margin: 14px 0 22px 0; background: #f4f9f8; padding: 16px 22px;
+    border-left: 4px solid var(--primary-color); border-radius: 0 4px 4px 0; overflow-x: auto;
+}
+.howto { border-left-color: var(--coral); background: #fff; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.howto ol { margin: 6px 0; padding-left: 22px; line-height: 1.55; }
+.formula-box h4, .howto h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--coral-text); }
+.hide-details .formula-box { display: none; }
+.note { font-size: 0.82rem; color: var(--muted); }
+.sketch { margin: 14px 0 6px 0; padding: 10px 12px 4px 12px; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; }
+.sketch > svg { display: block; max-width: 680px; margin: 0 auto; }
+.sketch p.note { margin: 4px 0 6px 0; }
+.view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .bar button.flash { animation: lockflash 0.4s ease-in-out 3; }
+@keyframes lockflash { 50% { background: var(--coral); border-color: var(--coral); color: #fff; transform: scale(1.08); } }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback {
+    width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 4px;
+    font-family: Consolas, 'Courier New', monospace; font-size: 0.88rem; line-height: 1.45; background: #fbfdfc; resize: vertical;
+}
+.fbbtn { width: auto; padding: 9px 18px; }
+.copied { color: var(--pass-color); font-size: 0.85rem; margin-left: 10px; }
+.content, .sidebar { overflow-x: auto; }
+@media (max-width: 600px) { .view3d canvas { height: 540px; } .view3d .zrow { flex-wrap: wrap; } .view3d .zrow b { min-width: 0; width: 100%; } .view3d { padding: 8px; } }
+@media (max-width: 600px) { body { padding: 12px; } .content { padding: 0 18px 18px 18px; } .banner { margin: 0 -18px 18px -18px; padding: 18px; } .sidebar .sbbody { padding: 4px 16px 0 16px; } .sheet td.lbl { width: 40%; } }
+/* equations: simplified form used until / unless MathJax is available */
+.mjfb { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', 'Noto Serif', serif; font-size: 1.07em; white-space: nowrap; }
+.mjfb-d { display: block; text-align: center; margin: 0.8em 0; white-space: normal; overflow-x: auto; }
+.mjfb i { font-style: italic; }
+.mjfb .up { font-style: normal; }
+.mjfb sub, .mjfb sup { font-size: 0.72em; }
+.mjfb .rel { margin: 0 0.28em; }
+.mjfb .bin { margin: 0 0.2em; }
+.mjfb .mfrac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 0.12em; }
+.mjfb .mfrac > span { display: block; padding: 0 0.15em; line-height: 1.2; }
+.mjfb .mfrac > .den { border-top: 1px solid currentColor; }
+.mjfb .mfrac.t { font-size: 0.82em; }
+.mjfb .paren.big { display: inline-block; transform: scaleY(2.3); vertical-align: middle; margin: 0 0.08em; }
+.mjfb .mpow.big { display: inline-flex; align-items: center; vertical-align: middle; }
+.mjfb .mpow.big > sup { align-self: flex-start; margin-top: -0.2em; }
+.mjfb .ovl { border-top: 1px solid currentColor; }
+.mjfb .mal { display: inline-table; text-align: left; white-space: nowrap; }
+.mjfb .mal > span { display: table-row; }
+.mjfb .mal > span > span { display: table-cell; padding: 0.3em 0; vertical-align: middle; }
+.mjfb .mal > span > span.r { text-align: right; }
+.mjfb .mal.cases { border-left: 2px solid currentColor; padding-left: 0.4em; }
+.mjstatus { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-color); }
+.mjstatus code { font-size: 0.9em; }
+@media print {
+    .sidebar { display: none; }
+    body { background: #fff; padding: 0; }
+    .content { box-shadow: none; max-width: 100%; padding: 0; border: none; }
+    .banner { margin: 0 0 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.cmp th, .msg, .util { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .formula-box { display: block !important; }
+    .fbbtn, .copied, .exports, .view3d .bar, .view3d .zrow input { display: none; }
+    .view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback { border: none; min-height: 0; resize: none; }
+}
+/* HWK03: names used by the explanations taken over from the earlier version of this check */
+.wrap { overflow-x: auto; }
+table.cmp td.fu { color: var(--warn-color); font-weight: 700; }
+.formula-box p { margin: 10px 0 4px 0; font-size: 0.95rem; }
+.formula-box p.step { font-weight: 700; color: var(--primary-color); margin-top: 18px; }
+.formula-box table.cmp { background: #fff; max-width: 640px; }
+.util .v { font-size: 1.75rem; }
+input.fu, select.fu { border-color: #f6ad55; background: var(--warn-bg); }
+.howto code { background: var(--peach); color: var(--coral-text); padding: 1px 5px; border-radius: 3px; }
+.view3d canvas { height: 560px; }
+.summary { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.util { padding: 14px 10px; }
+.util .v { font-size: 1.45rem; }
+.util .t { font-size: 0.75rem; }
+table.cmp td:last-child:not(:first-child), table.cmp th:last-child:not(:first-child) { min-width: 104px; }
+.mjfb .ss { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.72em; line-height: 1.15; text-align: left; margin-left: 0.1em; }
+.mjfb .ss > span:first-child { margin-bottom: 0.35em; }
+.zrow { flex-wrap: wrap; } .zrow b { white-space: normal; }
+</style>
+
+</head>
+<body>
+
+<div class="sidebar card">
+    <div class="sbhead">
+        <div class="inst">ARCHIP · Architectural Institute in Prague</div>
+        <div class="course">Structural Engineering</div>
+        <h2>Answer Sheet – HWK03 Euler's Critical Force and FreeCAD Buckling Analysis</h2>
+    </div>
+    <div class="sbbody">
+    <p class="hint" role="note"><b>Under development. These course materials are online for testing purposes only.</b></p>
+    <p class="hint">Copy the values from the homework. Fields marked <span style="color:#c53030">*</span> are needed for the calculation; the other fields are checked against the correct result. Spaces, decimal commas and powers of ten are accepted (e.g. <code>35 470 000</code>, <code>0,002133</code>, <code>2,133e-3</code> or <code>2,133·10^-3</code>).<br>Units as in the worked example: area in m², moment of inertia in m⁴, lengths in m, forces in N, stresses in MPa. Column fixed at the base and free at the top: $K = 2$.</p>
+
+    <table class="sheet">
+        <tr><td class="lbl">Student <small>(table of the assignment)</small></td>
+            <td><select id="sid" class="sel"></select></td></tr>
+        <tr id="nameRow" style="display:none"><td class="lbl">Name <small>(optional)</small></td>
+            <td><input id="student" autocomplete="off" placeholder="Name Surname"></td></tr>
+        <tr id="matRow" style="display:none"><td class="lbl">Material</td>
+            <td><select id="mat" class="sel"></select></td></tr>
+        <tr><td colspan="2"><div id="assignInfo" class="note" style="margin:2px 0 4px 0"></div></td></tr>
+        <tr class="section"><td colspan="2">Values given by the tutor <span id="givenHint" style="letter-spacing:0;font-weight:400;color:#718096">– as written by the student</span></td></tr>
+        <tr class="req"><td class="lbl">Modulus of elasticity $E$</td>
+            <td><div class="inwrap"><input id="E" inputmode="decimal"><span class="u">GPa</span></div></td></tr>
+        <tr class="req"><td class="lbl">Strength / yield stress $\sigma_{max}$</td>
+            <td><div class="inwrap"><input id="fy" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr class="req"><td class="lbl">Width of the section $b_{cs}$</td>
+            <td><div class="inwrap"><input id="b" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr class="req"><td class="lbl">Length of the section $h_{cs}$</td>
+            <td><div class="inwrap"><input id="h" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr class="req"><td class="lbl">Height of the column $L_{col}$</td>
+            <td><div class="inwrap"><input id="L" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr id="chkRow"><td class="lbl">Check the results with<br><small>if the values differ from the table</small></td>
+            <td><select id="chk_with" class="sel"><option value="table">correct values from the table</option><option value="inputs">values written by the student (follow-up errors)</option></select></td></tr>
+
+        <tr class="section"><td colspan="2">Hand calculation</td></tr>
+        <tr><td class="lbl">A: Area $A_{cs}$</td>
+            <td><div class="inwrap"><input id="A_u" inputmode="decimal"><span class="u">m²</span></div></td></tr>
+        <tr><td class="lbl">B: Capacity $F_{max}$</td>
+            <td><div class="inwrap"><input id="Fmax_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">C: Moment of inertia $I$</td>
+            <td><div class="inwrap"><input id="I_u" inputmode="decimal"><span class="u">m⁴</span></div></td></tr>
+        <tr><td class="lbl">D: Effective length factor $K$</td>
+            <td><div class="inwrap"><input id="K_u" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">D: Effective length $L_e$</td>
+            <td><div class="inwrap"><input id="Le_u" inputmode="decimal"><span class="u">m</span></div></td></tr>
+        <tr><td class="lbl">E: Euler's force $F_{cr}$</td>
+            <td><div class="inwrap"><input id="Fcr_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">F: Critical stress $\sigma_{cr}$</td>
+            <td><div class="inwrap"><input id="sig_u" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">G: Conclusion</td>
+            <td><select id="concl_u" class="sel"><option value="">– not stated –</option><option value="buckling">fails by buckling (σcr &lt; σmax)</option><option value="strength">fails by crushing / yielding (σcr &gt; σmax)</option></select></td></tr>
+
+        <tr class="section"><td colspan="2">FreeCAD model</td></tr>
+        <tr><td colspan="2" class="note" style="padding-top:6px">Input of the model</td></tr>
+        <tr><td class="lbl">Box Length <small>(Part → Box)</small></td><td><div class="inwrap"><input id="fe_b" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Width</td><td><div class="inwrap"><input id="fe_h" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Box Height <small>(column height)</small></td><td><div class="inwrap"><input id="fe_L" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Young's modulus <small>(FEM material)</small></td><td><div class="inwrap"><input id="fe_E" inputmode="decimal"><span class="u">GPa</span></div></td></tr>
+        <tr><td class="lbl">Supports <small>(ConstraintFixed)</small></td>
+            <td><select id="fe_bc" class="sel"><option value="">– not entered –</option><option value="base">only the base face fixed</option><option value="z">base face held only in z</option><option value="both">base and top face held</option><option value="side">another face fixed</option><option value="none">no support</option></select></td></tr>
+        <tr><td class="lbl">Force on the top face <small>(ConstraintForce, 10 % of $F_{cr}$)</small></td><td><div class="inwrap"><input id="Fapp_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Force direction</td>
+            <td><select id="fe_dir" class="sel"><option value="">– not entered –</option><option value="down">down (arrows push the column)</option><option value="up">up (arrows pull the column)</option><option value="side">sideways</option></select></td></tr>
+        <tr><td class="lbl">Mesh maximum size <small>(Netgen or Gmsh)</small></td><td><div class="inwrap"><input id="fe_mesh" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Element order <small>(Netgen: “Second order”)</small></td>
+            <td><select id="fe_ord" class="sel"><option value="">– not entered –</option><option value="1st">1st (not ticked)</option><option value="2nd">2nd (ticked)</option></select></td></tr>
+        <tr><td class="lbl">Analysis type <small>(solver)</small></td>
+            <td><select id="fe_type" class="sel"><option value="">– not entered –</option><option value="buckling">Buckling</option><option value="static">Static</option><option value="frequency">Frequency</option><option value="thermo">Thermo mechanical</option><option value="check">Check Mesh</option></select></td></tr>
+        <tr><td colspan="2" class="note" style="padding-top:8px">Results</td></tr>
+        <tr><td class="lbl">Buckling factor <small>(first mode)</small></td><td><div class="inwrap"><input id="bf_u" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Critical force from FreeCAD <small>(factor · force)</small></td><td><div class="inwrap"><input id="FcrFE_u" inputmode="decimal"><select id="u_bF" class="sel" style="width:auto;padding:6px 2px"><option value="N">N</option><option value="kN">kN</option><option value="MN">MN</option></select></div></td></tr>
+        <tr><td class="lbl">Plot of the 1st buckling shape <small>(visual check by the teacher)</small></td>
+            <td><select id="shape_u" class="sel"><option value="">– not assessed –</option><option value="ok">submitted, correct</option><option value="wrong">submitted, wrong shape</option><option value="missing">missing</option></select></td></tr>
+        <tr><td class="lbl">Plot of $\sigma_{cr}$ vs. column height <small>(visual check by the teacher)</small></td>
+            <td><select id="plot_u" class="sel"><option value="">– not assessed –</option><option value="ok">submitted, correct</option><option value="wrong">submitted, wrong</option><option value="missing">missing</option></select></td></tr>
+    </table>
+
+    <details class="params" id="advBox">
+        <summary>Advanced settings – Annex A: buckling with the self-weight</summary>
+        <p class="hint">For curious students: fill in the density of the material and the report gets an annex that solves the buckling problem with the self-weight of the column included. Leave the density empty to hide the annex. The two results are optional.</p>
+        <table class="sheet">
+            <tr class="req"><td class="lbl">Density $\rho$</td>
+                <td><div class="inwrap"><input id="rho" inputmode="decimal"><span class="u">kg/m³</span></div></td></tr>
+            <tr class="req"><td class="lbl">Gravitational acceleration $g$</td>
+                <td><div class="inwrap"><input id="ga" inputmode="decimal"><span class="u">m/s²</span></div></td></tr>
+            <tr><td class="lbl">Self-weight $W$ <small>(optional)</small></td>
+                <td><div class="inwrap"><input id="W_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+            <tr><td class="lbl">Critical top force with self-weight $F_{cr,sw}$ <small>(optional)</small></td>
+                <td><div class="inwrap"><input id="Psw_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        </table>
+        <p class="hint" id="annexLink"></p>
+    </details>
+
+    <button onclick="calculate()">Check the answers</button>
+    <div class="btnrow">
+        <button class="grey" onclick="toggleDetails()">Show / hide formulas</button>
+        <button class="grey" onclick="window.print()">Print / Save PDF</button>
+    </div>
+    <div class="btnrow">
+        <button class="grey" onclick="loadExample()">Load worked example</button>
+        <button class="grey" onclick="clearAll()">Clear all</button>
+    </div>
+    <button class="green" onclick="saveFilled()" title="Downloads a copy of this page in which the values you have filled in are loaded on opening">Save HTML with filled values</button>
+    <div class="legend">
+        Answer sheet: <b class="ok">green</b> = within 1 % of the correct value, <b class="near">orange</b> = within 5 % (rounding?) or a follow-up error, <b class="bad">red</b> = more than 5 % off.
+        Buckling factor: green within 3 %, orange within 10 % of the value expected for the force and the mesh of the student. First-order elements give a higher factor – this is taken into account.
+    </div>
+    <div class="legend mjstatus" id="mjStatus"></div>
+    </div>
+</div>
+
+<div class="content card" id="report"></div>
+<script id="main-script">
+/* ==================================================================
+   DEADLINE LOCK
+   Before the unlock time only the worked example (ID 0) is checked in full;
+   for everybody else the page shows what will be checked and how.
+
+   ★ Congratulations, you found how to break the lock! ★
+   Enjoy your reward, which allows you to check your values before
+   submitting the homework: change "unlock" below to a past date
+   (or set "off: true"), save the file and open it again.
+   ================================================================== */
+const DEADLINE = { off: false, unlock: '2027-09-27T12:00:00+02:00', text: 'Monday 27 September 2027, 12:00 (Prague time)' };
+(function () {
+const L = {"hwk": "HWK03", "title": "HWK03 – Euler's Critical Force and FreeCAD Buckling Analysis – Check of Results", "sections": [{"h": "1. Cross-section: area, capacity and moment of inertia", "note": "<p class=\"note\">Checked: $A_{cs}$, $F_{max}$ and $I$ from your assigned cross-section and strength.<\/p>", "rows": ["A_u", "Fmax_u", "I_u"]}, {"h": "2. Effective length, Euler's critical force and critical stress", "note": "<p class=\"note\">Checked: $K$ and $L_e$ for a column with a fixed base and a free top, $F_{cr}$, $\\sigma_{cr}$ and your conclusion (does the column buckle or crush first?).<\/p>", "rows": ["K_u", "Le_u", "Fcr_u", "sig_u", "concl_u"]}, {"h": "4. FreeCAD buckling analysis", "fe": true, "in": ["fe_b", "fe_h", "fe_L", "fe_E", "fe_bc", "Fapp_u", "fe_dir", "fe_mesh", "fe_ord", "fe_type"], "res": ["bf_u", "FcrFE_u", "shape_u", "plot_u"], "inNote": "<p class=\"note\">Box dimensions in mm and Young's modulus as assigned; only the base face is fixed; the force on the top face is <b>10 % of Euler's critical force<\/b> and points down; the analysis type is Buckling. Mesh: about 10 elements across the width for 1st order elements (e.g. 40 mm for a 400 mm wide column); 2nd order elements can be larger.<\/p>", "resNote": "<p class=\"note\">With 10 % of $F_{cr}$ the buckling factor should be close to 10. The critical force from FreeCAD is the factor times the applied force. The plots are checked visually by the teacher. The 3D view of your column, the FreeCAD macro and the IFC export open together with the check.<\/p>"}, {"h": "6. Feedback for the student (plain text)", "feedback": true}], "general": "<h2>How your answers will be checked<\/h2>\n<ul class=\"lockul\">\n<li>Every value of the answer sheet is compared with the value that the checker calculates from <b>your assigned values<\/b> (assignment list). The full calculation with all numbers is shown after the deadline.<\/li>\n<li>Answer sheet: <b class=\"ok\">✔ correct<\/b> = within 1 % of the correct value, <b class=\"near\">≈ check rounding<\/b> = within 5 %, <b class=\"bad\">✘ wrong<\/b> = more than 5 % off.<\/li>\n<li><b>Follow-up errors<\/b> are not counted twice: when an earlier value is wrong but a later value is correct with it, the later value is marked <b>↪ follow-up error<\/b>.<\/li>\n<li><b>Units<\/b>: area in m², moment of inertia in m⁴, forces in N, stress in MPa. Typical slips (missing 1/12, <i>K<\/i> = 1, π instead of π²) are named in the feedback.<\/li>\n<li>FreeCAD: the input of your model is compared with your assigned column; the buckling factor is compared with the value expected for <b>your<\/b> force and <b>your<\/b> mesh.<\/li>\n<li>At the end you get a feedback text: the number of errors, where they are, follow-up errors, rounding and values not filled in.<\/li>\n<\/ul>"};
+const unlockAt = Date.parse(DEADLINE.unlock);
+const $ = id => document.getElementById(id);
+const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const LBL = {};
+document.querySelectorAll('.sidebar td.lbl').forEach(td => { const f = td.closest('tr').querySelector('input[id], select[id]'); if (f) LBL[f.id] = td.innerHTML; });
+const LOCK = '<td class="na lockc">🔒</td>';
+function valOf(id) {
+    const el = $(id); if (!el) return '–';
+    if (el.tagName === 'SELECT') return el.value ? e(el.options[el.selectedIndex].text) : '–';
+    const v = el.value.trim(); if (!v) return '–';
+    const tr = el.closest('tr'), u = tr && tr.querySelector('span.u'), us = tr && tr.querySelector('select:not(#' + id + ')');
+    return e(v) + (u ? ' ' + e(u.textContent) : (us ? ' ' + e(us.options[us.selectedIndex].text) : ''));
+}
+function table(ids, onlyResult) {
+    let t = '<table class="cmp"><tr><th>Quantity</th><th>Your value</th>' + (onlyResult ? '<th>Result</th>' : '<th>Correct value</th><th>Difference</th><th>Result</th>') + '</tr>';
+    for (const id of ids) if ($(id)) t += `<tr><td>${LBL[id] || id}</td><td>${valOf(id)}</td>${LOCK}${onlyResult ? '' : LOCK + LOCK}</tr>`;
+    return t + '</table>';
+}
+function countdown() {
+    const el = $('lockCount'); if (!el) return;
+    const ms = unlockAt - Date.now();
+    if (ms <= 0) { el.textContent = 'opening…'; return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    el.textContent = `opens in ${d} day${d === 1 ? '' : 's'}, ${h} h ${m} min.`;
+}
+let tick = null;
+function preview() {
+    const v = $('sid').value, row = STUDENTS.find(r => String(r[0]) === v) || null, custom = v === 'custom';
+    $('nameRow').style.display = custom ? '' : 'none';
+    $('chkRow').style.display = custom ? 'none' : '';
+    const M = row ? MATERIALS[row[2]] : null; $('matRow').style.display = custom ? '' : 'none';
+    $('annexLink').innerHTML = '';
+    $('assignInfo').innerHTML = row ? `Assigned: <b>${e(row[2])}</b>, E = ${M.E} GPa, σ<sub>max</sub> = ${M.f} MPa, ${row[3]} × ${row[3]} mm, L = ${row[4]} mm` : 'Custom: enter the values given by the tutor below.';
+    document.querySelectorAll('.sidebar .ok, .sidebar .near, .sidebar .bad, .sidebar .follow').forEach(x => x.classList.remove('ok', 'near', 'bad', 'follow'));
+    const who = custom ? $('student').value.trim() : (row ? (row[0] === 0 ? 'Worked example' : row[1]) : '');
+    let h = `<style>.lockc{color:#6b7372;text-align:center}.lockbox b.big{font-size:1.05rem}.lockul li{margin:4px 0}</style>
+    <div class="banner"><div class="inst">ARCHIP · Architectural Institute in Prague</div><div class="course">Structural Engineering</div>
+    <h1>${e(L.title)}</h1>${who ? `<div class="who">${e(who)}</div>` : ''}</div>
+    <div class="msg warn lockbox"><b class="big">🔒 The check of your results opens on ${e(DEADLINE.text)}</b> – <span id="lockCount"></span><br>
+    Until then this page shows <b>what</b> will be checked and <b>how</b>; the correct values, the differences and the results stay hidden.
+    <b>The worked example is checked in full already now</b> – choose “0 – Example” (with “assigned values”) or click “Load worked example”.
+    You can fill in your values now and keep them with “Save HTML with values”; the saved page shows the full check after the deadline.</div>`;
+    h += L.general;
+    h += `<h2>0. Assigned values</h2><p>${row ? `${e(row[2])}, E = ${M.E} GPa, σ<sub>max</sub> = ${M.f} MPa, cross-section ${row[3]} × ${row[3]} mm, height ${row[4]} mm.` : 'Custom values.'} Checked: the values you copied must be the assigned ones (otherwise the results are checked with the assigned values).</p>`;
+    for (const s of L.sections) {
+        h += `<h2>${s.h}</h2>`;
+        if (s.note) h += s.note;
+        if (s.rules) h += '<table class="cmp"><tr><th>Design rule</th><th>Result</th></tr>' + s.rules.map(r => `<tr><td style="text-align:left">${r}</td>${LOCK}</tr>`).join('') + '</table>';
+        if (s.rows) h += (s.rowsTitle ? `<h3>${s.rowsTitle}</h3>` : '') + table(s.rows);
+        if (s.fe) h += `<h3>Input of the model</h3>${s.inNote}${table(s.in, true)}<h3>Results</h3>${s.resNote}${table(s.res)}`;
+        if (s.feedback) h += '<p class="note">After the deadline a one-paragraph feedback text appears here: the number of errors and where they are, follow-up errors (not counted), values to round better, values not filled in, and the result of the check.</p>';
+    }
+    const el = $('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = h;
+    if (typeof typeset === 'function') typeset(el);
+    countdown();
+    if (!tick) tick = setInterval(() => { countdown(); if (Date.now() >= unlockAt) { clearInterval(tick); tick = null; calculate(); } }, 30000);
+}
+// true = locked (the preview is shown instead of the check)
+window.deadlineGate = function () {
+    if (DEADLINE.off || Date.now() >= unlockAt || location.hash === '#tutor') return false;
+    if ($('sid').value === '0' && $('chk_with').value === 'table') return false;   // worked example – always checked
+    preview();
+    return true;
+};
+})();
+
+/* ==================================================================
+   CALCULATION AND CHECK (no need to edit)
+   ================================================================== */
+
+// Copy of the page source at load time (for "Save HTML with filled values").
+const SRC_HEAD = document.head.outerHTML;
+const SRC_BODY = document.body.innerHTML;
+
+let showDetails = true;
+
+/* ---------------- number parsing and formatting ---------------- */
+function parseNum(s) {
+    s = String(s).replace(/[\s\u00a0\u202f']/g, '').replace(/[−–]/g, '-').replace(',', '.');
+    s = s.replace(/[x×*·]10\^?\(?([+-]?\d+)\)?$/i, 'e$1');
+    if (s === '') return NaN;
+    return Number(s);
+}
+function num(id) { const el = document.getElementById(id); return el ? parseNum(el.value) : NaN; }
+const ok = x => Number.isFinite(x);
+function fmt(x, d = 2) {
+    if (!ok(x)) return '–';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (x < 0 ? '-' : '') + p.join('.');
+}
+function tx(x, d = 2) {            // number for TeX
+    if (!ok(x)) return '?';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
+    return (x < 0 ? '-' : '') + p.join('.');
+}
+function expOf(x) { return Math.floor(Math.log10(Math.abs(x)) + 1e-9); }
+function sigParts(x, sig) {       // → { plain: true, dec } or { m, e }
+    const e = expOf(x);
+    if (e >= -3 && e <= 5) return { plain: true, dec: Math.max(0, sig - 1 - e) };
+    let m = x / Math.pow(10, e);
+    return { m, e };
+}
+function tsig(x, sig = 4) {       // TeX, significant digits, scientific for very small / large numbers
+    if (!ok(x)) return '?'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? tx(x, p.dec) : `${tx(p.m, sig - 1)}\\cdot 10^{${p.e}}`;
+}
+function gsig(x, sig = 4) {       // HTML
+    if (!ok(x)) return '–'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? fmt(x, p.dec) : `${fmt(p.m, sig - 1)}·10<sup>${p.e}</sup>`;
+}
+function psig(x, sig = 4) {       // plain text (feedback)
+    if (!ok(x)) return '?'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? fmt(x, p.dec) : `${fmt(p.m, sig - 1)}·10^${p.e}`;
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------------- grading ---------------- */
+function relDiff(u, c) { return Math.abs(u - c) / Math.max(Math.abs(c), 1e-30); }
+function grade(u, c, tOk = TOL.ok, tNear = TOL.near) {
+    if (!ok(u) || !ok(c)) return 'na';
+    const r = relDiff(u, c);
+    return r <= tOk ? 'ok' : (r <= tNear ? 'near' : 'bad');
+}
+const GRADE_TXT = { ok: '✔ correct', near: '≈ check rounding', bad: '✘ wrong', fu: '↪ follow-up error', na: '– not entered' };
+const near = (r, t, tol = 0.03) => ok(r) && Math.abs(r / t - 1) <= tol;
+function markEl(id, g) {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.remove('ok', 'near', 'bad');
+    if (g === 'fu') el.classList.add('near'); else if (g !== 'na' && g) el.classList.add(g);
+}
+function clearMarks(ids) { ids.forEach(id => markEl(id, 'na')); }
+
+/* feedback for the student (plain text), collected while the report is built */
+let FB = null;
+function fbReset() { FB = { errors: [], near: [], followup: [], missing: [], notes: [], result: [], annex: [] }; }
+function msg(cls, html, plain) {
+    if (plain) FB.notes.push(plain);
+    return `<div class="msg ${cls}">${html}</div>`;
+}
+
+/* ---------------- typical mistakes (plain text, used in the report and in the feedback) ---------------- */
+function diagGeneric(u, c) {
+    if (!ok(u) || !ok(c) || c === 0) return null;
+    const r = u / c;
+    if (r <= 0) return 'The value has the wrong sign or is zero.';
+    const k = Math.round(Math.log10(r));
+    if (k !== 0 && near(r, Math.pow(10, k), 0.03))
+        return `Your value differs from the correct one by a factor of 10^${k} – check the units (mm → m, mm² → m², mm⁴ → m⁴, MPa → Pa, kN → N).`;
+    return null;
+}
+function diagI(u, c, R) {
+    const g = diagGeneric(u, c); if (g) return g;
+    const r = u / c;
+    if (R.b !== R.h && near(u / R.Istrong, 1, 0.01)) return 'This is the moment of inertia about the strong axis. The column buckles about the weak axis (the smaller moment of inertia).';
+    if (near(r, 12)) return 'The division by 12 is missing: I = b·h³/12.';
+    if (near(r, 4)) return 'b·h³/3 was used (moment of inertia about the edge of the section). For buckling, the axis goes through the centroid: I = b·h³/12.';
+    if (near(r, 2)) return 'b·h³/6 was used. The moment of inertia of a rectangle is I = b·h³/12 (b·h²/6 is the section modulus W).';
+    if (near(r, 1 / R.h, 0.02)) return 'b·h²/12 was used – the depth must be cubed: I = b·h³/12.';
+    return null;
+}
+function diagK(u) {
+    if (!ok(u)) return null;
+    if (Math.abs(u - 1) < 1e-6) return 'K = 1 is the pinned–pinned column. Fixed base + free top: K = 2.';
+    if (Math.abs(u - 0.5) < 1e-6) return 'K = 0.5 is the fixed–fixed column. Fixed base + free top: K = 2.';
+    if (Math.abs(u - 0.7) < 1e-6) return 'K = 0.7 is the fixed–pinned column. Fixed base + free top: K = 2.';
+    return 'Fixed base + free top (cantilever column): K = 2.';
+}
+function diagLe(u, c) {
+    const g = diagGeneric(u, c); if (g) return g;
+    const r = u / c;
+    if (near(r, 0.5)) return 'L_e = L was used (K = 1, pinned–pinned). For a cantilever column L_e = 2·L.';
+    if (near(r, 0.25)) return 'L_e = 0.5·L was used (K = 0.5, fixed–fixed). For a cantilever column L_e = 2·L.';
+    if (near(r, 0.35)) return 'L_e = 0.7·L was used (K = 0.7, fixed–pinned). For a cantilever column L_e = 2·L.';
+    return null;
+}
+function diagF(u, c) {
+    const g = diagGeneric(u, c); if (g) return g;
+    const r = u / c;
+    if (near(r, 4)) return 'The value is 4× too large: L_e = L (K = 1) was used instead of L_e = 2·L.';
+    if (near(r, 16)) return 'The value is 16× too large: L_e = 0.5·L (K = 0.5) was used instead of L_e = 2·L.';
+    if (near(r, 4 / 0.49)) return 'The value corresponds to L_e = 0.7·L (fixed–pinned). For a cantilever column L_e = 2·L.';
+    if (near(r, 2)) return 'The value is 2× too large: (2·L)² = 4·L², not 2·L².';
+    if (near(r, 1 / (Math.PI * Math.PI))) return 'π² is missing in the formula.';
+    if (near(r, 1 / Math.PI)) return 'π was used instead of π².';
+    if (near(r, Math.PI / 2)) return 'Check the formula: F_cr = π²·E·I / L_e² (π² in the numerator, L_e squared).';
+    return null;
+}
+function modeFactor(R, n, F) {   // expected buckling factor of the n-th bending mode of the cantilever for the load F (with shear deformation)
+    const c = (2 * n - 1) ** 2, Fn = c * R.Fcr;
+    return Fn / F / (1 + Fn / (5 / 6 * R.G * R.A));
+}
+const MODE_N = ['', '1st', '2nd', '3rd', '4th', '5th'];
+function diagFEA(bf, R, F, bfExp) {   // → { text, mode }
+    if (!ok(bf)) return { text: null, mode: 0 };
+    if (bf < 0) return { mode: 0, text: 'A negative buckling factor means that the force pulls the column (tension). The arrows must point down – tick “Reverse direction” of the force.' };
+    // a higher mode? CalculiX returns the factors closest to 1, not the smallest ones
+    for (const n of [2, 3, 4, 5]) {
+        const lam = modeFactor(R, n, F);
+        if (relDiff(bf, lam) <= 0.06 && F > R.Fcr) return { mode: n, text:
+            `The buckling factor belongs to the ${MODE_N[n]} bending mode of the cantilever (expected ≈ ${fmt(lam, 3)}). ` +
+            `The solver CalculiX searches for the buckling factors closest to 1, not for the smallest ones. The applied load is ${fmt(F / R.Fcr, 1)}× the critical force, so the 1st mode (factor ≈ ${fmt(bfExp, 3)}) was skipped. ` +
+            `The column would buckle much earlier than this factor says. Load the model with 10 % of F_cr – the first factor is then about 10.` };
+    }
+    const r = bf / bfExp;
+    let t;
+    if (near(r, 0.1, 0.12)) t = 'The buckling factor is 10× smaller than expected for the force you entered – was the model loaded with the full F_cr instead of 10 %?';
+    else if (near(r, 10, 0.12)) t = 'The buckling factor is 10× larger than expected for the force you entered – check the force in the model (10 % of F_cr applied twice?).';
+    else if (near(r, 4, 0.1)) t = 'The buckling factor is about 4× larger: the top of the column is probably held laterally (pinned–pinned shape), or the load is 4× smaller. Only the base is fixed; the top must be free.';
+    else if (near(r, 0.25, 0.1)) t = 'The buckling factor is about 4× smaller: the force in the model is probably 10 % of the force for K = 1 (4× the force of the cantilever). Check the effective length L_e = 2·L.';
+    else if (near(r, 4 / 0.49, 0.1)) t = 'The buckling factor corresponds to a column fixed at the base and held laterally at the top (K = 0.7). The top must be free.';
+    else if (near(r, 16, 0.1)) t = 'The buckling factor corresponds to a column fixed at both ends (K = 0.5). The top must be free.';
+    else if (r > 1) t = 'The buckling factor is higher than expected – check the mesh (large first-order elements make the column too stiff), the boundary conditions (only the base fixed), the material (E) and the dimensions of the model.';
+    else t = 'The buckling factor is lower than expected – check the applied load, the material (E) and the dimensions of the model.';
+    return { text: t, mode: 0 };
+}
+
+/* ---------------- calculation (internally in SI units: m, N, Pa) ---------------- */
+function calc(E_GPa, f_MPa, b_mm, h_mm, L_mm, nu) {
+    const E = E_GPa * 1e9, f = f_MPa * 1e6, b = b_mm / 1000, h = h_mm / 1000, L = L_mm / 1000;
+    const A = b * h, Fmax = f * A;
+    const Ih = b * h ** 3 / 12, Ib = h * b ** 3 / 12;      // bending about the axis parallel to b / parallel to h
+    const I = Math.min(Ih, Ib), Istrong = Math.max(Ih, Ib), weakIsB = Ib < Ih;
+    const K = K_EFF, Le = K * L;
+    const EI = E * I;
+    const Fcr = Math.PI ** 2 * EI / (Le * Le);
+    const sig = Fcr / A / 1e6;                             // MPa
+    const i = Math.sqrt(I / A), lam = Le / i;
+    const lamLim = Math.PI * Math.sqrt(E / f), Llim = lamLim * i / K;
+    const Csig = Math.PI ** 2 * E_GPa * 1000 * i * i / (K * K);   // σ_cr(L) = Csig / L²  [MPa, L in m]
+    const k = Math.PI / (2 * L);
+    const G = E / (2 * (1 + nu)), kap = 5 / 6;
+    const shear = 1 / (1 + Fcr / (kap * G * A));           // Engesser: reduction by the shear deformation
+    return { E_GPa, f_MPa, b_mm, h_mm, L_mm, nu, E, f, b, h, L, A, Fmax, I, Istrong, weakIsB, K, Le, EI, Fcr, sig, i, lam, lamLim, Llim, Csig, k, G, shear,
+             buckles: sig < f_MPa };
+}
+
+/* ---------------- sketches (inline SVG) ---------------- */
+const SVGF = "Cambria, 'Times New Roman', serif";
+function T(x, y, t, o = {}) {
+    return `<text x="${x}" y="${y}" font-size="${o.fs || 15}" fill="${o.c || '#4a5568'}" text-anchor="${o.a || 'middle'}" font-family="${SVGF}"${o.w ? ' font-weight="700"' : ''}${o.it ? ' font-style="italic"' : ''}>${t}</text>`;
+}
+function sym(m, sub, size = 15) {
+    return `<tspan font-style="italic">${m}</tspan><tspan dy="4" font-size="${Math.round(size * 0.72)}">${sub}</tspan><tspan dy="-4"></tspan>`;
+}
+function svgDefs() {
+    const C = { load: '#1f4e8c', reac: '#c53030', dim: '#4a5568', mode: '#2f855a' };
+    return `<defs>${Object.entries(C).map(([k, c]) => `<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#718096" stroke-width="2"/></pattern></defs>`;
+}
+function columnPath(x0, yb, H, amp, n, t0 = 0, t1 = 1) {
+    let d = '';
+    for (let j = 0; j <= 60; j++) {
+        const t = t0 + (t1 - t0) * j / 60;
+        const w = 1 - Math.cos((2 * n - 1) * Math.PI * t / 2);
+        d += `${j ? 'L' : 'M'} ${(x0 + amp * w).toFixed(1)} ${(yb - H * t).toFixed(1)} `;
+    }
+    return d;
+}
+function derivationSvg(R) {
+    const yb = 440, H = 290, yt = yb - H, F = 16;
+    const C = { col: '#00554c', load: '#1f4e8c', reac: '#c53030', dim: '#4a5568', mode: '#2f855a' };
+    const it = t => `<tspan font-style="italic">${t}</tspan>`;
+    let g = '';
+    /* ---- 1) deformed column ---- */
+    const x0 = 120, amp = 80, tc = 0.5, yc = yb - H * tc, wc = amp * (1 - Math.cos(Math.PI * tc / 2));
+    const xT = x0 + amp;
+    g += T(20, 24, 'Column in the buckled state', { a: 'start', c: C.col, w: 1, fs: F });
+    g += `<rect x="${x0 - 50}" y="${yb}" width="100" height="18" fill="url(#hatch)" stroke="#718096"/>`;
+    g += `<line x1="${x0}" y1="${yb}" x2="${x0}" y2="${yt}" stroke="#a0aec0" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    g += `<path d="${columnPath(x0, yb, H, amp, 1)}" fill="none" stroke="${C.col}" stroke-width="6" stroke-linecap="round"/>`;
+    // load
+    g += `<line x1="${xT}" y1="${yt - 56}" x2="${xT}" y2="${yt - 6}" stroke="${C.load}" stroke-width="2.8" marker-end="url(#ar-load)"/>`;
+    g += T(xT + 10, yt - 38, sym('F', 'cr', F), { c: C.load, a: 'start', fs: F });
+    g += T(xT + 10, yt - 18, `${fmt(R.Fcr / 1e3, 1)} kN`, { c: C.load, a: 'start', fs: 14 });
+    // δ above the load arrow
+    const yd = yt - 72;
+    g += `<line x1="${x0}" y1="${yt - 4}" x2="${x0}" y2="${yd - 6}" stroke="${C.dim}" stroke-width="0.8"/>`;
+    g += `<line x1="${xT}" y1="${yt - 58}" x2="${xT}" y2="${yd - 6}" stroke="${C.dim}" stroke-width="0.8"/>`;
+    g += `<line x1="${x0}" y1="${yd}" x2="${xT}" y2="${yd}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+    g += T((x0 + xT) / 2, yd - 7, 'δ', { it: 1, fs: F });
+    // cut at x and w(x)
+    g += `<line x1="${x0 - 26}" y1="${yc}" x2="${x0 + wc + 26}" y2="${yc}" stroke="${C.reac}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    g += `<line x1="${x0}" y1="${yc + 16}" x2="${x0 + wc}" y2="${yc + 16}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+    g += T(x0 + wc + 8, yc + 22, `${it('w')}(${it('x')})`, { a: 'start', fs: 15 });
+    // x from the base to the cut
+    g += `<line x1="${x0 - 22}" y1="${yb}" x2="${x0 - 22}" y2="${yc}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+    g += T(x0 - 28, (yb + yc) / 2 + 5, it('x'), { a: 'end', fs: 15 });
+    // height L
+    g += `<line x1="${x0 - 62}" y1="${yb}" x2="${x0 - 62}" y2="${yt}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+    g += `<text x="${x0 - 70}" y="${(yb + yt) / 2}" font-size="15" fill="${C.dim}" text-anchor="middle" font-family="${SVGF}" transform="rotate(-90 ${x0 - 70} ${(yb + yt) / 2})">${it('L')} = ${fmt(R.L, 3)} m</text>`;
+    g += T(x0, yb + 40, `fixed base: ${it('w')} = 0, ${it('w')}′ = 0`, { fs: 14 });
+    g += T(xT + 14, yt + 26, 'free top', { fs: 14, a: 'start' });
+
+    /* ---- 2) free body of the upper part ---- */
+    const x1 = 320, xTop = x1 - wc + amp;
+    g += T(270, 24, 'Upper part – free body', { a: 'start', c: C.col, w: 1, fs: F });
+    g += `<path d="${columnPath(x1 - wc, yb, H, amp, 1, tc, 1)}" fill="none" stroke="${C.col}" stroke-width="6" stroke-linecap="round"/>`;
+    g += `<line x1="${xTop}" y1="${yt - 56}" x2="${xTop}" y2="${yt - 6}" stroke="${C.load}" stroke-width="2.8" marker-end="url(#ar-load)"/>`;
+    g += T(xTop + 10, yt - 30, it('F'), { c: C.load, a: 'start', fs: F });
+    g += `<line x1="${xTop}" y1="${yt}" x2="${xTop}" y2="${yc + 50}" stroke="${C.load}" stroke-width="1" stroke-dasharray="4 4"/>`;
+    // N at the cut (upwards, acting on the upper part)
+    g += `<line x1="${x1}" y1="${yc + 64}" x2="${x1}" y2="${yc + 4}" stroke="${C.reac}" stroke-width="2.5" marker-end="url(#ar-reac)"/>`;
+    g += T(x1 - 8, yc + 66, `${it('N')} = ${it('F')}`, { c: C.reac, a: 'end', fs: 15 });
+    // internal moment M(x) – arc on the left of the cut
+    const r = 30, a1 = 140 * Math.PI / 180, a2 = 230 * Math.PI / 180;
+    g += `<path d="M ${(x1 + r * Math.cos(a1)).toFixed(1)} ${(yc - r * Math.sin(a1)).toFixed(1)} A ${r} ${r} 0 0 0 ${(x1 + r * Math.cos(a2)).toFixed(1)} ${(yc - r * Math.sin(a2)).toFixed(1)}" fill="none" stroke="${C.reac}" stroke-width="2.5" marker-end="url(#ar-reac)"/>`;
+    g += T(x1 - 36, yc - 12, `${it('M')}(${it('x')})`, { c: C.reac, a: 'end', fs: 15 });
+    // lever arm δ − w
+    g += `<line x1="${x1}" y1="${yc + 36}" x2="${xTop}" y2="${yc + 36}" stroke="${C.dim}" stroke-width="1" marker-start="url(#ar-dim)" marker-end="url(#ar-dim)"/>`;
+    g += T(xTop + 6, yc + 41, `δ − ${it('w')}`, { a: 'start', fs: 15 });
+    g += `<line x1="${x1 - 26}" y1="${yc}" x2="${x1 + 26}" y2="${yc}" stroke="${C.reac}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    g += T(270, yb - 30, `Σ${it('M')} = 0:`, { a: 'start', fs: 15, c: C.col });
+    g += T(270, yb - 8, `${it('M')}(${it('x')}) = ${it('F')}·(δ − ${it('w')})`, { a: 'start', fs: 15, c: C.col });
+
+    /* ---- 3) buckling modes ---- */
+    g += T(490, 24, 'Buckling modes', { a: 'start', c: C.col, w: 1, fs: F });
+    const xs = [500, 580, 660], am = 28;
+    [1, 2, 3].forEach((n, j) => {
+        const xm = xs[j];
+        g += `<rect x="${xm - 22}" y="${yb}" width="44" height="12" fill="url(#hatch)" stroke="#718096"/>`;
+        g += `<line x1="${xm}" y1="${yb}" x2="${xm}" y2="${yt}" stroke="#a0aec0" stroke-width="1" stroke-dasharray="5 4"/>`;
+        g += `<path d="${columnPath(xm, yb, H, n === 1 ? am : am / 1.6, n)}" fill="none" stroke="${n === 1 ? C.col : C.mode}" stroke-width="${n === 1 ? 4 : 3}" stroke-linecap="round"/>`;
+        g += T(xm, yb + 34, `${it('n')} = ${n}`, { fs: 14 });
+        g += T(xm, yb + 54, n === 1 ? sym('F', 'cr', 14) : `${(2 * n - 1) ** 2}${sym('F', 'cr', 14)}`, { fs: 14, c: n === 1 ? C.col : C.mode });
+        g += T(xm, yb + 72, `${fmt((2 * n - 1) ** 2 * R.Fcr / 1e6, 1)} MN`, { fs: 13 });
+    });
+    g += T(580, 52, `${it('kL')} = π/2,  3π/2,  5π/2`, { fs: 14 });
+    return `<div class="sketch"><svg viewBox="0 0 700 525" width="100%" role="img" aria-label="Buckled cantilever column, free body diagram of the upper part and the first three buckling modes">${svgDefs()}${g}</svg>
+        <p class="note">The deformation is drawn exaggerated. In linear buckling theory the amplitude δ stays undetermined – only the shape and the critical force follow from the equation. FreeCAD scales the mode shape arbitrarily, too.</p></div>`;
+}
+
+function niceStep(range, n = 6) {
+    const raw = range / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const s of [1, 2, 2.5, 5, 10]) if (s * mag >= raw) return s * mag;
+    return 10 * mag;
+}
+function sigmaPlotSvg(R) {
+    const W = 680, Hh = 380, ml = 70, mr = 24, mt = 30, mb = 56;
+    const pw = W - ml - mr, ph = Hh - mt - mb;
+    const Lmax0 = Math.max(1.6 * R.L, 1.5 * R.Llim);
+    const sx = niceStep(Lmax0, 7), Lmax = Math.ceil(Lmax0 / sx) * sx;
+    const ymax0 = Math.max(2 * R.f_MPa, 1.3 * R.sig);
+    const sy = niceStep(ymax0, 6), ymax = Math.ceil(ymax0 / sy) * sy;
+    const X = L => ml + pw * L / Lmax, Y = s => mt + ph * (1 - Math.min(s, ymax) / ymax);
+    const C = { curve: '#1f4e8c', f: '#c53030', gov: '#00554c', pt: '#b7791f', grid: '#e2e8f0', ax: '#4a5568' };
+    let g = '';
+    for (let v = 0; v <= Lmax + 1e-9; v += sx) { g += `<line x1="${X(v)}" y1="${mt}" x2="${X(v)}" y2="${mt + ph}" stroke="${C.grid}"/>` + T(X(v), mt + ph + 18, fmt(v, Number.isInteger(sx) ? 0 : 1), { fs: 12 }); }
+    for (let v = 0; v <= ymax + 1e-9; v += sy) { g += `<line x1="${ml}" y1="${Y(v)}" x2="${ml + pw}" y2="${Y(v)}" stroke="${C.grid}"/>` + T(ml - 8, Y(v) + 4, fmt(v, Number.isInteger(sy) ? 0 : 1), { fs: 12, a: 'end' }); }
+    g += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="${C.ax}"/>`;
+    g += T(ml + pw / 2, Hh - 12, `column height <tspan font-style="italic">L</tspan> [m]`, { fs: 13 });
+    g += `<text x="18" y="${mt + ph / 2}" font-size="13" fill="${C.ax}" text-anchor="middle" font-family="${SVGF}" transform="rotate(-90 18 ${mt + ph / 2})">stress [MPa]</text>`;
+    // curves
+    const Lstart = Math.sqrt(R.Csig / ymax);
+    let dE = '', dG = '';
+    for (let j = 0; j <= 160; j++) {
+        const L = Lstart + (Lmax - Lstart) * j / 160, s = R.Csig / (L * L);
+        dE += `${j ? 'L' : 'M'} ${X(L).toFixed(1)} ${Y(s).toFixed(1)} `;
+    }
+    // governing failure stress min(σ_cr, σ_max)
+    dG = `M ${X(0)} ${Y(R.f_MPa)} L ${X(R.Llim)} ${Y(R.f_MPa)} `;
+    for (let j = 1; j <= 120; j++) { const L = R.Llim + (Lmax - R.Llim) * j / 120; dG += `L ${X(L).toFixed(1)} ${Y(R.Csig / (L * L)).toFixed(1)} `; }
+    g += `<path d="${dG} L ${X(Lmax)} ${Y(0)} L ${X(0)} ${Y(0)} Z" fill="${C.gov}" fill-opacity="0.07" stroke="none"/>`;
+    g += `<line x1="${X(0)}" y1="${Y(R.f_MPa)}" x2="${X(Lmax)}" y2="${Y(R.f_MPa)}" stroke="${C.f}" stroke-width="1.8" stroke-dasharray="7 5"/>`;
+    g += `<path d="${dE}" fill="none" stroke="${C.curve}" stroke-width="2.6"/>`;
+    g += T(X(Lmax) - 6, Y(R.f_MPa) - 8, `${sym('σ', 'max')} = ${fmt(R.f_MPa, 0)} MPa`, { c: C.f, a: 'end', fs: 14 });
+    // L_lim
+    if (R.Llim < Lmax) {
+        g += `<line x1="${X(R.Llim)}" y1="${Y(R.f_MPa)}" x2="${X(R.Llim)}" y2="${mt + ph}" stroke="${C.ax}" stroke-width="1" stroke-dasharray="3 4"/>`;
+        g += `<circle cx="${X(R.Llim)}" cy="${Y(R.f_MPa)}" r="4.5" fill="#fff" stroke="${C.ax}" stroke-width="1.8"/>`;
+        g += T(X(R.Llim) - 6, mt + ph - 8, `${sym('L', 'lim')} = ${fmt(R.Llim, 2)} m`, { a: 'end', fs: 13 });
+    }
+    // the student's column
+    g += `<line x1="${X(R.L)}" y1="${Y(R.sig)}" x2="${X(R.L)}" y2="${mt + ph}" stroke="${C.pt}" stroke-width="1" stroke-dasharray="3 4"/>`;
+    g += `<circle cx="${X(R.L)}" cy="${Y(R.sig)}" r="6" fill="${C.pt}" stroke="#fff" stroke-width="1.5"/>`;
+    const lx = X(R.L) + 10, ly = Math.max(mt + 18, Y(R.sig) - 12);
+    g += T(lx, ly, `your column: ${sym('σ', 'cr')} = ${fmt(R.sig, 1)} MPa`, { a: 'start', fs: 13, c: C.pt, w: 1 });
+    // curve label
+    const Llab = Math.min(Lmax * 0.82, Math.max(R.L * 1.25, R.Llim * 1.1)), slab = R.Csig / (Llab * Llab);
+    g += T(X(Llab) + 4, Y(slab) - 10, `${sym('σ', 'cr')}(${sym('L', '')}) = ${fmt(R.Csig, 1)} / ${sym('L', '')}²`, { a: 'start', fs: 13, c: C.curve });
+    return `<div class="sketch"><svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Critical stress as a function of the column height">${g}</svg>
+        <p class="note">The shaded area is the stress the column can carry: min(σ<sub>cr</sub>, σ<sub>max</sub>). Left of ${ok(R.Llim) ? `L<sub>lim</sub> = ${fmt(R.Llim, 2)} m` : 'L<sub>lim</sub>'} the column would reach the strength of the material first (Euler's formula is not valid there); right of it the column buckles. For real columns the transition is smooth (imperfections, inelastic buckling) – this is taught later with the buckling curves of the Eurocodes.</p></div>`;
+}
+
+/* ==================================================================
+   ANNEX A – buckling with the self-weight (numerical solution)
+   EI θ'' + [F + q (L − x)] θ = 0,  θ(0) = 0,  θ'(L) = 0,  θ = w'
+   ================================================================== */
+function shoot(P, q, EI, L, n = 400, keep = false) {   // RK4 from the base: θ(0) = 0, θ'(0) = 1 → returns θ'(L)
+    const h = L / n, f = (x, t) => -(P + q * (L - x)) / EI * t;
+    let x = 0, t = 0, tp = 1; const out = keep ? [[0, 0]] : null;
+    for (let i = 0; i < n; i++) {
+        const k1t = tp, k1p = f(x, t);
+        const k2t = tp + h / 2 * k1p, k2p = f(x + h / 2, t + h / 2 * k1t);
+        const k3t = tp + h / 2 * k2p, k3p = f(x + h / 2, t + h / 2 * k2t);
+        const k4t = tp + h * k3p, k4p = f(x + h, t + h * k3t);
+        t += h / 6 * (k1t + 2 * k2t + 2 * k3t + k4t);
+        tp += h / 6 * (k1p + 2 * k2p + 2 * k3p + k4p);
+        x += h;
+        if (keep) out.push([x, t]);
+    }
+    return keep ? out : tp;
+}
+function firstRoot(fun, a, b, nScan = 200) {   // first change of sign from + to − in [a, b], refined by bisection
+    let xa = a, fa = fun(a);
+    for (let i = 1; i <= nScan; i++) {
+        const xb = a + (b - a) * i / nScan, fb = fun(xb);
+        if (fa > 0 && fb <= 0) {
+            let lo = xa, hi = xb;
+            for (let j = 0; j < 60; j++) { const m = (lo + hi) / 2; if (fun(m) > 0) lo = m; else hi = m; }
+            return (lo + hi) / 2;
+        }
+        xa = xb; fa = fb;
+    }
+    return NaN;
+}
+function bucklingShape(P, q, EI, L) {   // → [[x/L, w/w(L)], ...]
+    const th = shoot(P, q, EI, L, 400, true);
+    const w = [0];
+    for (let i = 1; i < th.length; i++) w.push(w[i - 1] + (th[i][0] - th[i - 1][0]) * (th[i][1] + th[i - 1][1]) / 2);
+    const wL = w[w.length - 1];
+    return th.map((p, i) => [p[0] / L, w[i] / wL]);
+}
+function calcSW(R, rho, ga, Fapp) {
+    const q = rho * ga * R.A, W = q * R.L, PE = R.Fcr, EI = R.EI, L = R.L;
+    const Psw = firstRoot(P => shoot(P, q, EI, L), -(PE + W), PE * 1.0005);
+    const cRR = 0.5 - 2 / (Math.PI * Math.PI);
+    const qcr = firstRoot(qq => shoot(0, qq, EI, L), 0, 10 * EI / L ** 3);
+    const cSelf = qcr * L ** 3 / EI;                              // ≈ 7.837 (Greenhill)
+    const Lself = Math.cbrt(cSelf * EI / q);
+    const lamFEA = ok(Fapp) && Fapp > 0 ? firstRoot(l => shoot(l * Fapp, l * q, EI, L), 0, PE / Fapp * 1.0005) : NaN;
+    return { rho, ga, q, W, PE, Psw, Papprox: PE - 0.3 * W, cRR, Prr: PE - cRR * W, red: (PE - Psw) / PE,
+             qcr, cSelf, Wself: qcr * L, Lself, sigBase: (Psw + W) / R.A / 1e6, lamFEA, lamFEA0: PE / Fapp };
+}
+const DENSITY = {   // plausible range and a typical value [kg/m3]
+    Aluminium: [2600, 2850, 2700], Steel: [7700, 7900, 7850], Concrete: [2200, 2600, 2500],
+    Timber: [300, 800, 450], Glass: [2400, 2600, 2500]
+};
+function annexSvg(R, S) {
+    const C = { col: '#00554c', load: '#1f4e8c', q: '#805ad5', N: '#2f855a', e: '#1f4e8c', s: '#c53030', grid: '#e2e8f0', ax: '#4a5568' };
+    const it = t => `<tspan font-style="italic">${t}</tspan>`;
+    let g = '';
+    /* ---- left: column with the self-weight and the axial force ---- */
+    const x0 = 90, yb = 380, yt = 100;
+    g += T(20, 24, 'Loads and axial force', { a: 'start', c: C.col, w: 1, fs: 16 });
+    g += `<rect x="${x0 - 40}" y="${yb}" width="80" height="16" fill="url(#hatch)" stroke="#718096"/>`;
+    g += `<line x1="${x0}" y1="${yb}" x2="${x0}" y2="${yt}" stroke="${C.col}" stroke-width="10"/>`;
+    g += `<line x1="${x0}" y1="${yt - 56}" x2="${x0}" y2="${yt - 8}" stroke="${C.load}" stroke-width="2.8" marker-end="url(#ar-load)"/>`;
+    g += T(x0 + 10, yt - 30, it('F'), { a: 'start', c: C.load, fs: 16 });
+    for (let j = 0; j < 8; j++) {
+        const y = yt + 14 + j * (yb - yt - 24) / 7;
+        g += `<line x1="${x0 - 22}" y1="${y - 14}" x2="${x0 - 22}" y2="${y}" stroke="${C.q}" stroke-width="1.6" marker-end="url(#ar-q)"/>`;
+    }
+    g += `<text x="${x0 - 38}" y="${(yb + yt) / 2}" font-size="15" fill="${C.q}" text-anchor="middle" font-family="${SVGF}" transform="rotate(-90 ${x0 - 38} ${(yb + yt) / 2})">${it('q')} = ρ·${it('g')}·${it('A')} = ${fmt(S.q, 1)} N/m</text>`;
+    // axial force N(x) = F + q (L − x)
+    const xn = 170, wmax = 110, wTop = wmax * S.PE / (S.PE + S.W);
+    g += `<path d="M ${xn} ${yt} L ${xn + wTop} ${yt} L ${xn + wmax} ${yb} L ${xn} ${yb} Z" fill="${C.N}" fill-opacity="0.15" stroke="${C.N}" stroke-width="2"/>`;
+    g += T(xn + wTop / 2, yt - 10, `${it('N')} = ${it('F')}`, { c: C.N, fs: 15 });
+    g += T(xn + wmax / 2, yb + 22, `${it('F')} + ${it('W')}`, { c: C.N, fs: 15 });
+    g += T(xn + wmax / 2, yb + 40, `${it('W')} = ${S.W < 1e4 ? fmt(S.W, 1) + ' N' : fmt(S.W / 1e3, 2) + ' kN'}`, { c: C.q, fs: 14 });
+    g += T(xn + wmax / 2, yb + 58, `= ${fmt(S.W / S.PE * 100, 3)} % of ${it('F')}`, { c: C.q, fs: 14 });
+    /* ---- right: buckling shapes ---- */
+    const px = 380, py = 70, pw = 270, ph = 310;
+    g += T(px - 20, 24, 'First buckling shape', { a: 'start', c: C.col, w: 1, fs: 16 });
+    for (let v = 0; v <= 1.0001; v += 0.25) {
+        g += `<line x1="${px + pw * v}" y1="${py}" x2="${px + pw * v}" y2="${py + ph}" stroke="${C.grid}"/>` + T(px + pw * v, py + ph + 18, fmt(v, 2), { fs: 12 });
+        g += `<line x1="${px}" y1="${py + ph * (1 - v)}" x2="${px + pw}" y2="${py + ph * (1 - v)}" stroke="${C.grid}"/>` + T(px - 8, py + ph * (1 - v) + 4, fmt(v, 2), { fs: 12, a: 'end' });
+    }
+    g += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="none" stroke="${C.ax}"/>`;
+    g += T(px + pw / 2, py + ph + 38, `${it('w')} / δ`, { fs: 14 });
+    g += `<text x="${px - 44}" y="${py + ph / 2}" font-size="14" fill="${C.ax}" text-anchor="middle" font-family="${SVGF}" transform="rotate(-90 ${px - 44} ${py + ph / 2})">${it('x')} / ${it('L')}</text>`;
+    const path = pts => pts.filter((p, i) => i % 4 === 0 || i === pts.length - 1).map((p, i) => `${i ? 'L' : 'M'} ${(px + pw * p[1]).toFixed(1)} ${(py + ph * (1 - p[0])).toFixed(1)}`).join(' ');
+    const eul = []; for (let j = 0; j <= 100; j++) { const t = j / 100; eul.push([t, 1 - Math.cos(Math.PI * t / 2)]); }
+    const shSW = bucklingShape(S.Psw, S.q, R.EI, R.L), shSelf = bucklingShape(0, S.qcr, R.EI, R.L);
+    g += `<path d="${path(shSelf)}" fill="none" stroke="${C.s}" stroke-width="2.4"/>`;
+    g += `<path d="${path(shSW)}" fill="none" stroke="${C.col}" stroke-width="3.2"/>`;
+    g += `<path d="${eul.map((p, i) => `${i ? 'L' : 'M'} ${(px + pw * p[1]).toFixed(1)} ${(py + ph * (1 - p[0])).toFixed(1)}`).join(' ')}" fill="none" stroke="#f78f65" stroke-width="2" stroke-dasharray="6 5"/>`;
+    const ly = py + ph + 62;
+    g += `<line x1="${px - 40}" y1="${ly}" x2="${px - 14}" y2="${ly}" stroke="${C.col}" stroke-width="3.2"/>` + T(px - 8, ly + 5, 'your column with self-weight', { a: 'start', fs: 13 });
+    g += `<line x1="${px - 40}" y1="${ly + 20}" x2="${px - 14}" y2="${ly + 20}" stroke="#f78f65" stroke-width="2" stroke-dasharray="6 5"/>` + T(px - 8, ly + 25, 'Euler: 1 − cos(πx/2L)', { a: 'start', fs: 13 });
+    g += `<line x1="${px - 40}" y1="${ly + 40}" x2="${px - 14}" y2="${ly + 40}" stroke="${C.s}" stroke-width="2.4"/>` + T(px - 8, ly + 45, 'self-weight only (F = 0)', { a: 'start', fs: 13 });
+    return `<div class="sketch"><svg viewBox="0 0 700 520" width="100%" role="img" aria-label="Self-weight, axial force and buckling shapes">${svgDefs()}<defs><marker id="ar-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${C.q}"/></marker></defs>${g}</svg>
+        <p class="note">The axial force grows from <i>F</i> at the top to <i>F</i> + <i>W</i> at the base. The shape of your column (solid) practically coincides with Euler's cosine (dashed) when <i>W</i> ≪ <i>F</i>; a column buckling under its own weight only (red) bends more in its lower part, where the axial force is largest.</p></div>`;
+}
+function annexHtml(R, matName, Fapp) {
+    const rho = num('rho'), ga = num('ga');
+    if (!(ok(rho) && rho > 0)) return '';
+    if (!(ok(ga) && ga > 0)) return `<h2 id="annexA">Annex A – Buckling including the self-weight</h2><div class="msg warn">Enter the gravitational acceleration $g$ in the advanced settings.</div>`;
+    const S = calcSW(R, rho, ga, Fapp);
+    let h = `<h2 id="annexA">Annex A – Buckling including the self-weight (for curious students)</h2>
+        <p>In the homework the column carries only the force $F$ at its top. A real column also carries its own weight, which acts along the whole height. Can we neglect it? Here the problem is solved again, with the self-weight included.</p>`;
+    // density
+    const D = DENSITY[matName];
+    markEl('rho', D ? (rho >= D[0] && rho <= D[1] ? 'ok' : 'bad') : 'na');
+    if (D && !(rho >= D[0] && rho <= D[1])) {
+        const hint = rho < 30 && rho * 1000 >= D[0] && rho * 1000 <= D[1] ? ' It looks like the density was entered in t/m³ or g/cm³ – the unit here is kg/m³.' : '';
+        h += msg('warn', `<b>Density:</b> $\\rho = ${tx(rho, rho < 100 ? 2 : 0)}$ kg/m³ is not a usual value for ${matName.toLowerCase()} (about ${fmt(D[0], 0)} – ${fmt(D[1], 0)} kg/m³, typically ${fmt(D[2], 0)} kg/m³).${hint}`, null);
+        FB.annex.push(`Density ${fmt(rho, rho < 100 ? 2 : 0)} kg/m3 is not a usual value for ${matName.toLowerCase()} (about ${fmt(D[0], 0)} – ${fmt(D[1], 0)} kg/m3).`);
+    }
+    // the student's optional values
+    const uW = num('W_u'), uP = num('Psw_u');
+    if (ok(uW) || ok(uP)) {
+        const save = { errors: FB.errors, near: FB.near, followup: FB.followup, missing: FB.missing, notes: FB.notes };
+        FB.errors = []; FB.near = []; FB.followup = []; FB.missing = []; FB.notes = [];
+        h += compareRows([
+            { label: 'Self-weight of the column $W$', id: 'W_u', c: S.W, unit: 'N', plain: 'Self-weight W', f: x => fmt(x, 1), pf: x => fmt(x, 1), diag: diagGeneric },
+            { label: 'Critical top force with self-weight $F_{cr,sw}$', id: 'Psw_u', c: S.Psw, unit: 'N', plain: 'Critical top force with self-weight F_cr,sw', f: x => fmt(x, 0), pf: x => fmt(x, 0), diag: diagGeneric }
+        ]);
+        FB.errors.forEach(e => FB.annex.push(`wrong: ${e}`)); FB.near.forEach(e => FB.annex.push(`check the rounding: ${e}`)); FB.notes.forEach(e => FB.annex.push(e));
+        Object.assign(FB, save);
+    } else clearMarks(['W_u', 'Psw_u']);
+    // verdict
+    const red = S.red * 100;
+    const cls = red < 1 ? 'pass' : (red < 5 ? 'warn' : 'fail');
+    const verdict = red < 1 ? 'The self-weight can be neglected – it lowers the critical force by less than 1 %.'
+        : (red < 5 ? 'The self-weight lowers the critical force only slightly (1 – 5 %), but the difference is visible.' : 'The self-weight must NOT be neglected – it lowers the critical force by more than 5 %.');
+    h += `<div class="summary">
+            ${box('Self-weight / Euler\'s force', `${fmt(S.W / S.PE * 100, 3)} %`, 'none', `$W = ${tx(S.W, 1)}$ N, $F_{cr} = ${tx(S.PE, 0)}$ N`)}
+            ${box('Critical top force with self-weight', `${fmt(S.Psw / 1e3, 1)} kN`, cls, `${fmt(red, 3)} % lower than Euler's force`)}
+            ${box('Height of buckling under own weight', `${fmt(S.Lself, 1)} m`, 'none', `${fmt(S.Lself / R.L, 1)} × the height of your column`)}
+        </div>
+        <div class="msg ${cls}"><b>${verdict}</b></div>`;
+    FB.annex.push(`Self-weight W = ${fmt(S.W, 1)} N (rho = ${fmt(rho, 0)} kg/m3) = ${fmt(S.W / S.PE * 100, 3)} % of F_cr; critical top force with self-weight F_cr,sw = ${fmt(S.Psw, 0)} N, i.e. ${fmt(red, 3)} % lower than Euler's force – ${red < 1 ? 'the self-weight can be neglected' : (red < 5 ? 'a small, but visible effect' : 'the self-weight must not be neglected')}.`);
+    h += annexSvg(R, S);
+    h += `<div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Value</th><th>Difference from Euler</th></tr>
+        <tr><td>Euler's critical force (no self-weight) $F_{cr}$</td><td>${fmt(S.PE, 0)} N</td><td>–</td></tr>
+        <tr><td>Exact numerical solution $F_{cr,sw}$</td><td><b>${fmt(S.Psw, 0)} N</b></td><td>${fmt(-red, 3)} %</td></tr>
+        <tr><td>Energy method (Rayleigh–Ritz) $F_{cr} - 0.297\\,W$</td><td>${fmt(S.Prr, 0)} N</td><td>${fmt((S.Prr / S.PE - 1) * 100, 3)} %</td></tr>
+        <tr><td>Engineering rule $F_{cr} - 0.3\\,W$</td><td>${fmt(S.Papprox, 0)} N</td><td>${fmt((S.Papprox / S.PE - 1) * 100, 3)} %</td></tr>
+        <tr><td>Axial force at the base at buckling $F_{cr,sw} + W$</td><td>${fmt(S.Psw + S.W, 0)} N</td><td></td></tr>
+        <tr><td>Stress at the base at buckling $(F_{cr,sw} + W)/A$</td><td>${fmt(S.sigBase, 2)} MPa</td><td>${S.sigBase < R.f_MPa ? '&lt;' : '&gt;'} $\\sigma_{max} = ${tx(R.f_MPa, 0)}$ MPa</td></tr>
+        <tr><td>Buckling factor in FreeCAD with gravity switched on</td><td>≈ ${fmt(S.lamFEA, 4)}</td><td>${fmt((S.lamFEA / S.lamFEA0 - 1) * 100, 3)} % (vs. ${fmt(S.lamFEA0, 4)} without)</td></tr>
+        </table></div>
+        <p class="note">FreeCAD multiplies <i>all</i> loads, the self-weight included, by the buckling factor. The factor with gravity therefore answers a slightly different question (how much would both $F$ and $W$ have to grow?) than $F_{cr,sw}$ (how large can $F$ be when $W$ stays as it is?). Both are calculated above.</p>`;
+    h += String.raw`<div class="formula-box"><h4>Annex A – derivation and calculation</h4>
+        <p class="step">1. Self-weight per unit length</p>
+        $$q = \rho\cdot g\cdot A_{cs} = ${tx(rho, rho < 100 ? 2 : 0)}\cdot ${tx(ga, 2)}\cdot ${tsig(R.A)} = ${tx(S.q, 2)}\ \text{N}\cdot\text{m}^{-1}$$
+        $$W = q\cdot L = ${tx(S.q, 2)}\cdot ${tsig(R.L)} = ${tx(S.W, 1)}\ \text{N} \qquad \Bigl(\frac{W}{F_{cr}} = ${tx(S.W / S.PE * 100, 3)}\ \%\Bigr)$$
+        <p class="step">2. Bending moment in the buckled column</p>
+        <p>The part of the column above the cut at height $x$ carries the force $F$ at the top and its own weight. A small piece $q\,\mathrm{d}s$ at height $s > x$ is displaced sideways by $w(s)$, so its lever arm about the cut is $w(s) - w(x)$:</p>
+        $$M(x) = F\,\bigl(\delta - w(x)\bigr) + \int_x^{L} q\,\bigl(w(s) - w(x)\bigr)\,\mathrm{d}s$$
+        <p class="step">3. Differential equation</p>
+        <p>From $E\,I\,w'' = M(x)$ and one more differentiation ($\delta$ is a constant, the integral is differentiated with respect to its lower limit and to $w(x)$):</p>
+        $$E\,I\,w''' = -F\,w' - q\,(L - x)\,w' \qquad\Longrightarrow\qquad E\,I\,\theta''(x) + \bigl[F + q\,(L - x)\bigr]\,\theta(x) = 0, \qquad \theta = w'$$
+        <p>The term in the brackets is the axial force $N(x)$ – it grows from $F$ at the top to $F + W$ at the base. Boundary conditions: no rotation at the fixed base and no moment at the free top:</p>
+        $$\theta(0) = 0, \qquad \theta'(L) = \frac{M(L)}{E\,I} = 0$$
+        <p>Check: for $q = 0$ the equation becomes $\theta'' + k^2\theta = 0$, so $\theta = C\sin(kx)$ and $\theta'(L) = C\,k\cos(kL) = 0$ gives again $kL = \pi/2$ – Euler's result from part 3.</p>
+        <p class="step">4. Numerical solution</p>
+        <p>Because the axial force changes along the height, the coefficient of the equation is not constant and the solution is no longer a sine – it needs Bessel functions (A. G. Greenhill, 1881). Here it is solved numerically by the <i>shooting method</i>: start at the base with $\theta(0) = 0$, $\theta'(0) = 1$, integrate up to the top (Runge–Kutta, 400 steps) and change $F$ until $\theta'(L) = 0$:</p>
+        $$E\,I = ${tsig(R.EI)}\ \text{N}\cdot\text{m}^2, \quad q = ${tx(S.q, 2)}\ \text{N/m}, \quad L = ${tsig(R.L)}\ \text{m} \qquad\Longrightarrow\qquad F_{cr,sw} = ${tx(S.Psw, 0)}\ \text{N}$$
+        <p class="step">5. Hand estimate – energy method (Rayleigh–Ritz) with Euler's shape</p>
+        <p>Assume the shape $w = \delta\,(1 - \cos\frac{\pi x}{2L})$. At buckling, the bending energy equals the work of the loads moving down while the column bends:</p>
+        $$\frac{E\,I}{2}\int_0^L (w'')^2\,\mathrm{d}x = \frac{F}{2}\int_0^L (w')^2\,\mathrm{d}x + \frac{q}{2}\int_0^L (L - x)\,(w')^2\,\mathrm{d}x$$
+        $$\frac{\pi^4 E I}{64\,L^3}\,\delta^2 = \frac{\pi^2 F}{16\,L}\,\delta^2 + \frac{\pi^2 q}{8}\Bigl(\frac14 - \frac{1}{\pi^2}\Bigr)\delta^2 \qquad\Longrightarrow\qquad F_{cr,sw} \approx \frac{\pi^2 E I}{4L^2} - \Bigl(\frac12 - \frac{2}{\pi^2}\Bigr) q\,L = F_{cr} - 0.297\,W$$
+        $$F_{cr,sw} \approx ${tx(S.PE, 0)} - 0.297\cdot ${tx(S.W, 1)} = ${tx(S.Prr, 0)}\ \text{N}$$
+        <p>Roughly 30 % of the self-weight acts as if it were applied at the top – the lower parts of the column move less sideways and contribute less. This is the origin of the engineering rule $F_{cr} - 0.3\,W$.</p>
+        <p class="step">6. A column buckling under its own weight only ($F = 0$)</p>
+        $$W_{cr} = (q\,L)_{cr} = ${tx(S.cSelf, 3)}\,\frac{E\,I}{L^2} \qquad\Longrightarrow\qquad L_{self} = \left(\frac{${tx(S.cSelf, 3)}\,E\,I}{q}\right)^{1/3} = \left(\frac{${tx(S.cSelf, 3)}\cdot ${tsig(R.EI)}}{${tx(S.q, 2)}}\right)^{1/3} = ${tx(S.Lself, 2)}\ \text{m}$$
+        <p>The constant ${fmt(S.cSelf, 3)} follows from the numerical solution (Greenhill: 7.837; the energy method with the cosine shape gives the less accurate 8.30). A ${matName.toLowerCase()} column with your cross-section would have to be ${fmt(S.Lself, 1)} m high to buckle under its own weight.</p>
+        </div>`;
+    return h;
+}
+
+/* ==================================================================
+   FREECAD MODEL – input check, expected buckling factor, 3D view, exports
+   The task: load the free end with 10 % of Euler's force → buckling factor ≈ 10.
+   ================================================================== */
+const FE_IN = ['fe_b', 'fe_h', 'fe_L', 'fe_E', 'Fapp_u', 'fe_mesh', 'bf_u', 'FcrFE_u'];
+const FE_SEL = ['fe_bc', 'fe_dir', 'fe_ord', 'fe_type', 'shape_u', 'plot_u'];
+const FE_TXT = { ok: '✔ agrees', near: '≈ check the model', bad: '✘ wrong', na: '– not entered' };
+const FORCE_U = { N: 1, kN: 1e3, MN: 1e6 };
+let SCENE = null;
+let VIEW = { yaw: -0.62, pitch: 0.32, zoom: 1, mode: 'shape', mesh: true, bc: true, zf: 0.5,
+             locked: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) };   // touch screens: locked, so the page scrolls
+const val = id => document.getElementById(id).value;
+const selTxt = id => { const el = document.getElementById(id); return el.value ? esc(el.options[el.selectedIndex].text) : '–'; };
+function typed(id) {   // the value as written by the student, decimal point and grouped thousands
+    const s = document.getElementById(id).value.replace(/[\s  ']/g, '').replace(',', '.').replace(/[<>&]/g, '');
+    const p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return p.join('.');
+}
+function unitSlip(u, c) {   // value off by a power of 10 typical for unit prefixes → unit error
+    for (const k of [3, 6, 9, 12, -3, -6, -9, -12, 2, 4, 8, -2, -4, -8]) {
+        if (relDiff(u * Math.pow(10, k), c) <= 0.01) {
+            const f = { 2: '100', 3: '1000', 4: '10^4', 6: '10^6', 8: '10^8', 9: '10^9', 12: '10^12' }[Math.abs(k)];
+            return `${f} times too ${k > 0 ? 'small' : 'large'} – check the units`;
+        }
+    }
+    return '';
+}
+function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function init3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE) return;
+    const pts = new Map();   // active pointers (fingers / mouse)
+    let pinch = null, tap = null;
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+    cv.addEventListener('pointerdown', e => {
+        if (VIEW.locked) { tap = [e.clientX, e.clientY, Date.now()]; return; }   // the page scrolls as usual
+        pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+        if (pts.size === 2) pinch = { d: dist(), z: VIEW.zoom };
+    });
+    cv.addEventListener('pointermove', e => {
+        if (VIEW.locked || !pts.has(e.pointerId)) return;
+        const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size >= 2) { if (pinch) { VIEW.zoom = Math.min(4, Math.max(0.4, pinch.z * dist() / pinch.d)); draw3D(); } return; }
+        VIEW.yaw -= (e.clientX - prev[0]) * 0.01;
+        VIEW.pitch = Math.min(1.45, Math.max(0.05, VIEW.pitch + (e.clientY - prev[1]) * 0.008));
+        draw3D();
+    });
+    const up = e => {
+        pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+        cv.style.cursor = VIEW.locked ? 'default' : 'grab';
+        if (VIEW.locked && tap && e.type === 'pointerup' && Date.now() - tap[2] < 400 && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 10) flashLock();
+        tap = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { if (VIEW.locked) return; e.preventDefault(); VIEW.zoom = Math.min(4, Math.max(0.4, VIEW.zoom * Math.exp(-e.deltaY * 0.0012))); draw3D(); }, { passive: false });
+    draw3D();
+}
+
+function flashLock() {   // a tap on the locked view points at the lock button
+    const b = document.getElementById('b3lock'); if (!b) return;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+window.addEventListener('resize', () => draw3D());
+window.addEventListener('beforeprint', () => draw3D());
+
+function fileStem() {
+    const stu = selectedStudent().name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return 'HWK03' + (stu ? '_' + stu : '');
+}
+function refreshUnitLabels() { }
+function assignInfo() {
+    const ST = selectedStudent(), M = ST.row ? MATERIALS[ST.row[2]] : null;
+    document.getElementById('assignInfo').innerHTML = ST.row ? `Assigned: <b>${esc(ST.row[2])}</b>, E = ${M.E} GPa, σ<sub>max</sub> = ${M.f} MPa, ${ST.row[3]} × ${ST.row[3]} mm, L = ${ST.row[4]} mm` : 'Custom: enter the values given by the tutor below.';
+}
+function meshFactor(R, s, ord) {   // how much a mesh of 1st order tetrahedra raises the factor (s in m)
+    if (ord !== '1st' || !(ok(s) && s > 0)) return 1;
+    return 1 + MESH.cMesh * Math.min(0.5, s / Math.min(R.b, R.h)) ** 2;
+}
+function feaPrepare(R, uF, matName) {   // values used by the summary, the 3D view and part 4
+    const uFapp = num('Fapp_u'), F = ok(uFapp) && uFapp > 0 ? uFapp : LOAD.target * (ok(uF) && uF > 0 ? uF : R.Fcr);
+    const s = num('fe_mesh') / 1000, ord = val('fe_ord');
+    const base = R.Fcr * R.shear / F, mf = ord ? meshFactor(R, s, ord) : 1;
+    const top = base * (ord ? mf : (ok(s) ? meshFactor(R, s, '1st') : 1.05));   // order not entered: both orders are accepted
+    const exp = base * mf, bf = num('bf_u');
+    let g = 'na';
+    if (ok(bf)) {
+        const inside = t => bf >= base * (1 - t) && bf <= top * (1 + t);
+        g = inside(TOL.feaOk) ? 'ok' : (inside(TOL.feaNear) ? 'near' : 'bad');
+    }
+    markEl('bf_u', g);
+    return { F, uFapp, s, ord, base, mf, exp, bf, g, beam: R.Fcr / F };
+}
+function statusTable(rows, head = 'FreeCAD input') {
+    let t = `<div class="wrap"><table class="cmp"><tr><th>${head}</th><th>Student's value</th><th>Expected</th><th>Result</th></tr>`;
+    for (const r of rows) {
+        const lbl = { ok: '✔ correct', near: '≈ acceptable', bad: '✘ wrong', na: '– not entered' }[r.st];
+        t += `<tr><td>${r.label}</td><td>${r.yours}</td><td>${r.exp}</td><td class="${r.st}">${lbl}${r.hint ? `<small>${r.hint}</small>` : ''}</td></tr>`;
+        markEl(r.id, r.st);
+        const plainHint = String(r.hint || '').replace(/<[^>]+>/g, '');
+        if (r.st === 'bad') FB.errors.push(`FreeCAD ${r.plain} (${r.fb ? r.fb + (plainHint ? ' – ' : '') : ''}${plainHint})`);
+        else if (r.st === 'near' && plainHint) FB.notes.push(`FreeCAD ${r.plain}: ${plainHint}`);
+        else if (r.st === 'na') FB.missing.push(`FreeCAD ${r.plain}`);
+    }
+    return t + '</table></div>';
+}
+
+/* ---------------- part 4 of the report ---------------- */
+function feaHtml(R, FE, uF, matName, ST) {
+    let h = `<h2>4. FreeCAD buckling analysis</h2><p class="note">The 3D view of the column and the exports for FreeCAD / BIM are at the top of the page.</p>
+        <div class="msg info"><b>Why only 10 % of Euler's force?</b> The solver CalculiX searches for the buckling factors closest to 1, not for the smallest ones. If the applied force is above the critical force, the first factor is below 1 and the solver can skip it without any warning. With 10 % of $F_{cr}$ the first factor is about 10 and always the closest one to 1 – and a factor far from 10 shows at once that something is wrong.</div>`;
+    const filled = FE_IN.some(id => ok(num(id))) || FE_SEL.filter(id => id !== 'plot_u').some(id => val(id) !== '');
+    const howto = howtoHtml(R, matName);
+    if (!filled) {
+        clearMarks(FE_IN.concat(FE_SEL));
+        FB.missing.push('FreeCAD model (no values entered)');
+        return h + `<div class="msg warn">No FreeCAD values were entered – the FreeCAD model is part of the homework. For this column loaded with $0.1\\,F_{cr} = ${tx(0.1 * R.Fcr, 0)}$ N the buckling factor should be about ${fmt(10 * R.shear, 2)}.</div>` + howto;
+    }
+    /* ---------- input ---------- */
+    const rows = [], mmv = id => ok(num(id)) ? typed(id) + ' mm' : '–';
+    const swap = relDiff(num('fe_b'), R.h_mm) <= 0.002 && relDiff(num('fe_h'), R.b_mm) <= 0.002;
+    [['fe_b', swap ? R.h_mm : R.b_mm, 'Box Length', 'box Length'], ['fe_h', swap ? R.b_mm : R.h_mm, 'Box Width', 'box Width'], ['fe_L', R.L_mm, 'Box Height = $L_{col}$', 'box Height']].forEach(([id, e, label, plain]) => {
+        const v = num(id); let st = 'na', hint = '';
+        if (ok(v)) { st = relDiff(v, e) <= 0.002 ? 'ok' : 'bad'; if (st === 'bad') hint = unitSlip(v, e) || (id === 'fe_L' && relDiff(v, 2 * e) <= 0.002 ? 'the effective length L_e was modelled – the model needs the real height, FreeCAD finds the effective length itself' : 'use the assigned dimension'); }
+        rows.push({ id, label, plain, st, hint, yours: mmv(id), exp: fmt(e, 0) + ' mm', fb: `${mmv(id)} instead of ${fmt(e, 0)} mm` });
+    });
+    { const v = num('fe_E'); let st = 'na', hint = '';
+      if (ok(v)) {
+          const r = relDiff(v, R.E_GPa); st = r <= 0.005 ? 'ok' : (r <= 0.1 ? 'near' : 'bad');
+          if (st === 'near') hint = `the material card has a slightly different E than the assignment (${fmt(R.E_GPa, 0)} GPa) – the buckling factor changes in the same ratio`;
+          if (st === 'bad') hint = unitSlip(v, R.E_GPa) || 'check the material card – the default material of FreeCAD is steel (210 GPa)';
+      }
+      rows.push({ id: 'fe_E', label: "Young's modulus $E$", plain: "Young's modulus", st, hint, yours: ok(v) ? typed('fe_E') + ' GPa' : '–', exp: fmt(R.E_GPa, 0) + ' GPa', fb: `${typed('fe_E')} GPa instead of ${fmt(R.E_GPa, 0)} GPa` }); }
+    { const v = val('fe_bc'); const H = { z: 'the base can slide and rotate – use the fixed boundary condition (all displacements zero)', both: 'the top must stay free, otherwise K is not 2', side: 'only the base face (Box:Face5) is fixed', none: 'without a support the solver fails or gives nonsense' };
+      rows.push({ id: 'fe_bc', label: 'Supports', plain: 'supports', st: !v ? 'na' : (v === 'base' ? 'ok' : 'bad'), hint: H[v] || '', yours: selTxt('fe_bc'), exp: 'only the base face fixed' }); }
+    { const v = FE.uFapp, q = v / R.Fcr, t0 = LOAD.target * R.Fcr, tU = LOAD.target * uF; let st = 'na', hint = '';
+      if (ok(v)) {
+          if (relDiff(v, t0) <= LOAD.okRel) st = 'ok';
+          else if (ok(uF) && relDiff(v, tU) <= LOAD.okRel) { st = 'ok'; hint = `10 % of your F_cr; with the correct F_cr it would be ${fmt(t0, 0)} N`; }
+          else if (v <= 0) { st = 'bad'; hint = 'the force must be a positive number'; }
+          else if (relDiff(v, R.Fcr) <= 0.05 || (ok(uF) && relDiff(v, uF) <= 0.02 && q <= 1.05)) { st = 'near'; hint = 'the full F_cr was applied, the task asks for 10 % of it. The factor is then about 1, and a small error in the hand calculation could hide the first buckling shape'; }
+          else if (q > LOAD.loRisk) { st = 'bad'; hint = `the force is ${fmt(q, 1)} times the critical force – the solver can skip the first buckling shape. Use 10 % of F_cr`; }
+          else if (q >= LOAD.loMin) { st = 'near'; hint = `${fmt(q * 100, q < 0.01 ? 2 : 1)} % of the critical force; the task asks for 10 %` + (q > LOAD.loMax ? ' – so close to the critical force, a small error could hide the first buckling shape' : ', the result is still valid'); }
+          else { st = 'bad'; hint = unitSlip(v, t0) || 'the force is far too small – check the units'; }
+      }
+      rows.push({ id: 'Fapp_u', label: 'Force on the top face $F = 0.1\\,F_{cr}$', plain: 'force on the top face', st, hint, yours: ok(v) ? typed('Fapp_u') + ' N' : '–', exp: fmt(t0, 0) + ' N', fb: `${typed('Fapp_u')} N instead of ${fmt(t0, 0)} N` }); }
+    { const v = val('fe_dir');
+      rows.push({ id: 'fe_dir', label: 'Force direction', plain: 'force direction', st: !v ? 'na' : (v === 'down' ? 'ok' : 'bad'), hint: v === 'up' ? 'the force pulls the column – it cannot buckle; tick “Reverse direction”' : (v === 'side' ? 'the force bends the column like a cantilever – select a vertical edge (Box:Edge1) as the direction' : ''), yours: selTxt('fe_dir'), exp: 'down' }); }
+    { const v = num('fe_mesh'), o = val('fe_ord'), bmin = Math.min(R.b_mm, R.h_mm); let st = 'na', hint = '';
+      const need = o === '2nd' ? MESH.minEl2 : MESH.minEl1, nTet = 5.5 * R.b_mm * R.h_mm * R.L_mm / v ** 3 * 1.05;
+      if (ok(v) && v > 0) {
+          const n = bmin / v; st = n >= need - 1e-9 ? 'ok' : (n >= need / 2 ? 'near' : 'bad');
+          if (st !== 'ok') hint = o === '2nd' ? `only ${fmt(n, 1)} elements across the width – use at most ${fmt(bmin / 4, 0)} mm` : `only ${fmt(n, 1)} elements across the width; first-order elements then raise the factor by about ${fmt((meshFactor(R, v / 1000, '1st') - 1) * 100, 0)} % – use about ${fmt(bmin / 10, 0)} mm or tick “Second order”`;
+          else if (nTet > MESH.maxElems) { st = 'near'; hint = `very fine – about ${fmt(nTet / 1000, 0)} thousand elements, the calculation will be slow`; }
+      }
+      rows.push({ id: 'fe_mesh', label: 'Mesh maximum size', plain: 'mesh size', st, hint, yours: mmv('fe_mesh'), exp: `about ${fmt(bmin / 10, 0)} mm (1st order) or up to ${fmt(bmin / 4, 0)} mm (2nd order)`, fb: mmv('fe_mesh') });
+      rows.push({ id: 'fe_ord', label: 'Element order', plain: 'element order', st: o ? 'ok' : 'na', hint: '', yours: selTxt('fe_ord'), exp: '1st is enough, 2nd is more accurate' }); }
+    { const v = val('fe_type');
+      rows.push({ id: 'fe_type', label: 'Analysis type', plain: 'analysis type', st: !v ? 'na' : (v === 'buckling' ? 'ok' : 'bad'), hint: v === 'static' ? 'a static analysis gives stresses, but no buckling factor' : (v && v !== 'buckling' ? 'the analysis type must be Buckling' : ''), yours: selTxt('fe_type'), exp: 'Buckling' }); }
+    h += `<h3>4.1 Input of the model</h3>` + statusTable(rows);
+
+    /* ---------- results ---------- */
+    const { bf, g, exp, F, base, mf } = FE;
+    h += `<h3>4.2 Results</h3><div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Expected</th><th>Difference</th><th>Result</th></tr>
+        <tr><td>Buckling factor (first mode)</td><td>${ok(bf) ? fmt(bf, 3) : '–'}</td><td>${fmt(exp, 3)}</td><td>${ok(bf) ? fmt((bf / exp - 1) * 100, 1) + ' %' : '–'}</td><td class="${g}">${FE_TXT[g]}</td></tr>`;
+    const fu = FORCE_U[val('u_bF')], un = val('u_bF'), uP = num('FcrFE_u') * fu, own = bf * F; let gP = 'na', hintP = '';
+    if (ok(uP)) {
+        const ref = ok(own) ? own : exp * F; gP = grade(uP, ref);
+        if (gP === 'bad') hintP = relDiff(uP, bf * R.Fcr) <= 0.02 ? 'the factor must be multiplied by the applied force (10 % of F_cr), not by the full F_cr' : (unitSlip(uP, ref) || 'critical force = buckling factor · applied force');
+        if (gP === 'bad') FB.errors.push(`Critical force from FreeCAD (your value ${typed('FcrFE_u')} ${un}, factor times force gives ${fmt(ref / fu, un === 'MN' ? 2 : 0)} ${un} – ${hintP})`);
+        else if (gP === 'near') FB.near.push(`Critical force from FreeCAD (your value ${typed('FcrFE_u')} ${un}, factor times force gives ${fmt(ref / fu, un === 'MN' ? 2 : 0)} ${un})`);
+    } else FB.missing.push('Critical force from FreeCAD (factor times force)');
+    markEl('FcrFE_u', gP);
+    { const ref = ok(own) ? own : exp * F, d = un === 'MN' ? 2 : 0;
+      h += `<tr><td>Critical force = factor · force</td><td>${ok(uP) ? typed('FcrFE_u') + ' ' + un : '–'}</td><td>${fmt(ref / fu, d)} ${un}</td><td>${ok(uP) ? fmt((uP / ref - 1) * 100, 1) + ' %' : '–'}</td><td class="${gP}">${GRADE_TXT[gP]}${hintP ? `<small>${hintP}</small>` : ''}</td></tr></table></div>`; }
+    h += `<div class="formula-box"><h4>Where does the expected factor come from?</h4><table class="cmp"><tr><th>Step</th><th>Factor</th></tr>
+        <tr><td>Euler (beam theory): $F_{cr}/F = ${tx(R.Fcr, 0)}/${tx(F, 0)}$</td><td>${fmt(FE.beam, 3)}</td></tr>
+        <tr><td>with the shear deformation of the solid model (${fmt((R.shear - 1) * 100, 1)} %)</td><td>${fmt(base, 3)}</td></tr>
+        ${mf > 1 ? `<tr><td>with first-order elements of ${fmt(FE.s * 1000, 0)} mm, which are too stiff (+${fmt((mf - 1) * 100, 1)} %)</td><td>${fmt(exp, 3)}</td></tr>` : ''}</table>
+        <p class="note">Euler's formula neglects the shear deformation, a solid model includes it. The effect of first-order elements, about $3.2\\,(s/b)^2$ for elements of size $s$ in a column of width $b$, was found by calculating the same columns with CalculiX for all five materials.</p></div>`;
+    let feaMode = 0;
+    if (ok(uF) && relDiff(uF, R.Fcr) > TOL.ok && relDiff(F, LOAD.target * uF) <= TOL.near)
+        h += msg('info', `The model was loaded by 10 % of your $F_{cr}$, which is not the correct value ($${tx(R.Fcr, 0)}$ N). The buckling factor is checked for the force in the model, so a correct FreeCAD model is not penalised for the error in the hand calculation. With the correct force the factor would be close to 10.`, null);
+    if (g === 'ok') { h += `<div class="msg pass">The buckling factor agrees with the hand calculation. Critical force from FreeCAD: ${fmt(own / 1e6, 3)} MN, i.e. ${fmt((own / R.Fcr - 1) * 100, 1)} % from Euler's force ${fmt(R.Fcr / 1e6, 3)} MN.</div>`; FB.result.push(`FreeCAD buckling factor ${fmt(bf, 2)} agrees with the hand calculation (expected about ${fmt(exp, 2)}); critical force from FreeCAD ${fmt(own / 1e6, 2)} MN`); }
+    else if (g === 'near') { FB.near.push(`FreeCAD buckling factor (your value ${fmt(bf, 2)}, expected about ${fmt(exp, 2)})`); h += `<div class="msg warn">The buckling factor differs by ${fmt(relDiff(bf, exp) * 100, 1)} % from the expected value. Check the mesh, the element order and Young's modulus.</div>`; }
+    else if (g === 'bad') { FB.errors.push(`FreeCAD buckling factor (your value ${fmt(bf, 2)}, expected about ${fmt(exp, 2)})`); const d = diagFEA(bf, R, F, exp); feaMode = d.mode; h += msg('fail', `<b>Buckling factor:</b> ${esc(d.text)}`, `FreeCAD: ${d.text}`); }
+    else FB.missing.push('FreeCAD buckling factor');
+
+    const shape = val('shape_u'); markEl('shape_u', shape === 'ok' ? 'ok' : (shape === 'wrong' ? 'bad' : 'na'));
+    if (shape === 'ok') { FB.result.push('Plot of the first buckling shape: correct'); h += `<div class="msg pass">Plot of the first buckling shape: correct.</div>`; }
+    else if (shape === 'wrong') {
+        FB.errors.push(feaMode ? `Plot of the first buckling shape – the submitted shape is the ${MODE_N[feaMode]} mode, not the 1st` : 'Plot of the first buckling shape – it does not show a column fixed at the base and free at the top (largest displacement at the free top, a quarter of a cosine wave)');
+        h += msg('fail', `<b>Buckling shape:</b> the first mode of the cantilever column has zero displacement and slope at the base and the largest displacement at the free top (a quarter of a cosine wave, see part 3). ${feaMode ? `The submitted shape belongs to the ${MODE_N[feaMode]} mode – load the model with 10 % of $F_{cr}$.` : 'Check the boundary conditions – only the base face is fixed. If the shape has more waves, it is a higher mode – load the model with 10 % of $F_{cr}$.'}`, null);
+    }
+    else if (shape === 'missing') FB.missing.push('Plot of the first buckling shape');
+    if (R.b_mm === R.h_mm) h += `<p class="note">The section is square, so the column can buckle in the x or in the y direction (or diagonally) with the same factor. All these shapes are correct.</p>`;
+    if (matName === 'Timber') h += `<p class="note">FreeCAD uses an isotropic material. Real timber has a much smaller shear modulus ($G \\approx E/16$), so the real critical force is slightly lower.</p>`;
+    return h + howto;
+}
+function howtoHtml(R, matName) {
+    const s = Math.min(R.b_mm, R.h_mm) / 10;
+    return `<div class="howto"><h4>How this check expects you to build the FreeCAD model</h4><ol>
+        <li><b>Geometry:</b> Part workbench → Create primitives… → Box: Length ${fmt(R.b_mm, 0)} mm, Width ${fmt(R.h_mm, 0)} mm, Height ${fmt(R.L_mm, 0)} mm.</li>
+        <li><b>Analysis and material:</b> FEM workbench → Analysis container → Material for solid (${matName.toLowerCase()}). Check that Young's modulus is ${fmt(R.E_GPa, 0)} GPa; if not, tick “Use this task panel” and type it.</li>
+        <li><b>Fixed end:</b> Fixed boundary condition on the base face (Box:Face5). Nothing else is held.</li>
+        <li><b>Force:</b> Force load on the top face (Box:Face6): 10 % of $F_{cr}$, i.e. <code>${(0.1 * R.Fcr).toFixed(0)} N</code>. Direction: a vertical edge (Box:Edge1). The arrows must point down, otherwise tick “Reverse direction”.</li>
+        <li><b>Mesh:</b> FEM mesh from shape by Netgen, Max. size about ${fmt(s, 0)} mm. First-order elements are the fastest way to see the buckling shape. Optional: “Second order” brings the factor closer to the hand calculation.</li>
+        <li><b>Solve:</b> double-click SolverCcxTools → <b>Buckling</b> → Write .inp file → Run CalculiX.</li>
+        <li><b>Buckling factor:</b> in the name of the results (CCX_BucklingFactor_…_Results) or in ccx_dat_file. It should be close to 10. Critical force = factor · applied force.</li>
+        <li><b>Buckling shape:</b> double-click the results → Displacement Magnitude → tick Show and move the slider. Only the shape matters, the size of the displacement has no physical meaning.</li></ol>
+        <p class="note">The button “Export FreeCAD macro” at the top of the page creates a macro that builds this model (Macro → Macros… → Execute).</p></div>`;
+}
+
+/* ---------------- 3D view (canvas, orthographic, no libraries) ---------------- */
+function view3dHtml(R, FE, matName) {
+    const sU = FE.s, s = ok(sU) && sU > 0 ? sU : Math.min(R.b, R.h) / 10;
+    SCENE = { b: R.b, h: R.h, L: R.L, E: R.E, EG: R.E_GPa, nu: R.nu, f: R.f, A: R.A, I: R.I, Le: R.Le, Fcr: R.Fcr, Fmax: R.Fmax, sig: R.sig * 1e6, buckles: R.buckles,
+              F: FE.F, exp: FE.exp, s, ord: FE.ord || '1st', mat: matName, rho: DENSITY[matName] ? DENSITY[matName][2] : 0 };
+    return `<div class="view3d"><div class="bar">
+        <button id="b3geo" onclick="set3D('mode','geom')">Geometry</button>
+        <button id="b3shape" onclick="set3D('mode','shape')">Expected buckling shape</button>
+        <button id="b3mesh" onclick="set3D('mesh')">Mesh</button>
+        <button id="b3bc" onclick="set3D('bc')">Support and force</button>
+        <span class="sp"></span><button id="b3lock" onclick="set3D('lock')"></button><button onclick="set3D('reset')">Reset view</button></div>
+        <canvas id="cv3d" aria-label="3D view of the column with the expected buckling shape"></canvas>
+        <div class="zrow"><span>height z</span><input type="range" id="z3d" min="0" max="1000" step="1" value="${Math.round(VIEW.zf * 1000)}" oninput="set3D('z', this.value)"><b id="z3dtxt"></b></div>
+        <p class="note">The column with the predicted first buckling shape in the FreeCAD colours: blue = no displacement at the fixed base, red = largest displacement at the free top. The displacement is enlarged; its size has no physical meaning. Expected buckling factor for this force and mesh: <b>${fmt(FE.exp, 2)}</b>. Move the slider to read the predicted values at any height. The mesh is only a picture of the element size – Netgen and Gmsh create irregular tetrahedra.</p></div>
+        <div class="exports"><button class="fbbtn" onclick="exportMacro()" title="Python macro that builds the whole FreeCAD model">Export FreeCAD macro (.FCMacro)</button>
+        <button class="fbbtn green" onclick="exportIFC()" title="IFC4 file with the column and the results of the check as properties">Export IFC (BIM)</button></div>`;
+}
+function set3D(k, v) {
+    if (k === 'mode') VIEW.mode = v;
+    else if (k === 'mesh' || k === 'bc') VIEW[k] = !VIEW[k];
+    else if (k === 'z') VIEW.zf = Number(v) / 1000;
+    else if (k === 'reset') { VIEW.yaw = -0.62; VIEW.pitch = 0.32; VIEW.zoom = 1; }
+    else if (k === 'lock') VIEW.locked = !VIEW.locked;
+    draw3D();
+}
+const CMAP = [[0, [0, 0, 255]], [0.25, [0, 255, 255]], [0.5, [0, 255, 0]], [0.75, [255, 255, 0]], [1, [255, 0, 0]]];
+function draw3D() {
+    const cv = document.getElementById('cv3d');
+    if (!cv || !SCENE || !cv.clientWidth) return;
+    { const b = document.getElementById('b3lock');
+      if (b) { b.textContent = VIEW.locked ? '🔒 View locked' : '🔓 Lock view'; b.classList.toggle('on', VIEW.locked);
+               b.title = VIEW.locked ? 'Unlock to rotate (drag) and zoom (pinch / mouse wheel) the 3D view' : 'Lock the view – then the page scrolls over the picture'; }
+      cv.style.touchAction = VIEW.locked ? 'auto' : 'none'; cv.style.cursor = VIEW.locked ? 'default' : 'grab'; }
+    [['b3geo', VIEW.mode === 'geom'], ['b3shape', VIEW.mode === 'shape'], ['b3mesh', VIEW.mesh], ['b3bc', VIEW.bc]].forEach(([id, on]) => { const b = document.getElementById(id); if (b) b.classList.toggle('on', on); });
+    const S = SCENE, b = S.b, h = S.h, H = S.L, shape = VIEW.mode === 'shape';
+    const dpr = window.devicePixelRatio || 1, Wc = cv.clientWidth, Hc = cv.clientHeight;
+    cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr);
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc);
+    const cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw), cp = Math.cos(VIEW.pitch), sp = Math.sin(VIEW.pitch);
+    const narrow = Wc < 480, amp = shape ? 0.26 * H : 0, arr = VIEW.bc ? 0.17 * H : 0.03 * H, th = 0.05 * H, mg = 0.07 * H;
+    const text = (x, y, t, o = {}) => { c.font = `${o.b ? '700 ' : ''}${o.fs || 12}px Arial, sans-serif`; c.textAlign = 'left'; const w = c.measureText(t).width, a = o.a || 'center'; let x0 = a === 'start' ? x : (a === 'end' ? x - w : x - w / 2); x0 = Math.max(4, Math.min(Wc - 4 - w, x0)); c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,0.92)'; c.strokeText(t, x0, y); c.fillStyle = o.c || '#1f2328'; c.fillText(t, x0, y); };
+    const wrapT = (t, fs, bold, maxW) => { c.font = `${bold ? '700 ' : ''}${fs}px Arial, sans-serif`; const out = []; let l = ''; for (const w of t.split(' ')) { const tr = l ? l + ' ' + w : w; if (l && c.measureText(tr).width > maxW) { out.push(l); l = w; } else l = tr; } if (l) out.push(l); return out; };
+    const HDR = [], LEG = [], add = (A, t, col, bo, fs, mw) => wrapT(t, fs, bo, mw).forEach(l => A.push([l, col, bo, fs]));
+    const hw = Wc - 28 - (shape && !narrow ? 110 : 0);
+    add(HDR, `${S.mat}, E = ${fmt(S.EG, 0)} GPa: ${fmt(b * 1000, 0)} × ${fmt(h * 1000, 0)} × ${fmt(H * 1000, 0)} mm, F_cr = ${fmt(S.Fcr / 1e6, 3)} MN by hand`, '#00554c', 1, 13, hw);
+    add(HDR, `Expected buckling factor ${fmt(S.exp, 2)} for F = ${fmt(S.F / 1e6, 3)} MN (${fmt(S.F / S.Fcr * 100, 1)} % of F_cr)`, '#b9502a', 1, 13, hw);
+    const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    add(HDR, VIEW.locked ? '🔒 View locked – tap “View locked” to rotate and zoom.' : (touch ? 'Drag to rotate, pinch to zoom.' : 'Drag to rotate, mouse wheel to zoom.'), '#6b7372', 0, 11, hw);
+    const nb = Math.max(1, Math.ceil(Math.min(b, h) / S.s - 1e-9));
+    if (VIEW.mesh) add(LEG, `Mesh ${fmt(S.s * 1000, 0)} mm, ${S.ord} order: ${nb} elements across the width, ${Math.ceil(H / S.s - 1e-9)} along the height`, '#00554c', 1, 12, Wc - 28);
+    if (VIEW.bc) add(LEG, 'Green: base face fixed (no displacement, no rotation). Red arrows: the force on the free top face.', '#5b6462', 0, 11, Wc - 28);
+    const hdrH = 14 + 18 * HDR.length, legH = LEG.length ? 14 + 16 * LEG.length : 0, legW = shape ? (narrow ? 62 : 100) : 0;
+    const tot = H + arr + th, sc = Math.min((Hc - hdrH - legH - 16) / (tot * cp + (b + h + 2 * mg) * sp), (Wc - legW - 150) / (b + h + 2 * mg + amp)) * VIEW.zoom;
+    const cx0 = (Wc - legW) / 2, cy0 = hdrH + (Hc - hdrH - legH) / 2, zc = (H + arr - th) / 2;
+    const P = (x, y, z) => { const X = x - b / 2 - amp / 2, Y = y - h / 2, Z = z - zc, x1 = X * cy - Y * sy, y1 = X * sy + Y * cy; return [cx0 + x1 * sc, cy0 - (y1 * sp + Z * cp) * sc, y1 * cp - Z * sp]; };
+    const u = z => 1 - Math.cos(Math.PI * z / (2 * H));   // Euler's buckling shape, 0 … 1
+    const D = (x, y, z) => { if (!shape) return P(x, y, z); const sl = amp * Math.PI / (2 * H) * Math.sin(Math.PI * z / (2 * H)); return P(x + amp * u(z), y, z - (x - b / 2) * sl); };
+    const cmap = t => { t = Math.min(1, Math.max(0, t)); for (let i = 1; i < CMAP.length; i++) if (t <= CMAP[i][0]) { const [t0, a] = CMAP[i - 1], [t1, d] = CMAP[i], f = (t - t0) / (t1 - t0); return a.map((v, j) => v + (d[j] - v) * f); } return CMAP[4][1]; };
+    const rgb = (a, f) => `rgb(${a.map(v => Math.round(v * f)).join(',')})`;
+    const quad = (q, fill, stroke, lw, diag) => { c.beginPath(); q.forEach((s, i) => i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1])); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); if (diag !== undefined) { const [m, n] = diag ? [0, 2] : [1, 3]; c.beginPath(); c.moveTo(q[m][0], q[m][1]); c.lineTo(q[n][0], q[n][1]); c.stroke(); } };
+    const front = q => { let a = 0; for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; a += p[0] * n[1] - n[0] * p[1]; } return a < 0; };   // counter-clockwise seen from outside
+    /* four side faces and the top as functions of (t, z), counter-clockwise seen from outside */
+    const SIDE = [[t => [b * t, 0], b, 0.92], [t => [b, h * t], h, 0.80], [t => [b * (1 - t), h], b, 0.74], [t => [0, h * (1 - t)], h, 1.0]];
+    const prism = (map, x0, x1, y0, y1, z0, z1, col, line) => {
+        const a = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+        a.forEach(([x, y], i) => { const [X, Y] = a[(i + 1) % 4], q = [map(x, y, z0), map(X, Y, z0), map(X, Y, z1), map(x, y, z1)]; if (front(q)) quad(q, rgb(col, SIDE[i][2]), line, 1); });
+        const q = a.map(([x, y]) => map(x, y, z1)); if (front(q)) quad(q, rgb(col, 1.05 > 1 ? 1 : 1), line, 1);
+    };
+    prism(P, -mg, b + mg, -mg, h + mg, -th, 0, [196, 203, 204], '#6b7372');
+    if (VIEW.bc) { c.fillStyle = '#2f855a'; for (let i = 0; i < 4; i++) for (const t of [0.1, 0.37, 0.63, 0.9]) { const [x, y] = SIDE[i][0](t), q = P(x, y, 0); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 5, q[1] + 10); c.lineTo(q[0] + 5, q[1] + 10); c.closePath(); c.fill(); } }
+    if (shape) {   // undeformed column
+        c.setLineDash([6, 5]); c.strokeStyle = '#8a9696'; c.lineWidth = 1.2;
+        [[0, 0], [b, 0], [b, h], [0, h]].forEach(([x, y]) => { const p = P(x, y, 0), q = P(x, y, H); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
+        c.beginPath(); [[0, 0], [b, 0], [b, h], [0, h], [0, 0]].forEach(([x, y], i) => { const p = P(x, y, H); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); c.setLineDash([]);
+    }
+    const nz = VIEW.mesh ? Math.min(120, Math.max(4, Math.ceil(H / S.s - 1e-9))) : 48, Q = [];
+    SIDE.forEach(([f, w, li]) => { const n = VIEW.mesh ? Math.min(20, Math.max(1, Math.ceil(w / S.s - 1e-9))) : 1;
+        for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) {
+            const [x0, y0] = f(i / n), [x1, y1] = f((i + 1) / n), z0 = H * j / nz, z1 = H * (j + 1) / nz, q = [D(x0, y0, z0), D(x1, y1, z0), D(x1, y1, z1), D(x0, y0, z1)];
+            if (front(q)) Q.push([(q[0][2] + q[2][2]) / 2, q, shape ? rgb(cmap(u((z0 + z1) / 2)), 0.72 + 0.28 * li) : rgb([176, 196, 214], li), (i + j) % 2 === 0]);
+        } });
+    Q.sort((a, d) => d[0] - a[0]).forEach(([, q, col, dg]) => quad(q, col, VIEW.mesh ? 'rgba(20,28,30,0.55)' : col, VIEW.mesh ? 0.6 : 0.8, VIEW.mesh ? dg : undefined));
+    { const n = VIEW.mesh ? Math.min(20, Math.ceil(b / S.s - 1e-9)) : 1, m = VIEW.mesh ? Math.min(20, Math.ceil(h / S.s - 1e-9)) : 1;
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, r]) => D(b * p / n, h * r / m, H)); if (front(q)) quad(q, shape ? rgb(cmap(1), 0.95) : 'rgb(200,216,230)', VIEW.mesh ? 'rgba(20,28,30,0.55)' : '#00554c', VIEW.mesh ? 0.6 : 1, VIEW.mesh ? (i + j) % 2 === 0 : undefined); } }
+    /* cut at the height z */
+    const z = VIEW.zf * H, ring = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => D(x, y, z));
+    c.beginPath(); ring.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#1f2328'; c.lineWidth = 1.6; c.stroke();
+    const right = ring.reduce((a, q) => q[0] > a[0] ? q : a);
+    if (!narrow) text(right[0] + 12, right[1] + 4, shape ? `u = ${fmt(u(z), 3)} · u_max` : `z = ${fmt(z, 2)} m`, { a: 'start', b: 1 });
+    { const zt = document.getElementById('z3dtxt'); if (zt) zt.textContent = `z = ${fmt(z, 2)} m: u = ${fmt(u(z) * 100, 1)} % of u_max, M = ${fmt(Math.cos(Math.PI * z / (2 * H)) * 100, 1)} % of M_max, σzz = −${fmt(S.F / S.A / 1e6, 2)} MPa from F`; }
+    if (VIEW.bc) {   // force on the top face
+        c.strokeStyle = c.fillStyle = '#c2143c'; const la = arr * 0.85;
+        for (const fx of [0.17, 0.5, 0.83]) for (const fy of [0.17, 0.5, 0.83]) { const t = D(b * fx, h * fy, H), L0 = la * cp * sc; c.lineWidth = 2.2; c.beginPath(); c.moveTo(t[0], t[1] - L0); c.lineTo(t[0], t[1] - 6); c.stroke(); c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(t[0] - 5, t[1] - 11); c.lineTo(t[0] + 5, t[1] - 11); c.closePath(); c.fill(); }
+        const t = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => D(x, y, H)).reduce((a, q) => q[0] > a[0] ? q : a);
+        text(t[0] + 10, t[1] - la * cp * sc * 0.6, `F = ${fmt(S.F / 1e6, 3)} MN`, { a: 'start', b: 1, fs: 13, c: '#c2143c' });
+    }
+    { const l = [[0, 0], [b, 0], [b, h], [0, h]].map(([x, y]) => P(x, y, H / 2)).reduce((a, q) => q[0] < a[0] ? q : a); text(l[0] - 12, l[1] + 4, `L = ${fmt(H, 2)} m`, { a: 'end', b: 1, c: '#00554c' }); }
+    HDR.forEach(([t, col, bo, fs], i) => text(14, 22 + 18 * i, t, { a: 'start', fs, b: bo, c: col }));
+    { const o = [38, Hc - legH - 38]; [['x', 1, 0, 0, '#d62828'], ['y', 0, 1, 0, '#2b9348'], ['z', 0, 0, 1, '#1f4e8c']].forEach(([n, x, y, zz, col]) => { const vx = x * cy - y * sy, vy = -((x * sy + y * cy) * sp + zz * cp); c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(o[0] + vx * 24, o[1] + vy * 24); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); text(o[0] + vx * 32, o[1] + vy * 32 + 4, n, { c: col, fs: 11, b: 1 }); }); }
+    if (shape) {
+        const x0 = Wc - (narrow ? 54 : 84), y0 = narrow ? hdrH + 24 : 52, y1 = Hc - legH - 24, gr = c.createLinearGradient(0, y1, 0, y0);
+        CMAP.forEach(([t, col]) => gr.addColorStop(t, rgb(col, 1))); c.fillStyle = gr; c.fillRect(x0, y0, 18, y1 - y0); c.strokeStyle = '#6b7372'; c.lineWidth = 1; c.strokeRect(x0, y0, 18, y1 - y0);
+        text(x0 + 9, y0 - 24, 'displacement', { fs: 11, b: 1 }); text(x0 + 9, y0 - 9, 'u / u_max', { fs: 11, c: '#6b7372' });
+        for (let i = 0; i <= 4; i++) { const y = y1 + (y0 - y1) * i / 4; c.beginPath(); c.moveTo(x0 + 18, y); c.lineTo(x0 + 23, y); c.stroke(); text(x0 + 26, y + 4, fmt(i / 4, 2), { a: 'start', fs: 11 }); }
+    }
+    if (LEG.length) { const y0 = Hc - legH; c.fillStyle = 'rgba(255,255,255,0.88)'; c.fillRect(0, y0, Wc, Hc - y0); c.strokeStyle = '#dfe6e4'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0 + 0.5); c.lineTo(Wc, y0 + 0.5); c.stroke(); LEG.forEach(([t, col, bo, fs], i) => text(14, y0 + 18 + 16 * i, t, { a: 'start', fs, c: col, b: bo })); }
+}
+
+/* ---------------- export: FreeCAD macro ---------------- */
+function exportMacro() {
+    if (!SCENE) return;
+    const S = SCENE, ascii = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '-');
+    const py = `# -*- coding: utf-8 -*-
+# HWK03 - Euler's critical force - FreeCAD buckling analysis of the column
+# Generated by the ARCHIP answer check (${new Date().toISOString().slice(0, 16).replace('T', ' ')}) for: ${ascii(selectedStudent().name || 'student')}
+# Column: ${ascii(S.mat)}, one end fixed, the other end free (K = 2), loaded with 10 % of Euler's critical force
+#
+# How to run (FreeCAD 1.x):  Macro -> Macros... -> select this file -> Execute
+# The macro builds the box, the FEM analysis (material, fixed base, force, mesh)
+# and, if RUN_SOLVER is True, meshes the model and runs CalculiX.
+
+import math
+import FreeCAD as App
+import ObjectsFem
+
+# ---- input (FreeCAD works in mm) ----
+B = ${(S.b * 1000).toFixed(1)}    # box Length = width of the cross-section [mm]
+W = ${(S.h * 1000).toFixed(1)}    # box Width = length of the cross-section [mm]
+H = ${(S.L * 1000).toFixed(1)}    # box Height = height of the column [mm]
+E_MPA, NU = ${(S.EG * 1000).toFixed(1)}, ${S.nu}    # Young's modulus [MPa], Poisson's ratio
+LOAD_RATIO = 0.10    # applied force = 10 % of Euler's force (keeps the first buckling factor near 10)
+MESH_MAX = ${(S.s * 1000).toFixed(1)}    # maximum element size [mm]
+ORDER = "${S.ord}"    # element order: "1st" (fast) or "2nd" (closer to the hand calculation)
+RUN_SOLVER = True
+
+# ---- Euler's critical force ----
+I = min(B * W ** 3, W * B ** 3) / 12.0            # [mm4]
+F_CR = math.pi ** 2 * E_MPA * I / (2.0 * H) ** 2  # [N]
+FORCE = LOAD_RATIO * F_CR
+
+doc = App.newDocument("HWK03")
+
+# ---- geometry ----
+box = doc.addObject("Part::Box", "Box")
+box.Length, box.Width, box.Height = B, W, H
+doc.recompute()
+
+
+def face_at_z(shape, z):
+    """Name of the horizontal face at the height z."""
+    for i, f in enumerate(shape.Faces):
+        bb = f.BoundBox
+        if abs(bb.ZMin - z) < 1e-6 and abs(bb.ZMax - z) < 1e-6:
+            return "Face%d" % (i + 1)
+    raise RuntimeError("face at z = %g not found" % z)
+
+
+def vertical_edge(shape):
+    """Name of the first vertical edge (direction of the force)."""
+    for i, e in enumerate(shape.Edges):
+        bb = e.BoundBox
+        if bb.XLength < 1e-6 and bb.YLength < 1e-6:
+            return "Edge%d" % (i + 1)
+    raise RuntimeError("vertical edge not found")
+
+
+# ---- analysis, solver, material ----
+analysis = ObjectsFem.makeAnalysis(doc, "Analysis")
+solver = ObjectsFem.makeSolverCalculiXCcxTools(doc, "SolverCcxTools")
+solver.AnalysisType = "buckling"
+analysis.addObject(solver)
+
+material = ObjectsFem.makeMaterialSolid(doc, "MaterialSolid")
+mat = material.Material
+mat["Name"] = "${ascii(S.mat)} (HWK03)"
+mat["YoungsModulus"] = "%g MPa" % E_MPA
+mat["PoissonRatio"] = str(NU)
+mat["Density"] = "${S.rho || 1000} kg/m^3"
+material.Material = mat
+analysis.addObject(material)
+
+# ---- fixed base, the top stays free ----
+fixed = ObjectsFem.makeConstraintFixed(doc, "ConstraintFixed")
+fixed.References = [(box, face_at_z(box.Shape, 0.0))]
+analysis.addObject(fixed)
+
+# ---- force on the top face, downwards ----
+force = ObjectsFem.makeConstraintForce(doc, "ConstraintForce")
+force.References = [(box, face_at_z(box.Shape, H))]
+try:
+    force.Force = App.Units.Quantity("%.6f N" % FORCE)   # FreeCAD 1.x
+except Exception:
+    force.Force = FORCE                                  # older FreeCAD versions
+force.Direction = (box, [vertical_edge(box.Shape)])
+force.Reversed = False
+analysis.addObject(force)
+doc.recompute()
+if force.DirectionVector.z > 0:                          # the arrows must point down
+    force.Reversed = True
+    doc.recompute()
+
+# ---- mesh ----
+femmesh = ObjectsFem.makeMeshGmsh(doc, "FEMMeshGmsh")
+if hasattr(femmesh, "Shape"):
+    femmesh.Shape = box
+else:                                                    # older FreeCAD versions
+    femmesh.Part = box
+femmesh.ElementOrder = ORDER
+femmesh.CharacteristicLengthMax = "%g mm" % MESH_MAX
+analysis.addObject(femmesh)
+doc.recompute()
+
+print("HWK03 model: %.0f x %.0f x %.0f mm, E = %.0f MPa" % (B, W, H, E_MPA))
+print("Euler's critical force = %.0f N, applied force = %.0f N" % (F_CR, FORCE))
+print("Expected buckling factor: about ${fmt(S.exp * S.F / (0.1 * S.Fcr), 2)}")
+
+if RUN_SOLVER:
+    try:
+        from femmesh.gmshtools import GmshTools
+        err = GmshTools(femmesh).create_mesh()
+        if err:
+            print("Gmsh:", err)
+        doc.recompute()
+        from femtools import ccxtools
+        fea = ccxtools.FemToolsCcx(analysis, solver)
+        fea.purge_results()
+        fea.run()
+        dat = fea.inp_file_name[:-4] + ".dat"
+        lines = open(dat).read().splitlines()
+        k = [i for i, t in enumerate(lines) if "B U C K L I N G" in t][0]
+        factor = [float(t.split()[1]) for t in lines[k:] if len(t.split()) == 2 and t.split()[0] == "1"][0]
+        print("FreeCAD: buckling factor = %.3f" % factor)
+        print("FreeCAD: critical force = factor * force = %.0f N (%.1f %% of Euler's force)" % (factor * FORCE, factor * FORCE / F_CR * 100))
+    except Exception as ex:
+        print("Automatic meshing/solving did not run (%s)." % ex)
+        print("Do it by hand: double-click FEMMeshGmsh -> Apply -> OK, then double-click SolverCcxTools -> Buckling -> Write .inp file -> Run CalculiX.")
+
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+`;
+    download(fileStem() + '_FreeCAD_model.FCMacro', py, 'text/x-python;charset=utf-8');
+}
+
+/* ---------------- export: IFC4 ---------------- */
+function exportIFC() {
+    if (!SCENE) return;
+    const S = SCENE, ST = selectedStudent();
+    const GC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+    const gid = () => { let s = GC[Math.floor(Math.random() * 4)]; for (let i = 1; i < 22; i++) s += GC[Math.floor(Math.random() * 64)]; return `'${s}'`; };
+    const str = t => { let o = ''; for (const ch of String(t)) { const cp = ch.codePointAt(0); if (ch === "'") o += "''"; else if (ch === '\\') o += '\\\\'; else if (cp >= 32 && cp < 127) o += ch; else if (cp < 0x10000) o += '\\X2\\' + cp.toString(16).toUpperCase().padStart(4, '0') + '\\X0\\'; else o += '\\X4\\' + cp.toString(16).toUpperCase().padStart(8, '0') + '\\X0\\'; } return `'${o}'`; };
+    const r = x => { let s = Number(x).toFixed(6).replace(/0+$/, ''); return s === '-0.' ? '0.' : s; };
+    let n = 0; const D = [];
+    const e = t => { n++; D.push(`#${n}=${t};`); return `#${n}`; };
+    const L = S.b, W = S.h, H = S.L, mg = Math.max(L, W) * 0.6, th = 0.5;
+    const o0 = e('IFCCARTESIANPOINT((0.,0.,0.))'), zd = e('IFCDIRECTION((0.,0.,1.))'), xd = e('IFCDIRECTION((1.,0.,0.))');
+    const ax = e(`IFCAXIS2PLACEMENT3D(${o0},${zd},${xd})`);
+    const ctx = e(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${ax},$)`);
+    const body = e(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctx},$,.MODEL_VIEW.,$)`);
+    const uL = e('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)'), uA = e('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'), uV = e('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)');
+    const uR = e('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)'), uM = e('IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.)'), uP = e('IFCSIUNIT(*,.PRESSUREUNIT.,$,.PASCAL.)'), uF = e('IFCSIUNIT(*,.FORCEUNIT.,$,.NEWTON.)');
+
+    const units = e(`IFCUNITASSIGNMENT((${[uL, uA, uV, uR, uM, uP, uF].join(',')}))`);
+    const proj = e(`IFCPROJECT(${gid()},$,${str("ARCHIP HWK03 – Euler's critical force")},${str('Structural Engineering, ARCHIP – Architectural Institute in Prague. Column fixed at the base and free at the top.')},$,$,$,(${ctx}),${units})`);
+    const sitePl = e(`IFCLOCALPLACEMENT($,${ax})`);
+    const site = e(`IFCSITE(${gid()},$,'Site',$,$,${sitePl},$,$,.ELEMENT.,$,$,$,$,$)`);
+    e(`IFCRELAGGREGATES(${gid()},$,$,$,${proj},(${site}))`);
+    const styled = (item, name, rgbv) => { const col = e(`IFCCOLOURRGB($,${rgbv.map(r).join(',')})`); const ss = e(`IFCSURFACESTYLE(${str(name)},.BOTH.,(${e(`IFCSURFACESTYLESHADING(${col},0.)`)}))`); e(`IFCSTYLEDITEM(${item},(${ss}),$)`); };
+    const boxRep = (x0, y0, z0, dx, dy, dz, name, col) => {
+        const c2 = e(`IFCCARTESIANPOINT((${r(x0 + dx / 2)},${r(y0 + dy / 2)}))`), a2 = e(`IFCAXIS2PLACEMENT2D(${c2},$)`);
+        const prof = e(`IFCRECTANGLEPROFILEDEF(.AREA.,${str(name)},${a2},${r(dx)},${r(dy)})`);
+        const pos = z0 === 0 ? ax : e(`IFCAXIS2PLACEMENT3D(${e(`IFCCARTESIANPOINT((0.,0.,${r(z0)}))`)},${zd},${xd})`);
+        const sol = e(`IFCEXTRUDEDAREASOLID(${prof},${pos},${zd},${r(dz)})`);
+        styled(sol, name, col);
+        const rep = e(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${sol}))`);
+        return [e(`IFCLOCALPLACEMENT(${sitePl},${ax})`), e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${rep}))`)];
+    };
+
+    const [pl1, ps1] = boxRep(0, 0, 0, L, W, H, S.mat, [0.75, 0.81, 0.87]);
+    const col = e(`IFCCOLUMN(${gid()},$,${str('Column – ' + S.mat)},${str(`Column ${fmt(L * 1000, 0)} × ${fmt(W * 1000, 0)} mm, height ${fmt(H * 1000, 0)} mm`)},$,${pl1},${ps1},'HWK03',.COLUMN.)`);
+    const [pl2, ps2] = boxRep(-mg, -mg, -th, L + 2 * mg, W + 2 * mg, th, 'Foundation', [0.7, 0.72, 0.72]);
+    const foot = e(`IFCFOOTING(${gid()},$,'Foundation',${str('Fixes the base of the column (illustrative size)')},$,${pl2},${ps2},$,.PAD_FOOTING.)`);
+    e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${gid()},$,$,$,(${col},${foot}),${site})`);
+    const mat = e(`IFCMATERIAL(${str(S.mat)},$,$)`);
+    e(`IFCRELASSOCIATESMATERIAL(${gid()},$,$,$,(${col}),${mat})`);
+    const sv = (nm, v) => e(`IFCPROPERTYSINGLEVALUE(${str(nm)},$,${v},$)`), re = x => { const t = Number(x).toExponential(8).toUpperCase().replace('+', ''); return t; };
+    const ps = [sv('Student', `IFCLABEL(${str(ST.name || '–')})`), sv('Material', `IFCLABEL(${str(S.mat)})`), sv('YoungsModulus', `IFCPRESSUREMEASURE(${re(S.E)})`), sv('Strength', `IFCPRESSUREMEASURE(${re(S.f)})`),
+        sv('Area', `IFCAREAMEASURE(${r(S.A)})`), sv('MomentOfInertia_m4', `IFCREAL(${re(S.I)})`), sv('EffectiveLengthFactor', 'IFCREAL(2.)'), sv('EffectiveLength', `IFCPOSITIVELENGTHMEASURE(${r(S.Le)})`),
+        sv('CompressiveCapacity', `IFCFORCEMEASURE(${re(S.Fmax)})`), sv('EulerCriticalForce', `IFCFORCEMEASURE(${re(S.Fcr)})`), sv('CriticalStress', `IFCPRESSUREMEASURE(${re(S.sig)})`),
+        sv('FailureMode', `IFCLABEL(${str(S.buckles ? 'buckling' : 'crushing / yielding')})`), sv('FEA_AppliedForce', `IFCFORCEMEASURE(${re(S.F)})`), sv('FEA_ExpectedBucklingFactor', `IFCREAL(${r(S.exp)})`)];
+    e(`IFCRELDEFINESBYPROPERTIES(${gid()},$,$,$,(${col}),${e(`IFCPROPERTYSET(${gid()},$,'ARCHIP_HWK03_BucklingCheck',$,(${ps.join(',')}))`)})`);
+    const now = new Date().toISOString().slice(0, 19), fn = fileStem() + '_column.ifc';
+    download(fn, `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');
+FILE_NAME(${str(fn)},'${now}',(${str(ST.name || 'student')}),('ARCHIP - Architectural Institute in Prague'),'ARCHIP HWK03 answer check','ARCHIP HWK03 answer check','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+${D.join('\n')}
+ENDSEC;
+END-ISO-10303-21;
+`, 'application/x-step;charset=utf-8');
+}
+
+/* ---------------- report helpers ---------------- */
+function compareRows(rows) {
+    let h = '<div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Correct value</th><th>Difference</th><th>Result</th></tr>', notes = '';
+    for (const r of rows) {
+        const u = num(r.id); let g = grade(u, r.c);
+        if ((g === 'bad' || g === 'near') && ok(r.fu) && relDiff(u, r.fu) <= TOL.ok && relDiff(r.fu, r.c) > TOL.ok) g = 'fu';
+        const f = r.f || (x => gsig(x, 4)), pfv = r.pf || (x => psig(x, 4));
+        const line = `${r.plain} (your value ${pfv(u)}, correct ${pfv(r.c)}${r.unit ? ' ' + r.unit : ''})`;
+        if (g === 'bad') FB.errors.push(line);
+        else if (g === 'near') FB.near.push(line);
+        else if (g === 'fu') FB.followup.push(`${r.plain} – calculated correctly from your previous (wrong) values`);
+        else if (g === 'na') FB.missing.push(r.plain);
+        markEl(r.id, g);
+        const dv = ok(u) && ok(r.c) ? (u - r.c) / r.c * 100 : NaN;
+        const diff = ok(dv) ? (Math.abs(dv) < 0.05 ? '0.0' : fmt(dv, 1)) + ' %' : '–';
+        h += `<tr><td>${r.label}</td><td>${ok(u) ? f(u) : '–'}</td><td>${f(r.c)} ${r.unit}</td><td>${diff}</td><td class="${g}">${GRADE_TXT[g]}</td></tr>`;
+        if (g === 'bad' || g === 'near') {
+            const d = r.diag ? r.diag(u, r.c) : diagGeneric(u, r.c);
+            if (d) notes += msg(g === 'bad' ? 'fail' : 'warn', `<b>${r.plain}:</b> ${esc(d)}`, `${r.plain}: ${d}`);
+        }
+    }
+    return h + '</table></div>' + notes;
+}
+function box(title, value, cls, sub) {
+    return `<div class="util ${cls}"><div class="t">${title}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`;
+}
+function selectedStudent() {
+    const v = document.getElementById('sid').value;
+    if (v === 'custom') return { custom: true, row: null, name: document.getElementById('student').value.trim() };
+    const row = STUDENTS.find(r => String(r[0]) === v) || null;
+    return { custom: false, row, name: row ? (row[0] === 0 ? 'Worked example' : row[1]) : '' };
+}
+
+/* ---------------- main ---------------- */
+function calculate() {
+    if (deadlineGate()) return;   // DEADLINE LOCK (see the top of this script)
+    fbReset();
+    refreshUnitLabels(); assignInfo();
+    const ST = selectedStudent();
+    const student = ST.name;
+    document.getElementById('nameRow').style.display = ST.custom ? '' : 'none';
+    document.getElementById('matRow').style.display = ST.custom ? '' : 'none';
+    document.getElementById('chkRow').style.display = ST.custom ? 'none' : '';
+    document.getElementById('givenHint').textContent = ST.custom ? '– student not listed, entered by hand' : '– as written by the student';
+
+    const matName = ST.row ? ST.row[2] : document.getElementById('mat').value;
+    const M = MATERIALS[matName] || MATERIALS.Steel;
+    const U = { E: num('E'), fy: num('fy'), b: num('b'), h: num('h'), L: num('L') };
+    const G = ST.row ? { E: M.E, fy: M.f, b: ST.row[3], h: ST.row[3], L: ST.row[4] } : U;
+    const useInputs = !ST.row || document.getElementById('chk_with').value === 'inputs';
+    const C = useInputs ? U : G;
+    const GIVEN = [['E', 'Modulus of elasticity E', 'GPa', '$E$'], ['fy', 'Strength sigma_max', 'MPa', '$\\sigma_{max}$'],
+                   ['b', 'Width b_cs', 'mm', '$b_{cs}$'], ['h', 'Length h_cs', 'mm', '$h_{cs}$'], ['L', 'Height L_col', 'mm', '$L_{col}$']];
+
+    let givenHtml = '';
+    if (ST.row) {
+        let nBad = 0, rowsH = '';
+        for (const [id, plain, unit, s] of GIVEN) {
+            const u = U[id], c = G[id];
+            const g = !ok(u) ? 'na' : (Math.abs(u - c) < 1e-6 ? 'ok' : 'bad');
+            markEl(id, g);
+            if (g === 'bad') { nBad++; FB.errors.push(`${plain} copied from the table (your value ${fmt(u, 0)}, correct ${fmt(c, 0)} ${unit})`); }
+            if (g === 'na') FB.missing.push(plain);
+            rowsH += `<tr><td>${s}</td><td>${ok(u) ? fmt(u, 0) : '–'}</td><td>${fmt(c, 0)} ${unit}</td><td>${ok(u) ? fmt(u - c, 0) : '–'}</td><td class="${g}">${GRADE_TXT[g]}</td></tr>`;
+        }
+        givenHtml = `<h2>0. Values given by the tutor – ${ST.row[0]}: ${esc(ST.row[1])}</h2>`;
+        const tbl = `<div class="wrap"><table class="cmp"><tr><th>Value</th><th>Written by the student</th><th>Table</th><th>Difference</th><th>Result</th></tr>${rowsH}</table></div>`;
+        if (nBad) {
+            givenHtml += tbl + (useInputs
+                ? msg('warn', '<b>Wrong values copied from the table.</b> The results below are checked with the values written by the student (follow-up errors are not counted).', `${nBad === 1 ? 'One value was' : nBad + ' values were'} copied wrongly from the table; the results were checked with your values.`)
+                : msg('fail', '<b>Wrong values copied from the table.</b> The results below are checked with the correct values from the table. To check the follow-up errors, choose “values written by the student” in the answer sheet.', `${nBad === 1 ? 'One value was' : nBad + ' values were'} copied wrongly from the table; the results were checked with the correct values.`));
+        } else if (GIVEN.some(([id]) => !ok(U[id]))) {
+            givenHtml += tbl;
+        } else {
+            givenHtml += `<div class="msg pass">All values (${matName}: $E = ${tx(G.E, 0)}$ GPa, $\\sigma_{max} = ${tx(G.fy, 0)}$ MPa, ${fmt(G.b, 0)} × ${fmt(G.h, 0)} mm, $L_{col} = ${tx(G.L, 0)}$ mm) were copied correctly from the table.</div>`;
+        }
+    } else clearMarks(GIVEN.map(x => x[0]));
+
+    const inputsOK = [C.E, C.fy, C.b, C.h, C.L].every(x => ok(x) && x > 0);
+    const R = inputsOK ? calc(C.E, C.fy, C.b, C.h, C.L, M.nu) : null;
+    const answerIds = ['A_u', 'Fmax_u', 'I_u', 'K_u', 'Le_u', 'Fcr_u', 'sig_u', 'concl_u'].concat(FE_IN, FE_SEL);
+
+    let html = `<div class="banner"><div class="inst">ARCHIP · Architectural Institute in Prague</div><div class="course">Structural Engineering</div>
+        <h1>HWK03 – Euler's Critical Force and FreeCAD Buckling Analysis – Check of Results</h1>
+        ${student ? `<div class="who">${esc(student)}</div>` : ''}</div>`;
+
+    if (!R) {
+        clearMarks(answerIds); SCENE = null;
+        html += givenHtml + `<div class="msg warn">Enter the values given by the tutor ($E$, $\\sigma_{max}$, $b_{cs}$, $h_{cs}$, $L_{col}$).</div>`;
+        return render(html);
+    }
+
+    /* ---- student values used for the follow-up checks ---- */
+    const uA = num('A_u'), uI = num('I_u'), uK = num('K_u'), uLe = num('Le_u'), uF = num('Fcr_u'), uS = num('sig_u');
+    const fuFmax = R.f * uA;
+    const fuLe = uK * R.L;
+    const fuF = Math.PI ** 2 * R.E * uI / (uLe * uLe);
+    const fuS = uF / uA / 1e6;
+    const concl = document.getElementById('concl_u').value;
+    const cCorrect = R.buckles ? 'buckling' : 'strength';
+    let gC = !concl ? 'na' : (concl === cCorrect ? 'ok' : 'bad');
+    if (gC === 'bad' && ok(uS) && ((uS < R.f_MPa) === (concl === 'buckling'))) gC = 'fu';
+    markEl('concl_u', gC);
+
+    /* ---- FEA ---- */
+    const FE = feaPrepare(R, uF, matName);
+    const Fapp = FE.F, bf = FE.bf, gF = FE.g;
+
+    /* ---- summary ---- */
+    const gFcr = grade(uF, R.Fcr);
+    const fcrCls = { ok: 'pass', near: 'warn', bad: 'fail', na: 'none' }[gFcr];
+    const concCls = { ok: 'pass', fu: 'warn', bad: 'fail', na: 'none' }[gC];
+    const feaCls = { ok: 'pass', near: 'warn', bad: 'fail', na: 'none' }[gF];
+    html += `<p>Given values${ST.row ? (useInputs ? ' (as written by the student)' : ' (table)') : ''}: ${matName}, $E = ${tx(C.E, 0)}$ GPa, $\\sigma_{max} = ${tx(C.fy, 0)}$ MPa, cross-section $${tx(C.b, 0)} \\times ${tx(C.h, 0)}$ mm, height $L_{col} = ${tx(C.L, 0)}$ mm. Fixed base, free top ($K = 2$).</p>
+        <div class="summary">
+            ${box("Euler's critical force", `${fmt(R.Fcr / 1e3, 1)} kN`, fcrCls, gFcr === 'na' ? 'not entered by the student' : `your value: ${fmt(uF / 1e3, 1)} kN – ${GRADE_TXT[gFcr]}`)}
+            ${box('Critical stress / strength', `${fmt(R.sig, 1)} / ${fmt(R.f_MPa, 0)} MPa`, concCls, `${R.buckles ? 'σ<sub>cr</sub> &lt; σ<sub>max</sub> → buckling governs' : 'σ<sub>cr</sub> &gt; σ<sub>max</sub> → strength governs'}${gC === 'na' ? ' (conclusion not stated)' : ` – conclusion ${GRADE_TXT[gC]}`}`)}
+            ${box('FEA buckling factor', ok(bf) ? fmt(bf, 2) : '–', feaCls, `expected ≈ ${fmt(FE.exp, 2)}${gF === 'na' ? ' (not entered)' : ` – ${FE_TXT[gF]}`}`)}
+            <div id="errBox"></div>
+        </div>` + givenHtml + view3dHtml(R, FE, matName);
+
+    /* ---- 1. cross-section ---- */
+    const sq = R.b_mm === R.h_mm;
+    const Iform = R.weakIsB ? String.raw`\frac{h_{cs}\cdot b_{cs}^3}{12} = \frac{${tsig(R.h)}\cdot ${tsig(R.b)}^3}{12}` : String.raw`\frac{b_{cs}\cdot h_{cs}^3}{12} = \frac{${tsig(R.b)}\cdot ${tsig(R.h)}^3}{12}`;
+    const axisTxt = sq ? 'square section: the same for both axes' : 'weak axis governs';
+    html += `<h2>1. Cross-section: area, capacity and moment of inertia</h2>`;
+    html += compareRows([
+        { label: 'A: Area $A_{cs}$', id: 'A_u', c: R.A, unit: 'm²', plain: 'Area A_cs', diag: diagGeneric },
+        { label: 'B: Capacity $F_{max}$', id: 'Fmax_u', c: R.Fmax, unit: 'N', plain: 'Capacity F_max', f: x => fmt(x, 0), pf: x => fmt(x, 0), fu: fuFmax, diag: diagGeneric },
+        { label: 'C: Moment of inertia $I$', id: 'I_u', c: R.I, unit: 'm⁴', plain: 'Moment of inertia I', diag: (u, c) => diagI(u, c, R) }
+    ]);
+    html += String.raw`<div class="formula-box"><h4>Calculation – cross-section</h4>
+        $$\begin{aligned}
+        A_{cs} &= b_{cs}\cdot h_{cs} = ${tsig(R.b)}\cdot ${tsig(R.h)} = ${tsig(R.A)}\ \text{m}^2 \\[6pt]
+        F_{max} &= \sigma_{max}\cdot A_{cs} = ${tx(R.f_MPa, 0)}\cdot 10^{6}\ \text{Pa}\cdot ${tsig(R.A)}\ \text{m}^2 = ${tx(R.Fmax, 0)}\ \text{N}
+        \end{aligned}$$
+        <p class="step">Where does $I = b\,h^3/12$ come from?</p>
+        <p>The area moment of inertia sums every small strip of the section $\mathrm{d}A = b\,\mathrm{d}z$ multiplied by the square of its distance $z$ from the axis through the centroid (the column bends about this axis):</p>
+        $$I = \int_A z^2\,\mathrm{d}A = \int_{-h/2}^{\,h/2} z^2\, b\,\mathrm{d}z = b\left[\frac{z^3}{3}\right]_{-h/2}^{\,h/2} = b\left(\frac{h^3}{24} + \frac{h^3}{24}\right) = \frac{b\,h^3}{12}$$
+        $$I = ${Iform} = ${tsig(R.I)}\ \text{m}^4$$
+        <p class="note">${sq ? 'Square section – the same moment of inertia about both axes.' : 'The weak axis (smaller moment of inertia) governs the buckling.'}</p>
+        <p>Strips far from the axis count with the square of the distance – that is why the depth $h$ is cubed and a deeper section is much stiffer in bending.</p>
+        $$i = \left(\frac{I}{A_{cs}}\right)^{0.5} = \left(\frac{${tsig(R.I)}}{${tsig(R.A)}}\right)^{0.5} = ${tsig(R.i)}\ \text{m} \qquad (\text{for a rectangle } i = h/\left(12\right)^{0.5})$$
+        </div>`;
+
+    /* ---- 2. Euler's force ---- */
+    html += `<h2>2. Effective length, Euler's critical force and critical stress</h2>`;
+    const gK = grade(uK, R.K);
+    html += compareRows([
+        { label: 'D: Effective length factor $K$', id: 'K_u', c: R.K, unit: '', plain: 'Effective length factor K', f: x => fmt(x, 1), pf: x => fmt(x, 1), diag: diagK },
+        { label: 'D: Effective length $L_e$', id: 'Le_u', c: R.Le, unit: 'm', plain: 'Effective length L_e', fu: fuLe, diag: diagLe },
+        { label: "E: Euler's critical force $F_{cr}$", id: 'Fcr_u', c: R.Fcr, unit: 'N', plain: "Euler's critical force F_cr", f: x => fmt(x, 0), pf: x => fmt(x, 0), fu: fuF, diag: diagF },
+        { label: 'F: Critical stress $\\sigma_{cr}$', id: 'sig_u', c: R.sig, unit: 'MPa', plain: 'Critical stress sigma_cr', f: x => fmt(x, 2), pf: x => fmt(x, 2), fu: fuS, diag: diagGeneric }
+    ]);
+    // conclusion
+    const conclTxt = { buckling: 'the column fails by buckling', strength: 'the column fails by crushing / yielding' };
+    if (gC === 'ok') html += `<div class="msg pass"><b>G: Conclusion correct</b> – $\\sigma_{cr} = ${tx(R.sig, 2)}$ MPa ${R.buckles ? '&lt;' : '&gt;'} $\\sigma_{max} = ${tx(R.f_MPa, 0)}$ MPa, ${conclTxt[cCorrect]}.</div>`;
+    else if (gC === 'fu') { html += msg('warn', `<b>G: Conclusion</b> – it follows correctly from your (wrong) critical stress, but with the correct value $\\sigma_{cr} = ${tx(R.sig, 2)}$ MPa ${conclTxt[cCorrect]}.`, null); FB.followup.push('Conclusion – follows correctly from your (wrong) critical stress'); }
+    else if (gC === 'bad') { html += msg('fail', `<b>G: Wrong conclusion.</b> $\\sigma_{cr} = ${tx(R.sig, 2)}$ MPa ${R.buckles ? '&lt;' : '&gt;'} $\\sigma_{max} = ${tx(R.f_MPa, 0)}$ MPa, therefore ${conclTxt[cCorrect]}.`, null); FB.errors.push(`Conclusion (correct: ${conclTxt[cCorrect]}, because sigma_cr ${R.buckles ? '<' : '>'} sigma_max)`); }
+    else { html += `<div class="msg info"><b>G: Conclusion not stated.</b> Correct: ${conclTxt[cCorrect]} ($\\sigma_{cr} ${R.buckles ? '<' : '>'} \\sigma_{max}$).</div>`; FB.missing.push('Conclusion (comparison of sigma_cr with sigma_max)'); }
+    FB.result.push(`Euler's critical force F_cr = ${fmt(R.Fcr, 0)} N = ${fmt(R.Fcr / 1e6, 3)} MN, sigma_cr = ${fmt(R.sig, 2)} MPa ${R.buckles ? '<' : '>'} sigma_max = ${fmt(R.f_MPa, 0)} MPa → ${conclTxt[cCorrect]}`);
+
+    html += String.raw`<div class="formula-box"><h4>Calculation – Euler's critical force</h4>
+        $$\begin{aligned}
+        L_e &= K\cdot L_{col} = 2\cdot ${tsig(R.L)} = ${tsig(R.Le)}\ \text{m} \\[6pt]
+        F_{cr} &= \frac{\pi^2\, E\, I}{L_e^2} = \frac{\pi^2\cdot ${tx(R.E_GPa, 0)}\cdot 10^{9}\cdot ${tsig(R.I)}}{${tsig(R.Le)}^2} = ${tx(R.Fcr, 0)}\ \text{N} = ${tx(R.Fcr / 1e6, 3)}\ \text{MN} \\[6pt]
+        \sigma_{cr} &= \frac{F_{cr}}{A_{cs}} = \frac{${tx(R.Fcr, 0)}}{${tsig(R.A)}} = ${tsig(R.sig * 1e6, 5)}\ \text{Pa} = ${tx(R.sig, 2)}\ \text{MPa}
+        \end{aligned}$$
+        <p>The same result with the slenderness ratio $\lambda$ (useful for the plot in part 5):</p>
+        $$\lambda = \frac{L_e}{i} = \frac{${tsig(R.Le)}}{${tsig(R.i)}} = ${tx(R.lam, 1)}, \qquad \sigma_{cr} = \frac{\pi^2 E}{\lambda^2} = \frac{\pi^2\cdot ${tx(R.E_GPa * 1000, 0)}}{${tx(R.lam, 1)}^2} = ${tx(R.sig, 2)}\ \text{MPa}$$
+        $$\sigma_{cr} = ${tx(R.sig, 2)}\ \text{MPa}\ ${R.buckles ? '<' : '>'}\ \sigma_{max} = ${tx(R.f_MPa, 0)}\ \text{MPa} \quad\Rightarrow\quad \text{${R.buckles ? 'buckling governs' : 'strength governs'}}$$
+        <p>${R.buckles ? 'The column buckles before the material reaches its strength.' : 'The material reaches its strength before the column buckles.'}</p>
+        <p>Utilisation of the strength at buckling: $\sigma_{cr}/\sigma_{max} = ${tx(R.sig / R.f_MPa * 100, 1)}\ \%$ – ${R.buckles ? `the column can use only ${fmt(R.sig / R.f_MPa * 100, 0)} % of the strength of ${matName.toLowerCase()} in pure compression` : `Euler's formula is not valid here, because the material fails first`}.</p>
+        </div>`;
+
+    /* ---- 3. derivation ---- */
+    const xq = [0, 0.25, 0.5, 0.75, 1].map(t => t * R.L);
+    let wTab = '<div class="wrap"><table class="cmp"><tr><th>$x$ [m]</th>' + xq.map(x => `<td>${fmt(x, 3)}</td>`).join('') + '</tr><tr><th>$k\\,x$ [rad]</th>' + xq.map(x => `<td>${fmt(R.k * x, 4)}</td>`).join('') + '</tr><tr><th>$w(x)/\\delta$</th>' + xq.map(x => `<td>${fmt(1 - Math.cos(R.k * x), 4)}</td>`).join('') + '</tr><tr><th>$M(x)/(F_{cr}\\,\\delta)$</th>' + xq.map(x => `<td>${fmt(Math.cos(R.k * x), 4)}</td>`).join('') + '</tr></table></div>';
+    html += `<h2>3. Where does Euler's formula come from? – the differential equation of the buckled column</h2>
+        <p>Euler did not assume a failure of the material. He asked: <i>at which force $F$ can the column stay in equilibrium in a slightly bent shape?</i> Below, the derivation is done for the cantilever column of this homework, with your numbers.</p>` + derivationSvg(R);
+    html += String.raw`<div class="formula-box"><h4>Derivation with the values of the homework</h4>
+        <p class="step">1. Equilibrium of the bent column</p>
+        <p>The base is at $x = 0$, the free top at $x = L = ${tsig(R.L)}$ m. The top moves sideways by $\delta$; the load $F$ stays vertical. We cut the column at height $x$, where the lateral deflection is $w(x)$. The moment equilibrium of the upper part gives the bending moment at the cut:</p>
+        $$M(x) = F\,\bigl(\delta - w(x)\bigr)$$
+        <p class="step">2. Moment–curvature relation (beam bending)</p>
+        <p>For small deflections the curvature is $w''(x)$ and the bending stiffness is $E\,I$ (with $M$ positive when it produces positive curvature $w''$):</p>
+        $$E\,I\,w''(x) = M(x) = F\,\bigl(\delta - w(x)\bigr) \qquad\Longrightarrow\qquad E\,I\,w'' + F\,w = F\,\delta$$
+        $$E\,I = ${tx(R.E_GPa, 0)}\cdot 10^{9}\ \text{Pa}\cdot ${tsig(R.I)}\ \text{m}^4 = ${tsig(R.EI)}\ \text{N}\cdot\text{m}^2$$
+        <p class="step">3. Second-order linear differential equation</p>
+        <p>Dividing by $E\,I$ and introducing $k^2 = F/(E\,I)$:</p>
+        $$w''(x) + k^2\,w(x) = k^2\,\delta, \qquad k = \left(\frac{F}{E\,I}\right)^{0.5}$$
+        <p>The general solution is the solution of the homogeneous equation (sine and cosine) plus a particular solution $w_p = \delta$:</p>
+        $$w(x) = C_1 \sin(kx) + C_2 \cos(kx) + \delta, \qquad w'(x) = C_1 k \cos(kx) - C_2 k \sin(kx)$$
+        <p class="step">4. Boundary conditions</p>
+        <p>Fixed base – no deflection and no rotation:</p>
+        $$\begin{aligned}
+        w(0) = 0 \ &\Rightarrow\ C_2 + \delta = 0 \ \Rightarrow\ C_2 = -\delta \\[4pt]
+        w'(0) = 0 \ &\Rightarrow\ C_1\,k = 0 \ \Rightarrow\ C_1 = 0
+        \end{aligned}
+        \qquad\Longrightarrow\qquad w(x) = \delta\,\bigl(1 - \cos(kx)\bigr)$$
+        <p>Free top – its deflection is $\delta$:</p>
+        $$w(L) = \delta \ \Rightarrow\ \delta\,\bigl(1 - \cos(kL)\bigr) = \delta \ \Rightarrow\ \delta\cos(kL) = 0$$
+        <p class="step">5. Eigenvalue problem</p>
+        <p>$\delta = 0$ is the straight column (always possible, not interesting). A bent equilibrium shape with $\delta \neq 0$ exists only if</p>
+        $$\cos(kL) = 0 \quad\Longrightarrow\quad kL = \frac{\pi}{2},\ \frac{3\pi}{2},\ \frac{5\pi}{2},\ \dots = \frac{(2n-1)\,\pi}{2}$$
+        <p>The smallest force belongs to $n = 1$:</p>
+        $$k = \frac{\pi}{2L} = \frac{\pi}{2\cdot ${tsig(R.L)}} = ${tsig(R.k)}\ \text{m}^{-1}$$
+        $$F_{cr} = k^2\,E\,I = \frac{\pi^2\,E\,I}{(2L)^2} = ${tsig(R.k)}^2\cdot ${tsig(R.EI)} = ${tx(R.Fcr, 0)}\ \text{N}$$
+        <p>This is exactly Euler's formula with the effective length $L_e = 2L$ – the factor $K = 2$ is not a rule of thumb, it comes from the boundary conditions of the cantilever.</p>
+        <p class="step">6. The buckling shape</p>
+        $$w(x) = \delta\left(1 - \cos\frac{\pi x}{2L}\right) = \delta\,\bigl(1 - \cos(${tsig(R.k)}\,x)\bigr) \qquad (x \text{ in m})$$
+        $$M(x) = F_{cr}\,\bigl(\delta - w(x)\bigr) = F_{cr}\,\delta\cos(kx) \qquad\Rightarrow\qquad M_{max} = M(0) = F_{cr}\,\delta \ \text{(at the base)}$$
+        ${wTab}
+        <p>The shape is a quarter of a cosine wave: zero deflection and zero slope at the base, maximum deflection at the free top, zero moment at the top and the largest moment at the fixed base. The amplitude $\delta$ is not determined by the linear theory – this is why the buckling shape in FreeCAD has an arbitrary scale.</p>
+        <p class="step">7. Higher modes</p>
+        $$F_n = \frac{(2n-1)^2\,\pi^2\,E\,I}{(2L)^2} = (2n-1)^2\,F_{cr}$$
+        $$F_2 = 9\,F_{cr} = ${tx(9 * R.Fcr / 1e6, 2)}\ \text{MN}, \qquad F_3 = 25\,F_{cr} = ${tx(25 * R.Fcr / 1e6, 2)}\ \text{MN}$$
+        <p>If the FreeCAD model is loaded by 10 % of $F_{cr}$, the buckling factors of the bending modes are therefore approximately $10,\ 90,\ 250,\dots$ ${R.b_mm === R.h_mm ? '– and every one appears twice, because the square section is equally stiff about both axes (the column can bend in $x$ or in $y$ direction)' : ''}.</p>
+        </div>`;
+
+    /* ---- 4. FEA ---- */
+    html += feaHtml(R, FE, uF, matName, ST);
+
+    /* ---- 5. critical stress function ---- */
+    html += `<h2>5. Critical stress as a function of the column height</h2>` + sigmaPlotSvg(R);
+    const plot = document.getElementById('plot_u').value; markEl('plot_u', plot === 'ok' ? 'ok' : (plot === 'wrong' ? 'bad' : 'na'));
+    if (plot === 'wrong') { FB.errors.push('Plot of the critical stress sigma_cr(L) – it should be a hyperbola sigma_cr = C / L² (decreasing with the square of the height)'); html += msg('fail', '<b>Plot of the critical stress:</b> $\\sigma_{cr}$ decreases with the square of the height – the curve is a hyperbola $\\sigma_{cr} = C/L^2$, see the formula below.', null); }
+    else if (plot === 'missing') FB.missing.push('Plot of the critical stress sigma_cr(L)');
+    else if (plot === 'ok') FB.result.push('Plot of the critical stress sigma_cr(L): correct');
+    html += String.raw`<div class="formula-box"><h4>Calculation – critical stress function</h4>
+        $$\sigma_{cr}(L) = \frac{F_{cr}(L)}{A_{cs}} = \frac{\pi^2\,E\,I}{A_{cs}\,(K\,L)^2} = \frac{\pi^2\,E\,i^2}{K^2}\cdot\frac{1}{L^2} = \frac{C}{L^2}$$
+        $$C = \frac{\pi^2\cdot ${tx(R.E_GPa * 1000, 0)}\ \text{MPa}\cdot ${tsig(R.i)}^2\ \text{m}^2}{2^2} = ${tx(R.Csig, 1)}\ \text{MPa}\cdot\text{m}^2$$
+        $$\sigma_{cr}(L) = \frac{${tx(R.Csig, 1)}}{L^2}\ \text{[MPa, } L \text{ in m]} \qquad\Rightarrow\qquad \sigma_{cr}(${tsig(R.L)}) = \frac{${tx(R.Csig, 1)}}{${tsig(R.L)}^2} = ${tx(R.sig, 2)}\ \text{MPa}$$
+        <p>Height at which the critical stress equals the strength ($\sigma_{cr} = \sigma_{max}$):</p>
+        $$L_{lim} = \left(\frac{C}{\sigma_{max}}\right)^{0.5} = \left(\frac{${tx(R.Csig, 1)}}{${tx(R.f_MPa, 0)}}\right)^{0.5} = ${tx(R.Llim, 3)}\ \text{m}, \qquad \lambda_{lim} = \pi\left(\frac{E}{\sigma_{max}}\right)^{0.5} = \pi\left(\frac{${tx(R.E_GPa * 1000, 0)}}{${tx(R.f_MPa, 0)}}\right)^{0.5} = ${tx(R.lamLim, 1)}$$
+        <p>Your column: $L_{col} = ${tsig(R.L)}$ m ${R.L > R.Llim ? '&gt;' : '&lt;'} $L_{lim}$ (or $\lambda = ${tx(R.lam, 1)}$ ${R.lam > R.lamLim ? '&gt;' : '&lt;'} $\lambda_{lim}$) – ${R.L > R.Llim ? 'it is slender, buckling governs' : 'it is stocky, the strength of the material governs'}.</p>
+        </div>`;
+
+    /* ---- Annex A (built before the feedback, shown after it) ---- */
+    const annex = annexHtml(R, matName, Fapp);
+    document.getElementById('annexLink').innerHTML = annex ? 'The annex is at the end of the report: <a href="#annexA">Annex A</a>.' : '';
+
+    /* ---- feedback ---- */
+    const fb = feedbackText(student);
+    html += `<h2>6. Feedback for the student (plain text)</h2>
+        <textarea id="feedback" spellcheck="false">${esc(fb)}</textarea>
+        <div><button class="fbbtn" onclick="copyFeedback()">Copy feedback</button><span id="copied" class="copied"></span></div>
+        <p class="note">The text can be edited before copying. It is generated again after every change in the answer sheet.</p>` + annex;
+    const nErr = FB.errors.length;
+    html = html.replace('<div id="errBox"></div>', box('Answer sheet', String(nErr), nErr ? 'fail' : (FB.near.length || FB.followup.length || FB.missing.length ? 'warn' : 'pass'), `error${nErr === 1 ? '' : 's'}${FB.followup.length ? `, ${FB.followup.length} follow-up` : ''}${FB.missing.length ? `, ${FB.missing.length} not filled in` : ''}`));
+    render(html);
+    init3D();
+}
+
+function render(html) {
+    const el = document.getElementById('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = html;
+    el.classList.toggle('hide-details', !showDetails);
+    const ta = document.getElementById('feedback');
+    if (ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; }
+    typeset(el);
+}
+
+function feedbackText(student) {
+    const L = [];
+    if (student) L.push(`Student: ${student}`);
+    L.push(`Number of found errors: ${FB.errors.length}`);
+    L.push(FB.errors.length ? `Location of errors: ${FB.errors.join('; ')}` : 'Location of errors: none – all checked values are correct.');
+    if (FB.followup.length) L.push(`Follow-up errors (not counted): ${FB.followup.join('; ')}`);
+    if (FB.near.length) L.push(`Check the rounding: ${FB.near.join('; ')}`);
+    if (FB.missing.length) L.push(`Not filled in / missing: ${FB.missing.join(', ')}`);
+    if (FB.notes.length) { L.push('Comments:'); FB.notes.forEach(n => L.push(`- ${n}`)); }
+    if (FB.result.length) { L.push('Result of the check:'); FB.result.forEach(n => L.push(`- ${n}`)); }
+    if (FB.annex.length) { L.push('Annex A – buckling with the self-weight (bonus, not counted):'); FB.annex.forEach(n => L.push(`- ${n}`)); }
+    return L.join('\n');
+}
+function copyFeedback() {
+    const ta = document.getElementById('feedback'), info = document.getElementById('copied');
+    const done = () => { info.textContent = '✔ copied to the clipboard'; setTimeout(() => info.textContent = '', 2500); };
+    const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { info.textContent = 'Select the text and press Ctrl+C'; } };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+}
+
+// typeset(el) is defined in the "Equations" script at the end of the page.
+function toggleDetails() {
+    showDetails = !showDetails;
+    document.getElementById('report').classList.toggle('hide-details', !showDetails);
+}
+function loadExample() {
+    for (const [k, v] of Object.entries(EXAMPLE)) { const el = document.getElementById(k); if (el) el.value = v; }
+    calculate();
+}
+function fillGiven() {   // assigned values of the selected student
+    const row = STUDENTS.find(r => String(r[0]) === document.getElementById('sid').value); if (!row) return;
+    const M = MATERIALS[row[2]], set = (id, v) => { document.getElementById(id).value = String(v); };
+    set('E', M.E); set('fy', M.f); set('b', row[3]); set('h', row[3]); set('L', row[4]);
+    if (document.getElementById('rho').value.trim() !== '') set('rho', DENSITY[row[2]][2]);
+}
+function clearAll() {
+    document.querySelectorAll('.sidebar input').forEach(i => { if (i.id === 'ga') return; i.value = ''; i.classList.remove('ok', 'near', 'bad'); });
+    ['concl_u'].concat(FE_SEL).forEach(id => { document.getElementById(id).value = ''; markEl(id, 'na'); });
+    fillGiven();
+    calculate();
+}
+
+/* ---------------- save the page with the filled values ---------------- */
+function saveFilled() {
+    const now = new Date();
+    const stamp = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const i0 = SRC_HEAD.indexOf('const EXAMPLE = {');
+    const i1 = SRC_HEAD.indexOf('\n};', i0) + 3;
+    const lines = SRC_HEAD.slice(i0, i1).split('\n');
+    const block = lines.map(l => l.replace(/^(\s*)(\w+): '([^']*)'(,?)/, (m, ind, key, v, comma) => {
+        const el = document.getElementById(key);
+        if (!el) return m;
+        const nv = el.value.replace(/['\\\n\r]/g, '').trim();
+        return `${ind}${key}: '${nv}'${comma}`;
+    })).join('\n');
+    const head = SRC_HEAD.slice(0, i0).replace(/\/\/ Values saved from the form[^\n]*\n$/, '')
+        + `// Values saved from the form: ${stamp}\n` + block + SRC_HEAD.slice(i1);
+    const tail = [];
+    for (let n = document.getElementById('main-script').nextSibling; n; n = n.nextSibling) {
+        if (n.nodeType === 8) tail.push('<!--' + n.data + '-->');
+        else if (n.nodeType === 1 && n.tagName === 'SCRIPT' && !n.src) tail.push(n.outerHTML);
+    }
+    const mainScript = document.getElementById('main-script').outerHTML;
+    const body = SRC_BODY.includes('id="main-script"') ? SRC_BODY : SRC_BODY + '\n' + mainScript;
+    const html = '<!DOCTYPE html>\n<html lang="en">\n' + head + '\n<body>' + body + '\n\n' + tail.join('\n') + '\n</body>\n</html>\n';
+    let name = decodeURIComponent(location.pathname.split('/').pop() || 'HWK_03_Euler_check.html').replace(/\.html?$/i, '');
+    const stu = selectedStudent().name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    name = name.replace(/_filled(_.*)?$/, '') + '_filled' + (stu ? '_' + stu : '') + '.html';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+let timer = null;
+document.addEventListener('DOMContentLoaded', () => {
+    const ss = document.getElementById('sid');
+    STUDENTS.forEach(r => { const o = document.createElement('option'); o.value = String(r[0]); o.textContent = `${r[0]} – ${r[1]} (${r[2]} ${r[3]} × ${r[3]}, ${r[4]} mm)`; ss.appendChild(o); });
+    { const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'Custom (student not listed)'; ss.appendChild(o); }
+    const ms = document.getElementById('mat');
+    Object.keys(MATERIALS).forEach(m => { const o = document.createElement('option'); o.value = o.textContent = m; ms.appendChild(o); });
+    ss.addEventListener('change', () => { fillGiven(); calculate(); });
+    ms.addEventListener('change', () => {
+        const M = MATERIALS[ms.value];
+        document.getElementById('E').value = String(M.E);
+        document.getElementById('fy').value = String(M.f);
+        calculate();
+    });
+    for (const id of ['chk_with', 'concl_u', 'u_bF'].concat(FE_SEL)) document.getElementById(id).addEventListener('change', calculate);
+    document.querySelectorAll('.sidebar input').forEach(i => {
+        i.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calculate, 500); });
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); calculate(); } });
+    });
+    typeset(document.querySelector('.sidebar'));
+    loadExample();
+});
+</script>
+
+<!-- ================= Equations: MathJax loader + plain-HTML fallback – do not edit =================
+     MathJax is tried in this order:
+       1. local copy  – tex-svg.js (or mathjax/tex-svg.js) in the same folder as this HTML file (works offline)
+       2. internet    – jsDelivr CDN, then cdnjs CDN
+       3. nothing     – the equations are shown as simplified HTML (readable, just less beautiful)
+     The simplified form is shown at once and is replaced by MathJax as soon as MathJax is ready.
+     ================================================================================================ -->
+<script>
+window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true },
+    svg: { fontCache: 'global' },
+    startup: { typeset: false }
+};
+(function () {
+    const MJ_VER = '3.2.2';
+    const SOURCES = [
+        ['local', 'tex-svg.js'],
+        ['local', 'mathjax/tex-svg.js'],
+        ['jsDelivr', 'https://cdn.jsdelivr.net/npm/mathjax@' + MJ_VER + '/es5/tex-svg.js'],
+        ['cdnjs', 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/' + MJ_VER + '/es5/tex-svg.js']
+    ];
+    const CDN_FILE = SOURCES[2][1];
+    let state = 'loading', from = null, chain = null;
+
+    /* ---------- status line in the sidebar ---------- */
+    function status() {
+        const el = document.getElementById('mjStatus');
+        if (!el) return;
+        if (state === 'loading') el.innerHTML = 'Equations: loading MathJax…';
+        else if (state === 'ready' && from[0] === 'local') el.innerHTML = `Equations: MathJax ${MJ_VER}, local copy (<code>${from[1]}</code>).`;
+        else if (state === 'ready') el.innerHTML = `Equations: MathJax ${MJ_VER} loaded from the internet (${from[0]}). For offline use, <a href="#" id="mjSave">save <code>tex-svg.js</code></a> (2 MB) into the same folder as this file.`;
+        else el.innerHTML = 'Equations are shown in a simplified form – MathJax could not be loaded (offline or blocked). For full rendering, put <code>tex-svg.js</code> into the same folder as this file, or open the page online.';
+        const a = document.getElementById('mjSave');
+        if (a) a.onclick = e => { e.preventDefault(); saveMathJax(); };
+    }
+    function saveMathJax() {
+        fetch(CDN_FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = 'tex-svg.js';
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }).catch(() => window.open(CDN_FILE, '_blank'));   // fallback: open it, save as tex-svg.js
+    }
+
+    /* ---------- loading: local copy first, then the CDNs ---------- */
+    function tryLoad(k) {
+        if (k >= SOURCES.length) { state = 'failed'; status(); return; }
+        const s = document.createElement('script');
+        s.src = SOURCES[k][1]; s.async = true;
+        s.onerror = () => { s.remove(); tryLoad(k + 1); };
+        s.onload = () => {
+            if (!(window.MathJax && MathJax.startup && MathJax.startup.promise)) { tryLoad(k + 1); return; }
+            MathJax.startup.promise.then(() => { from = SOURCES[k]; state = 'ready'; status(); upgrade(); })
+                .catch(() => { state = 'failed'; status(); });
+        };
+        document.head.appendChild(s);   // not copied by "Save HTML with values" (the page source is taken at load time)
+    }
+
+    /* ---------- typesetting used by the page ---------- */
+    window.typeset = function (el) {
+        if (!el) return;
+        if (state !== 'ready') { fallback(el); return; }
+        if (!chain) chain = Promise.resolve();
+        chain = chain.then(() => MathJax.typesetPromise([el])).catch(e => console.log('MathJax error: ' + e.message));
+    };
+    function upgrade() {   // MathJax has arrived: put the TeX source back and typeset it properly
+        const roots = new Set();
+        document.querySelectorAll('.mjfb').forEach(sp => {
+            const root = sp.closest('.sidebar, #report') || document.body;
+            sp.replaceWith(document.createTextNode(sp.dataset.tex));
+            roots.add(root);
+        });
+        roots.forEach(r => { r.normalize(); window.typeset(r); });
+    }
+
+    /* ---------- fallback: TeX → simple HTML ---------- */
+    const SKIP = /^(SCRIPT|NOSCRIPT|STYLE|TEXTAREA|PRE|CODE|SELECT|OPTION|svg|SVG|ANNOTATION)$/;
+    const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$((?:\\\$|[^$])+?)\$/g;
+    function fallback(root) {
+        const nodes = [];
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: n => {
+                for (let p = n.parentNode; p && p !== root.parentNode; p = p.parentNode)
+                    if (p.nodeType === 1 && (SKIP.test(p.nodeName) || p.classList.contains('mjfb'))) return NodeFilter.FILTER_REJECT;
+                return n.data.indexOf('$') >= 0 || n.data.indexOf('\\(') >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+            const txt = n.data, frag = document.createDocumentFragment();
+            let last = 0, m, any = false;
+            MATH_RE.lastIndex = 0;
+            while ((m = MATH_RE.exec(txt))) {
+                any = true;
+                if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index).replace(/\\\$/g, '$')));
+                const sp = document.createElement('span');
+                sp.className = 'mjfb' + (m[1] !== undefined ? ' mjfb-d' : '');
+                sp.dataset.tex = m[0];
+                try { sp.innerHTML = tex2html(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]); }
+                catch (e) { sp.textContent = m[0]; }
+                frag.appendChild(sp);
+                last = MATH_RE.lastIndex;
+            }
+            if (!any) return;
+            if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last).replace(/\\\$/g, '$')));
+            n.replaceWith(frag);
+        });
+    }
+
+    const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+        iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', varrho: 'ϱ', sigma: 'σ', tau: 'τ', upsilon: 'υ',
+        phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω' };
+    const GREEK_UP = { Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω' };
+    const REL = { le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', sim: '∼', simeq: '≃', equiv: '≡', propto: '∝',
+        Rightarrow: '⇒', rightarrow: '→', to: '→', Leftarrow: '⇐', leftarrow: '←', Leftrightarrow: '⇔', iff: '⟺', implies: '⟹', Longrightarrow: '⟹', Longleftrightarrow: '⟺', longrightarrow: '⟶', in: '∈',
+        ll: '≪', gg: '≫', perp: '⊥', parallel: '∥', mapsto: '↦' };
+    const BIN = { cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', circ: '∘', ast: '∗' };
+    const ORD = { infty: '∞', partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫', oint: '∮', degree: '°', ldots: '…', dots: '…', cdots: '⋯',
+        angle: '∠', forall: '∀', exists: '∃', prime: '′', emptyset: '∅', ell: 'ℓ', hbar: 'ℏ', '%': '%', '{': '{', '}': '}', '_': '_', '&': '&amp;',
+        '#': '#', '$': '$', '|': '‖', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lvert: '|', rvert: '|', vert: '|', backslash: '\\' };
+    const SPACE = { ',': '\u2009', ':': '\u205F', '>': '\u205F', ';': '\u2004', '!': '', ' ': ' ', quad: '\u2003', qquad: '\u2003\u2003', enspace: '\u2002', thinspace: '\u2009' };
+    const FUNC = /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|lg|exp|min|max|sup|inf|lim|det|arg|deg|dim|gcd|mod)$/;
+    const IGNORE = /^(displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits|nonumber|notag|left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|biggl|biggr|middle)$/;
+    const ACCENT = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', dot: '\u0307', ddot: '\u0308', vec: '\u20D7', acute: '\u0301', grave: '\u0300', check: '\u030C', breve: '\u0306' };
+    const escH = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function splitAmp(r) {   // split a table row at & (but not at \&)
+        const out = []; let s = 0;
+        for (let k = 0; k < r.length; k++) {
+            if (r[k] === '\\') { k++; continue; }
+            if (r[k] === '&') { out.push(r.slice(s, k)); s = k + 1; }
+        }
+        out.push(r.slice(s));
+        return out;
+    }
+    function tex2html(src) {
+        let i = 0, prev = 'start';   // prev: 'start' | 'op' | 'ord' – for spacing of + and −
+        const ws = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+        const name = () => {   // after a backslash
+            i++;
+            if (/[a-zA-Z]/.test(src[i] || '')) { const s = i; while (i < src.length && /[a-zA-Z]/.test(src[i])) i++; return src.slice(s, i); }
+            return src[i++] || '';
+        };
+        const raw = () => {   // raw text of the next argument
+            ws();
+            if (src[i] !== '{') return src[i++] || '';
+            let d = 1; const s = ++i;
+            while (i < src.length && d) { if (src[i] === '\\') { i += 2; continue; } if (src[i] === '{') d++; else if (src[i] === '}') d--; i++; }
+            return src.slice(s, i - 1);
+        };
+        const opt = () => { ws(); if (src[i] !== '[') return null; const e = src.indexOf(']', i); const v = src.slice(i + 1, e); i = e + 1; return v; };
+        const arg = () => { ws(); if (src[i] === '{') { i++; const h = seq('}'); i++; return h; } return atom(); };
+        const op = (c, cls) => { prev = 'op'; return `<span class="${cls}">${c}</span>`; };
+        const ord = h => { prev = 'ord'; return h; };
+
+        function env(nm) {
+            const endTag = '\\end{' + nm + '}', e = src.indexOf(endTag, i);
+            const body = src.slice(i, e < 0 ? src.length : e);
+            i = e < 0 ? src.length : e + endTag.length;
+            const rows = body.split(/\\\\(?:\s*\[[^\]]*\])?/).filter(r => r.trim() !== '');
+            const align = /^(aligned|align\*?|alignat\*?|split|eqnarray\*?)$/.test(nm);
+            const cls = nm === 'cases' ? 'mal cases' : 'mal';
+            const h = rows.map(r => '<span>' + splitAmp(r).map((c, k) =>
+                `<span class="${align ? (k % 2 ? 'l' : 'r') : 'l'}">${tex2html(c)}</span>`).join('') + '</span>').join('');
+            return ord(`<span class="${cls}">${h}</span>`);
+        }
+        function atom() {
+            ws();
+            const c = src[i];
+            if (c === undefined) return '';
+            if (c === '{') { i++; const h = seq('}'); i++; return ord(h); }
+            if (c === '}') return '';   // closing brace is handled by seq()
+            if (c === '\\') {
+                const n = name();
+                if (n === '\\') { opt(); prev = 'start'; return '<br>'; }
+                if (GREEK[n]) return ord(`<i>${GREEK[n]}</i>`);
+                if (GREEK_UP[n]) return ord(GREEK_UP[n]);
+                if (REL[n]) return op(REL[n], 'rel');
+                if (BIN[n]) return op(BIN[n], 'bin');
+                if (ORD[n] !== undefined) return ord(ORD[n]);
+                if (n in SPACE) return SPACE[n];
+                if (/^[dt]?frac$|^cfrac$/.test(n)) { const a = arg(), b = arg(); return ord(`<span class="mfrac${n === 'tfrac' ? ' t' : ''}"><span>${a}</span><span class="den">${b}</span></span>`); }
+                if (n === 'sqrt') {   // written as a power: √x → x^0.5, ∛x → x^(1/3); brackets unless x is a single symbol
+                    const k = opt(); ws(); const s0 = i; const a = arg();
+                    const r = src.slice(s0, i).trim().replace(/^\{([\s\S]*)\}$/, '$1').trim();
+                    const single = /^(\\[A-Za-z]+|[A-Za-z]|[0-9.]+)(_(\{[^{}]*\}|\w))?$/.test(r);
+                    const big = a.indexOf('mfrac') >= 0 ? ' big' : '';
+                    const base = single ? a : `<span class="paren${big}">(</span>${a}<span class="paren${big}">)</span>`;
+                    const ex = k ? '1/' + escH(k.trim()) : '0.5';
+                    return ord(`<span class="mpow${big}">${base}<sup>${ex}</sup></span>`);
+                }
+                if (/^(text|textrm|textnormal|mbox|hbox|textup|operatorname)$/.test(n)) return ord(`<span class="up">${escH(raw().replace(/\\([ ,;:!])/g, ' '))}</span>`);
+                if (/^(mathrm|rm|mathsf|textsf|mathtt|texttt)$/.test(n)) return ord(`<span class="up">${arg()}</span>`);
+                if (/^(mathbf|textbf|boldsymbol|bm|bf)$/.test(n)) return ord(`<b>${arg()}</b>`);
+                if (/^(mathit|textit|emph)$/.test(n)) return ord(`<i>${arg()}</i>`);
+                if (/^(overline|bar)$/.test(n)) return ord(`<span class="ovl">${arg()}</span>`);
+                if (n === 'underline') return ord(`<u>${arg()}</u>`);
+                if (ACCENT[n]) return ord(arg() + ACCENT[n]);
+                if (FUNC.test(n)) return ord(`<span class="up">${n}</span>\u2009`);
+                if (n === 'label' || n === 'tag') { raw(); return ''; }
+                if (n === 'begin') return env(raw());
+                if (n === 'end') { raw(); return ''; }
+                if (IGNORE.test(n)) { ws(); if (src[i] === '.') i++; return ''; }
+                return ord(`<span class="up">${escH(n)}</span>`);   // unknown command: show its name
+            }
+            i++;
+            if (/[a-zA-Z]/.test(c)) { let s = c; while (/[a-zA-Z]/.test(src[i] || '')) s += src[i++]; return ord(`<i>${s}</i>`); }
+            if (/[0-9.]/.test(c)) { let s = c; while (/[0-9.]/.test(src[i] || '')) s += src[i++]; return ord(s); }
+            if (c === '-' || c === '+') { const s = c === '-' ? '−' : '+'; if (prev === 'ord') return op(s, 'bin'); prev = 'op'; return s; }
+            if (c === '=' || c === '<' || c === '>') return op(escH(c), 'rel');
+            if (c === '~') return '\u00A0';
+            if (c === "'") return ord('′');
+            if (c === '%') { while (i < src.length && src[i] !== '\n') i++; return ''; }
+            if (c === '&') return '';
+            if (c === ',' || c === ';') { prev = 'op'; return c + '\u2009'; }
+            if (c === '(' || c === '[') { prev = 'start'; return c; }
+            return ord(escH(c));
+        }
+        function item() {
+            let h = atom(), sub = null, sup = null;
+            const put = () => {   // a subscript and a superscript at the same symbol are drawn above each other
+                if (sub !== null && sup !== null) h += `<span class="ss"><span>${sup}</span><span>${sub}</span></span>`;
+                else if (sub !== null) h += `<sub>${sub}</sub>`; else if (sup !== null) h += `<sup>${sup}</sup>`;
+                sub = sup = null;
+            };
+            for (;;) {
+                ws();
+                const c = src[i];
+                if (c !== '^' && c !== '_') break;
+                i++; const p = prev, a = arg();
+                if (c === '^') { if (sup !== null) put(); sup = a; } else { if (sub !== null) put(); sub = a; }
+                prev = p === 'start' ? 'ord' : p;
+            }
+            put();
+            return h;
+        }
+        function seq(stop) {
+            let h = '';
+            for (;;) {
+                ws();
+                if (i >= src.length || src[i] === stop) return h;
+                if (src[i] === '}') { i++; continue; }   // stray closing brace
+                h += item();
+            }
+        }
+        return seq(undefined);
+    }
+
+    tryLoad(0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', status); else status();
+})();
+</script>
+</body>
+</html>
