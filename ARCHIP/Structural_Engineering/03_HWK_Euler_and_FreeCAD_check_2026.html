@@ -1226,7 +1226,7 @@ function howtoHtml(R, matName) {
     const s = Math.min(R.b_mm, R.h_mm) / 10;
     return `<div class="howto"><h4>How this check expects you to build the FreeCAD model</h4><ol>
         <li><b>Geometry:</b> Part workbench → Create primitives… → Box: Length ${fmt(R.b_mm, 0)} mm, Width ${fmt(R.h_mm, 0)} mm, Height ${fmt(R.L_mm, 0)} mm.</li>
-        <li><b>Analysis and material:</b> FEM workbench → Analysis container → Material for solid (${matName.toLowerCase()}). Check that Young's modulus is ${fmt(R.E_GPa, 0)} GPa; if not, tick “Use this task panel” and type it.</li>
+        <li><b>Analysis and material:</b> FEM workbench → Analysis container → Material for solid${{ Aluminium: ', card <b>Aluminum-6061-T6</b>', Steel: ', card <b>Steel-S235JR</b> (not Steel-Generic, it has 200 GPa)', Concrete: ', card <b>Concrete-Generic</b>', Timber: ', card <b>Wood-Generic</b>', Glass: ', card <b>Glass-Generic</b>' }[matName] || ''}. Check that Young's modulus is ${fmt(R.E_GPa, 0)} GPa; if not, tick “Use this task panel” and type it.</li>
         <li><b>Fixed end:</b> Fixed boundary condition on the base face (Box:Face5). Nothing else is held.</li>
         <li><b>Force:</b> Force load on the top face (Box:Face6): 10 % of $F_{cr}$, i.e. <code>${(0.1 * R.Fcr).toFixed(0)} N</code>. Direction: a vertical edge (Box:Edge1). The arrows must point down, otherwise tick “Reverse direction”.</li>
         <li><b>Mesh:</b> FEM mesh from shape by Netgen, Max. size about ${fmt(s, 0)} mm. First-order elements are the fastest way to see the buckling shape. Optional: “Second order” brings the factor closer to the hand calculation.</li>
