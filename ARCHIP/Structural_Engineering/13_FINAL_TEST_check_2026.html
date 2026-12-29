@@ -77,9 +77,8 @@ const EXAMPLE = {
     af: '350',            // a_f [mm]
     Af: '0,1225',         // A_f [m2]
     gdf: '27 000',        // g_d,f [Pa]
-    sRd: '142 857',       // sigma_R,d [Pa]
     sf: '134 472',        // sigma_f [Pa]
-    UFf: '94,1'           // UF_f [%]
+    UFf: '94,0'           // UF_f [%]
 };
 
 /* ==================================================================
@@ -96,7 +95,7 @@ const BASE = {
     kcr: 0.67, betac: 0.2,       // cracking factor, straightness factor (solid timber)
     mu1: 0.8, Ce: 1.0, Ct: 1.0,  // snow: shape, exposure and thermal coefficients
     wdiv: 300,                   // limit of the instantaneous deflection l/300
-    sRk: 200000, gR: 1.40,       // char. bearing resistance of the subsoil [Pa], partial factor
+    sRd: 143000,                 // design strength of the soil from the geologist's report [Pa] – already a design value, no partial factor
     hf: 0.80,                    // depth of the foundations [m]
     nsp: 6                       // s_r = X_dist / nsp
 };
@@ -289,7 +288,7 @@ input { min-width: 0; }
 <div class="sidebar card">
     <h2>Answer Sheet – Final Test (Timber Pergola)</h2>
     <p class="hint" role="note"><b>Under development. These course materials are online for testing purposes only.</b></p>
-<p class="hint">Copy the values from the answer sheet. Fields marked <span style="color:#c53030">*</span> are needed for the calculation; all other fields are checked against the correct result for the cross-sections chosen by the student. Spaces and decimal commas are accepted (e.g. <code>1 049,58</code>); small numbers can be written as <code>2,3625e-4</code> or <code>2,3625·10^-4</code>.<br>Coefficients of the test: C24, $k_{mod} = 0.8$, $\gamma_M = 1.3$, $k_{cr} = 0.67$, $\mu_1 = 0.8$, $w_{lim} = l/300$, $\sigma_{R,k} = 200$ kPa, $\gamma_R = 1.4$, $h_f = 0.8$ m.</p>
+<p class="hint">Copy the values from the answer sheet. Fields marked <span style="color:#c53030">*</span> are needed for the calculation; all other fields are checked against the correct result for the cross-sections chosen by the student. Spaces and decimal commas are accepted (e.g. <code>1 049,58</code>); small numbers can be written as <code>2,3625e-4</code> or <code>2,3625·10^-4</code>.<br>Coefficients of the test: C24, $k_{mod} = 0.8$, $\gamma_M = 1.3$, $k_{cr} = 0.67$, $\mu_1 = 0.8$, $w_{lim} = l/300$, $\sigma_{Rd} = 143$ kPa (design strength of the soil, not divided again), $h_f = 0.8$ m.</p>
 
     <table class="sheet">
         <tr><td class="lbl">Student <small>(Table of IDs)</small></td>
@@ -364,8 +363,8 @@ input { min-width: 0; }
             <td><input id="af" inputmode="decimal"></td><td><input id="hf_fixed" class="fixed" value="800" disabled title="h_f = 800 mm (given)"></td></tr>
         <tr><td class="lbl">$A_f$ <small>[m²]</small> / $g_{d,f}$ <small>[Pa]</small></td>
             <td><input id="Af" inputmode="decimal"></td><td><input id="gdf" inputmode="decimal"></td></tr>
-        <tr><td class="lbl">$\sigma_{R,d}$ / $\sigma_f$ <small>[Pa]</small></td>
-            <td><input id="sRd" inputmode="decimal"></td><td><input id="sf" inputmode="decimal"></td></tr>
+        <tr><td class="lbl">Contact stress $\sigma_f$ <small>[Pa]</small></td>
+            <td><input id="sf" inputmode="decimal"></td><td></td></tr>
         <tr><td class="lbl">$UF_f$ <small>[%]</small></td>
             <td><input id="UFf" inputmode="decimal"></td><td></td></tr>
 
@@ -545,7 +544,7 @@ function calcColumn(P, Ld, R, B, Z, a) {
 function calcFound(P, Cn, af) {
     const am = af / 1000;
     const Af = am * am;
-    const sRd = P.sRk / P.gR;
+    const sRd = P.sRd;
     const gdf = P.gG * P.hf * P.rhoc * P.g;
     const sf = Cn.NEd / Af + gdf;
     return { af, Af, sRd, gdf, sf, UF: sf / sRd * 100 };
@@ -762,7 +761,7 @@ function calculate() {
         </div>` + givenHtml;
 
     const ALL_IDS = { L: ['sr', 'qk', 'fmd', 'fvd', 'fc0d'], R: ['Wr', 'Ir', 'gkr', 'qkr', 'fEdr', 'VEdr', 'MEdr', 'sigr', 'taur', 'wr', 'wlimr', 'UFrs', 'UFrt', 'UFrw'],
-        B: ['Wp', 'Ip', 'gkp', 'Fkp', 'Fdp', 'VEdp', 'MEdp', 'sigp', 'taup', 'qeq', 'wp', 'wlimp', 'UFps', 'UFpt', 'UFpw'], C: ['NEd', 'Ncr', 'lrel', 'kc', 'NRd', 'UFc'], F: ['Af', 'gdf', 'sRd', 'sf', 'UFf'] };
+        B: ['Wp', 'Ip', 'gkp', 'Fkp', 'Fdp', 'VEdp', 'MEdp', 'sigp', 'taup', 'qeq', 'wp', 'wlimp', 'UFps', 'UFpt', 'UFpw'], C: ['NEd', 'Ncr', 'lrel', 'kc', 'NRd', 'UFc'], F: ['Af', 'gdf', 'sf', 'UFf'] };
 
     if (!Ld) {
         html += `<div class="msg warn">Enter the values given by the tutor ($s_k$, $X_{dist}$, $Y_{dist}$, $Z_{dist}$).</div>`;
@@ -982,7 +981,7 @@ function calculate() {
             html += `<div class="msg warn">${Cn ? 'Enter the edge of the pad $a_f$.' : 'The foundations are checked after the columns.'}</div>`;
             clearMarks(ALL_IDS.F);
         } else {
-            const NEd_u = uv('NEd', Cn.NEd), Af_u = uv('Af', F.Af), gdf_u = uv('gdf', F.gdf), sf_u = uv('sf', F.sf), sRd_u = uv('sRd', F.sRd);
+            const NEd_u = uv('NEd', Cn.NEd), Af_u = uv('Af', F.Af), gdf_u = uv('gdf', F.gdf), sf_u = uv('sf', F.sf);
             if (F.UF > 100) FB.errors.push(`Design of the foundations – a_f = ${fmt(af,0)} mm is not sufficient (UF = ${pf(F.UF,1)} % > 100 %)`);
             else if (F.UF < UF_LIMITS.lo) FB.errors.push(`Design of the foundations – a_f = ${fmt(af,0)} mm is over-designed (UF = ${pf(F.UF,1)} % < ${UF_LIMITS.lo} %)`);
             FB.result.push(`Foundations ${fmt(af,0)} × ${fmt(af,0)} × ${fmt(P.hf*1000,0)} mm: UF = ${pf(F.UF,1)} % (bearing) – ${rF.plain}`);
@@ -994,18 +993,18 @@ function calculate() {
             html += compareRows([
                 { lbl: 'Base area $A_f$', id: 'Af', c: F.Af, d: 4, unit: 'm²', plain: 'Base area A_f' },
                 { lbl: 'Self-weight of the pad $g_{d,f}$', id: 'gdf', c: F.gdf, d: 0, unit: 'Pa', plain: 'Self-weight of the pad g_d,f', diag: [[F.gdf / P.gG, 'gamma_G = 1.35 is missing']] },
-                { lbl: 'Design bearing resistance $\\sigma_{R,d}$', id: 'sRd', c: F.sRd, d: 0, unit: 'Pa', plain: 'Design bearing resistance sigma_R,d', diag: [[P.sRk, 'gamma_R = 1.4 is missing'], [P.sRk * P.gR, 'sigma_R,k must be divided by gamma_R, not multiplied']] },
                 { lbl: 'Contact stress $\\sigma_f$', id: 'sf', c: F.sf, d: 0, unit: 'Pa', plain: 'Contact stress sigma_f', fol: () => NEd_u / Af_u + gdf_u,
                     diag: [[Cn.NEd / F.Af, 'the self-weight of the pad g_d,f is missing'], [Cn.NEd / F.Af + F.gdf / P.gG, 'the self-weight of the pad without gamma_G']] },
-                { lbl: 'UF bearing $UF_f$', id: 'UFf', c: F.UF, d: 1, unit: '%', plain: 'UF bearing of the foundation', fol: () => sf_u / sRd_u * 100 },
+                { lbl: 'UF bearing $UF_f$', id: 'UFf', c: F.UF, d: 1, unit: '%', plain: 'UF bearing of the foundation', fol: () => sf_u / F.sRd * 100,
+                    diag: [[F.UF * 1.4, 'sigma_Rd is already a design value, do not divide it by 1.4'], [F.UF / 100, 'multiply by 100 to get per cent'], [1e4 / F.UF, 'the ratio is upside down']] },
             ]);
             html += String.raw`<div class="formula-box"><h4>Calculation – foundation</h4>
             $$\begin{aligned}
             A_f &= a_f^2 = ${tx(af/1000,3)}^2 = ${tx(F.Af,4)}\ \text{m}^2 \\[6pt]
-            \sigma_{R,d} &= \frac{\sigma_{R,k}}{\gamma_R} = \frac{${tx(P.sRk,0)}}{${tx(P.gR,2)}} = ${tx(F.sRd,0)}\text{ Pa} \\[6pt]
+            \sigma_{Rd} &= ${tx(F.sRd,0)}\text{ Pa}\quad\text{(given)} \\[6pt]
             g_{d,f} &= \gamma_G\cdot h_f\cdot\rho_{conc}\cdot g = ${tx(P.gG,2)}\cdot ${tx(P.hf,3)}\cdot ${tx(P.rhoc,0)}\cdot ${tx(P.g,0)} = ${tx(F.gdf,0)}\text{ Pa} \\[6pt]
             \sigma_f &= \frac{N_{Ed,col}}{A_f} + g_{d,f} = \frac{${tx(Cn.NEd,2)}}{${tx(F.Af,4)}} + ${tx(F.gdf,0)} = ${tx(F.sf,0)}\text{ Pa} \\[6pt]
-            UF_f &= \frac{${tx(F.sf,0)}}{${tx(F.sRd,0)}} = ${tx(F.UF,1)}\,\%
+            UF_f &= \frac{\sigma_f}{\sigma_{Rd}} = \frac{${tx(F.sf,0)}}{${tx(F.sRd,0)}} = ${tx(F.UF,1)}\,\%
             \end{aligned}$$</div>`;
         }
     }
