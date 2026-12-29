@@ -405,6 +405,11 @@ ul.clean.onteal li:before{background:var(--coral)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo>div{border-radius:16px;padding:14px 16px;color:#fff}.duo span{display:block;font-size:21px}.duo b{font-size:32px;white-space:nowrap}.ds{background:var(--teal)}.dt{background:#96601c}
 .half{flex:1;display:flex;flex-direction:column;min-width:0;padding:16px 22px}.half svg{flex:1;min-height:0;width:100%}.half p{font-size:23px;line-height:1.4;margin:6px 0 0;min-height:98px}.half p b{color:var(--coral2)}.eq.in{font-size:25px;line-height:1}
 #x1-b button{padding:8px 17px;font-size:22px}
+.q0{--k:#00554c}.q1{--k:#3f9a8d}.q2{--k:#b98516}.q3{--k:#e46c3f}.q4{--k:#a3241c}.q5,.q6{--k:#96601c}
+.eur{display:flex;gap:24px;align-items:center}#eu-b button{padding:6px 13px;font-size:22px;border-bottom:6px solid var(--k)}#eu-b button.on{background:var(--k);color:#fff}#eu-b button:focus-visible,#x1-b button:focus-visible{outline:3px solid var(--coral);outline-offset:-3px}
+.outs .big{flex:1.5}.outs .big b{font-size:29px}
+.fc{padding:12px 24px;flex:1;display:flex;flex-direction:column;justify-content:space-evenly}.fc h3{margin:0;font-size:24px;color:var(--teal)}.fc.coral h3{color:#96601c}.fc .eq{font-size:28px;line-height:1.2}.fh{display:flex;justify-content:space-between;align-items:baseline}
+.xb{display:flex;gap:16px;align-items:center;background:#fdeceb;border:2px solid var(--bad);border-radius:16px;padding:14px 20px;font-size:23px;line-height:1.35}.xb>b{font-size:44px;color:var(--bad);line-height:1}.xb strong{display:block}.xb strong.i{display:inline;color:var(--bad)}
 </style>
 </head>
 <body>
@@ -738,6 +743,21 @@ ul.clean.onteal li:before{background:var(--coral)}
 </section>
 
 <!-- 29 -->
+<section class="slide dense" data-title="Euler and Eurocode – all buckling curves together">
+  <header><div class="kicker">Design · Steel and timber</div><h2>Euler Alone Is Not Enough <small><span class="m">F</span> &lt; <i>F</i><sub>cr</sub> does not mean safe</small></h2></header>
+  <div class="body" style="gap:28px">
+<div class="col" style="width:850px;flex:none;gap:10px"><div class="dist"><svg id="eu" viewBox="0 0 850 500"></svg></div>
+<div class="eur"><div class="seg" id="eu-b"><button data-k="0" class="q0">a<sub>0</sub></button><button data-k="1" class="q1">a</button><button data-k="2" class="q2">b</button><button data-k="3" class="q3">c</button><button data-k="4" class="q4">d</button><button data-k="5" class="q5">C24</button><button data-k="6" class="q6">GL24h</button></div><div class="ctl one" style="flex:1"><label><i class="ov">λ</i></label><input type="range" id="eu-l" min="0.3" max="2" step="0.05" value="0.5" aria-label="Relative slenderness"><output id="eu-lo"></output></div></div>
+<div class="outs"><div>Euler: <b id="eu-1" style="color:#2f5d9b"></b></div><div>Eurocode: <b id="eu-2"></b></div><div class="big"><span class="m">F</span><sub>cr</sub> / resistance = <b id="eu-3"></b></div></div></div>
+<div class="col" style="flex:1;gap:12px">
+<div class="eqbox  fc"><div class="fh"><h3>Steel, Eurocode 3</h3><div class="eq"><i class="hot">α</i> = 0.13 to 0.76</div></div><div class="eq"><i>χ</i> = <span class="frac"><span>1</span><span><i>Φ</i> + <span class="rt"><span><i>Φ</i><sup>2</sup> − <i class="ov">λ</i><sup>2</sup></span></span></span></span></div><div class="eq"><i>Φ</i> = 0.5 [1 + <i class="hot">α</i> (<i class="ov">λ</i> − <span class='hot'>0.2</span>) + <i class="ov">λ</i><sup>2</sup>]</div></div>
+<div class="eqbox coral fc"><div class="fh"><h3>Timber, Eurocode 5</h3><div class="eq"><i class="hot">β</i><sub class='hot'>c</sub> = 0.1 or 0.2</div></div><div class="eq"><i>k</i><sub>c</sub> = <span class="frac"><span>1</span><span><i>k</i> + <span class="rt"><span><i>k</i><sup>2</sup> − <i>λ</i><sub>rel</sub><sup>2</sup></span></span></span></span></div><div class="eq"><i>k</i> = 0.5 [1 + <i class="hot">β</i><sub class='hot'>c</sub> (<i>λ</i><sub>rel</sub> − <span class='hot'>0.3</span>) + <i>λ</i><sub>rel</sub><sup>2</sup>]</div></div>
+<div class="xb"><b>✕</b><div><strong>HE 200 B, axis z (curve c), 1300 kN</strong><i>F</i><sub>cr</sub> = 2600 kN is twice the load, but the resistance is only 1169 kN: <strong class="i">it can fail.</strong></div></div>
+</div></div>
+  <div class="src">Stress as a part of the strength (f<sub>y</sub> or f<sub>c,0,k</sub>), without safety factors. In these axes Euler’s curve 1 / λ² is the same for steel and timber.</div>
+</section>
+
+<!-- 30 -->
 <section class="slide dense" data-title="Concrete column – stability calculation">
   <header><div class="kicker">Design · Eurocode 2</div><h2>Concrete Column <small>compressed reinforced concrete member design</small></h2></header>
   <div class="body" style="gap:28px">
@@ -752,7 +772,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <div class="src">Source: <a href="https://www.dlubal.com/en/support-and-learning/support/knowledge-base/001710" target="_blank" rel="noopener">www.dlubal.com/en/support-and-learning/support/knowledge-base/001710</a></div>
 </section>
 
-<!-- 30 -->
+<!-- 31 -->
 <section class="slide" data-title="Recommended literature">
   <header><div class="kicker">Course</div><h2>Recommended Literature</h2></header>
   <div class="body" style="gap:60px">
@@ -761,7 +781,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <div class="src">F. P. Beer, E. R. Johnston, Jr., J. T. DeWolf, D. F. Mazurek: Mechanics of Materials, 6th edition. The cover is a drawing.</div>
 </section>
 
-<!-- 31 -->
+<!-- 32 -->
 <section class="slide" data-title="There is no homework today">
   <header><div class="kicker">Workshop</div><h2>There is no homework today</h2></header>
   <div class="body" style="gap:60px">
@@ -1075,6 +1095,18 @@ document.querySelectorAll('.secs svg').forEach(s=>{const k=+s.dataset.s,cx=125,o
   if(ab){txt(s,p.X(6),p.Y(.42),'Timber C24',{fill:TW,'font-weight':800,'font-size':25});txt(s,p.X(6),p.Y(.31),'GL24h dashed',{fill:TW,'font-size':22});txt(s,p.X(118),p.Y(.72),'Steel a_0 to d',{fill:C_T,'font-weight':800,'font-size':25});}
   else{txt(s,p.X(1.22),p.Y(.9),'GL24h dashed',{fill:TW,'font-size':22});txt(s,p.X(1.22),p.Y(.78),'Timber C24',{fill:TW,'font-weight':800,'font-size':25});txt(s,p.X(1.22),p.Y(.66),'Steel a_0 and a, thin',{fill:C_T,'font-weight':700,'font-size':22});txt(s,p.X(.05),p.Y(.3),'Steel b, c, d',{fill:C_C2,'font-weight':800,'font-size':25});}
   txt(s,650,430,ab?'slenderness L_e / i':'relative slenderness',{'text-anchor':'end','font-weight':700,'font-size':22});halo(s);s.querySelectorAll('circle+text').forEach(t=>t.removeAttribute('style'));});
+/* Euler and all Eurocode curves in one plot */
+(function(){const s=$('eu'),o={x0:66,x1:836,y0:436,y1:26,xm:2,ym:1.6,dx:.5,dy:.2},id='euz';el('rect',{x:o.x0,y:o.y1,width:o.x1-o.x0,height:o.y0-o.y1},el('clipPath',{id},el('defs',{},s)));const bg=grp(s,{'clip-path':`url(#${id})`}),zone=pth(bg,'',{fill:'#fde3d7',stroke:'none'}),safe=pth(bg,'',{fill:'#e6f1ef',stroke:'none'});
+  const p=plot(s,o),A=KA.map(a=>[a,.2]).concat([[.2,.3],[.1,.3]]),col=KC.concat([TW,TW]),f=k=>l=>redu(l,...A[k]);
+  const c=A.map((a,i)=>p.fn(f(i),col[i],3,i===6?{'stroke-dasharray':'9 6'}:{}));p.fn(l=>1/l/l,'#2f5d9b',6);
+  txt(s,80,16,'stress / strength',{'font-weight':700,'font-size':22});txt(s,836,490,'relative slenderness (steel and timber)',{'text-anchor':'end','font-weight':700,'font-size':22});
+  txt(s,p.X(1.02),p.Y(1.2),'Euler’s curve',{fill:'#2f5d9b','font-weight':800,'font-size':26});txt(s,p.X(1.02),p.Y(1.2)+28,'steel and timber',{fill:'#2f5d9b','font-size':22});
+  txt(s,p.X(.03),p.Y(1.36),'Below Euler,',{fill:C_BAD,'font-weight':800,'font-size':25});txt(s,p.X(.03),p.Y(1.36)+29,'but it can fail',{fill:C_BAD,'font-weight':800,'font-size':25});txt(s,p.X(.1),p.Y(.36),'Safe by Eurocode',{fill:C_T,'font-weight':800,'font-size':26});
+  const ex=grp(s),X=p.X(.84),Y=p.Y(1300/1834.9);pth(ex,`M${X-11} ${Y-11}l22 22M${X+11} ${Y-11}l-22 22`,{stroke:'#fff','stroke-width':11});pth(ex,`M${X-11} ${Y-11}l22 22M${X+11} ${Y-11}l-22 22`,{stroke:C_BAD,'stroke-width':6});txt(ex,X+18,Y-12,'HE 200 B',{fill:C_BAD,'font-weight':700,'font-size':21});halo(s);
+  const v=ln(s,0,436,0,0,{stroke:C_INK,'stroke-width':2.5,'stroke-dasharray':'6 5'}),up=pth(s,'',{fill:'#2f5d9b',stroke:'none'}),d1=ci(s,0,0,9,{fill:'#fff',stroke:'#2f5d9b','stroke-width':5}),d2=ci(s,0,0,10,{fill:'#fff','stroke-width':5});let k=3;const mark=press($('eu-b'),i=>{k=i;upd();});
+  function upd(){const l=+$('eu-l').value,e=1/l/l,r=f(k)(l),x=p.X(l),off=e>1.6;let a='',b='';for(let i=0;i<=200;i++){const q=i/100;a+=(i?'L':'M')+p.X(q).toFixed(1)+' '+p.Y(f(k)(q)).toFixed(1);}for(let i=200;i>=20;i--){const q=i/100;b+='L'+p.X(q).toFixed(1)+' '+p.Y(1/q/q).toFixed(1);}
+    zone.setAttribute('d',a+b+`L${p.X(0)} ${p.Y(3)}z`);safe.setAttribute('d',a+`V436H${p.X(0)}z`);c.forEach((q,i)=>q.setAttribute('stroke-width',i===k?8:3));mark(k);ex.setAttribute('opacity',k===3?1:0);v.setAttribute('x1',x);v.setAttribute('x2',x);v.setAttribute('y2',off?44:p.Y(e));up.setAttribute('d',off?`M${x-11} 46L${x} 26L${x+11} 46z`:'');d1.setAttribute('opacity',off?0:1);d1.setAttribute('cx',x);d1.setAttribute('cy',p.Y(e));d2.setAttribute('cx',x);d2.setAttribute('cy',p.Y(r));d2.setAttribute('stroke',col[k]);
+    $('eu-lo').textContent=l.toFixed(2);$('eu-1').textContent=e.toFixed(2);$('eu-2').textContent=r.toFixed(2);$('eu-3').textContent=(e/r).toFixed(1);}$('eu-l').addEventListener('input',upd);upd();})();
 
 /* ---- lines revealed one by one ---- */
 document.querySelectorAll('.slide.steps').forEach(sl=>{
