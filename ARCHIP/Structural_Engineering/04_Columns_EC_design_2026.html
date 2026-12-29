@@ -395,6 +395,16 @@ ul.clean.onteal li:before{background:var(--coral)}
 .eig{display:flex;gap:8px;font-size:23px;align-items:baseline;white-space:nowrap}.eig b{color:var(--teal)}
 .defs>div{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:5px 0;min-height:46px}.defs>div:last-child{border:0}.defs .eq{width:var(--w);flex:none;font-size:27px;line-height:1.3}.defs p{margin:0;font-size:21.5px;line-height:1.25}.defs .wide{justify-content:center}.defs .wide .eq{width:auto}.defs.c2{display:grid;grid-template-columns:1fr 1.25fr;gap:0 22px;border-top:2px solid var(--line)}.defs.c2 p{font-size:20px}
 .chap{display:flex;flex-direction:column;gap:12px}.chap div{display:flex;align-items:center;gap:26px;padding:12px 24px;border-radius:14px;background:#f6faf9;border:1.5px solid var(--line)}.chap b{width:58px;text-align:right;font-size:40px;color:var(--coral2);line-height:1}.chap span{font-size:28px;font-weight:600;color:var(--teal)}.chap .on{background:var(--teal)}.chap .on span{color:#fff}.chap .on b{color:#f9b393}
+.k0{--k:#00554c}.k1{--k:#3f9a8d}.k2{--k:#b98516}.k3{--k:#e46c3f}.k4{--k:#a3241c}
+.hot{color:var(--coral2);font-weight:700}
+.cvs{display:flex;flex-direction:column;gap:7px}.cvs button,.cvh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:90px 1fr 1fr;align-items:center;padding:6px 18px;border-radius:12px;font-size:27px;border:2px solid transparent}.cvh{padding:0 18px;font-size:20px;color:var(--mute);font-weight:700}.cvs button{cursor:pointer;background:#f6faf9;border-color:var(--line)}.cvs button.on{background:#fff1ea;border-color:var(--coral)}.cvs button:focus-visible{outline:3px solid var(--coral)}.cvs span,.cvs output{text-align:right}.cvs output{font-weight:800}.cvh span:first-child{text-align:left}
+.cvs b,.bd b{display:inline-grid;grid-auto-flow:column;place-content:center;align-items:baseline;width:44px;height:40px;line-height:40px;border-radius:10px;background:var(--k);color:#fff;font-weight:800;font-size:26px}.cvs b sub,.bd b sub{font-size:.6em}
+.ctl.one{grid-template-columns:auto 1fr 60px;font-size:22px}
+.secs{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:16px;flex:1}.secs>div{background:#f6faf9;border:1.5px solid var(--line);border-radius:18px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;min-height:0}.secs h3{margin:0;font-size:27px;color:var(--teal);align-self:flex-start}.secs p{margin:0;font-size:21px;align-self:flex-start;white-space:nowrap}.secs svg{flex:1;min-height:0;width:100%}.bd{display:flex;gap:10px;align-items:center}.bd .ax{font-family:var(--serif);font-style:italic;font-size:29px;margin-left:12px}.secs small{font-size:20px;color:var(--mute);margin-top:5px;white-space:nowrap}
+.tr{display:grid;grid-template-columns:215px 1.3fr 1fr;gap:16px;align-items:center;background:#f6faf9;border-left:5px solid var(--teal);border-radius:0 12px 12px 0;padding:6px 20px;min-height:58px}.tr>span{font-size:22px;font-weight:600;color:var(--mute);line-height:1.2}.tr .eq{font-size:29px;line-height:1.35}.tr.th{background:none;border-color:transparent;min-height:0;padding:0 20px;font-size:25px;font-weight:700;color:var(--teal)}.tr.last{border-left-color:var(--coral);background:#fff8f4}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo>div{border-radius:16px;padding:14px 16px;color:#fff}.duo span{display:block;font-size:21px}.duo b{font-size:32px;white-space:nowrap}.ds{background:var(--teal)}.dt{background:#96601c}
+.half{flex:1;display:flex;flex-direction:column;min-width:0;padding:16px 22px}.half svg{flex:1;min-height:0;width:100%}.half p{font-size:23px;line-height:1.4;margin:6px 0 0;min-height:98px}.half p b{color:var(--coral2)}.eq.in{font-size:25px;line-height:1}
+#x1-b button{padding:8px 17px;font-size:22px}
 </style>
 </head>
 <body>
@@ -663,10 +673,71 @@ ul.clean.onteal li:before{background:var(--coral)}
 <div class="eq" style="font-size:36px"><i>Φ</i> = <span class="frac"><span>1</span><span>2</span></span> <span class="brk">[</span>1 + <i>α</i> (<i class="ov">λ</i> − 0.2) + <i class="ov">λ</i><sup>2</sup><span class="brk">]</span></div>
 <div class="eq" style="font-size:36px"><i class="ov">λ</i> = <span class="rt"><span><span class="frac"><span><i>A</i> · <i>f</i><sub>y</sub></span><span><i>N</i><sub>cr</sub></span></span></span></span></div></div></div>
 <div class="card chart rise" style="--i:1"><svg id="c-s" viewBox="0 0 850 520"></svg><div class="ctl"><label>Length <span class="m">L</span></label><input type="range" id="cs-L" min="0.5" max="8" step="0.1" value="3.5" aria-label="Length L"><output id="cs-Lo"></output><label>Radius of gyration <span class="m">i</span></label><input type="range" id="cs-a" min="10" max="120" step="0.5" value="32.5" aria-label="Cross-section"><output id="cs-ao"></output></div><div class="outs" id="cs-r"></div></div></div>
-  <div class="src">Chart: steel S235, f<sub>y</sub> = 235 MPa, E = 210 GPa, imperfection factor α = 0.21, column pinned at both ends</div>
+  <div class="src">Chart: steel S235, f<sub>y</sub> = 235 MPa, E = 210 GPa, buckling curve a (α = 0.21), column pinned at both ends</div>
 </section>
 
 <!-- 24 -->
+<section class="slide dense" data-title="Steel column – five buckling curves">
+  <header><div class="kicker">Design · Eurocode 3</div><h2>Five Buckling Curves <small>one formula, five imperfection factors</small></h2></header>
+  <div class="body" style="gap:36px">
+<div class="dist" style="flex:1.45"><svg id="b5" viewBox="0 0 860 670"></svg></div>
+<div class="col" style="flex:1;gap:14px;justify-content:center">
+<div class="eqbox" style="padding:10px 24px"><div class="eq" style="font-size:30px"><i>Φ</i> = <span class="frac"><span>1</span><span>2</span></span> <span class="brk">[</span>1 + <i class="hot">α</i> (<i class="ov">λ</i> − 0.2) + <i class="ov">λ</i><sup>2</sup><span class="brk">]</span></div></div>
+<div class="cvs" id="b5-b"><div class="cvh"><span>curve</span><span><i class="m">α</i></span><span><i class="m">χ</i></span></div><button data-k="0"><b class="k0">a<sub>0</sub></b><span>0.13</span><output></output></button><button data-k="1"><b class="k1">a</b><span>0.21</span><output></output></button><button data-k="2"><b class="k2">b</b><span>0.34</span><output></output></button><button data-k="3"><b class="k3">c</b><span>0.49</span><output></output></button><button data-k="4"><b class="k4">d</b><span>0.76</span><output></output></button></div>
+<div class="ctl one"><label>Slenderness <i class="ov">λ</i></label><input type="range" id="b5-l" min="0" max="2.5" step="0.05" value="1" aria-label="Non-dimensional slenderness"><output id="b5-lo"></output></div>
+<div class="why" style="font-size:22px"><b>Larger α = larger imperfections:</b> the column is less straight and has higher residual stresses from rolling, welding or cold forming.</div>
+</div></div>
+  <div class="src">EN 1993-1-1:2005, 6.3.1.2, Table 6.1 and Figure 6.4</div>
+</section>
+
+<!-- 25 -->
+<section class="slide dense" data-title="Steel column – which buckling curve">
+  <header><div class="kicker">Design · Eurocode 3</div><h2>Which Curve? <small>it depends on the section, how it is made and the axis</small></h2></header>
+  <div class="body" style=""><div class="secs"><div class="rise" style="--i:0"><h3>Rolled I</h3><p><i>h / b</i> &gt; 1.2, <i>t</i><sub>f</sub> ≤ 40 mm</p><svg data-s="0" viewBox="0 0 250 170"></svg><div class="bd"><span class="ax">y</span><b class="k1">a</b><span class="ax">z</span><b class="k2">b</b></div><small>40 &lt; <i>t</i><sub>f</sub> ≤ 100 mm: y b, z c</small></div><div class="rise" style="--i:1"><h3>Rolled H</h3><p><i>h / b</i> ≤ 1.2, <i>t</i><sub>f</sub> ≤ 100 mm</p><svg data-s="1" viewBox="0 0 250 170"></svg><div class="bd"><span class="ax">y</span><b class="k2">b</b><span class="ax">z</span><b class="k3">c</b></div><small><i>t</i><sub>f</sub> &gt; 100 mm: y d, z d</small></div><div class="rise" style="--i:2"><h3>Welded I</h3><p><i>t</i><sub>f</sub> ≤ 40 mm</p><svg data-s="2" viewBox="0 0 250 170"></svg><div class="bd"><span class="ax">y</span><b class="k2">b</b><span class="ax">z</span><b class="k3">c</b></div><small><i>t</i><sub>f</sub> &gt; 40 mm: y c, z d</small></div><div class="rise" style="--i:3"><h3>Welded box</h3><p>generally</p><svg data-s="3" viewBox="0 0 250 170"></svg><div class="bd"><b class="k2">b</b></div><small>thick welds: c</small></div><div class="rise" style="--i:4"><h3>Hollow section</h3><p>hot finished</p><svg data-s="4" viewBox="0 0 250 170"></svg><div class="bd"><b class="k1">a</b></div><small>any axis</small></div><div class="rise" style="--i:5"><h3>Hollow section</h3><p>cold formed</p><svg data-s="5" viewBox="0 0 250 170"></svg><div class="bd"><b class="k3">c</b></div><small>any axis</small></div><div class="rise" style="--i:6"><h3>U, T, solid</h3><p>all sizes</p><svg data-s="6" viewBox="0 0 250 170"></svg><div class="bd"><b class="k3">c</b></div><small>any axis</small></div><div class="rise" style="--i:7"><h3>Angle L</h3><p>all sizes</p><svg data-s="7" viewBox="0 0 250 170"></svg><div class="bd"><b class="k2">b</b></div><small>any axis</small></div></div></div>
+  <div class="src">EN 1993-1-1:2005, Table 6.2, steel S235 to S420 · y, z: axis about which the column buckles · Curve a<sub>0</sub> is used for S460.</div>
+</section>
+
+<!-- 26 -->
+<section class="slide steps dense" data-title="Steel column – worked example">
+  <header><div class="kicker">Design · Eurocode 3 · Worked example</div><h2>Steel Column HE 200 B <small>both axes, step by step</small></h2></header>
+  <div class="body" style="gap:30px">
+<div class="col" style="width:330px;flex:none;gap:14px"><div class="card tint" style="padding:16px 22px;font-size:24px;line-height:1.5"><b style="color:var(--coral2)">Given</b><br><i>N</i><sub>Ed</sub> = 900 kN<br><i class="m">L</i> = 4.0 m, both ends pinned<br>S235, <i>f</i><sub>y</sub> = 235 MPa<br><i class="m">E</i> = 210 GPa<br><i class="m">A</i> = 7808 mm²<br><i>γ</i><sub>M1</sub> = 1.0</div><div class="dist"><svg id="s-heb" viewBox="0 0 330 300"></svg></div></div>
+<div class="col" style="flex:1;gap:8px"><div class="tr th"><span></span><div>about axis <i class="m">y</i></div><div>about axis <i class="m">z</i></div></div>
+<div class="tr step"><span>Radius of gyration</span><div class="eq"><i>i</i><sub>y</sub> = 85.4 <span class="u">mm</span></div><div class="eq"><i>i</i><sub>z</sub> = 50.7 <span class="u">mm</span></div></div>
+<div class="tr step"><span>Critical force</span><div class="eq"><i>N</i><sub>cr</sub> = <span class="frac"><span>π² <i>E I</i></span><span><i>L</i><sub>e</sub>²</span></span> = 7377 <span class="u">kN</span></div><div class="eq"><i>N</i><sub>cr</sub> = 2600 <span class="u">kN</span></div></div>
+<div class="tr step"><span>Slenderness</span><div class="eq"><i class="ov">λ</i> = <span class="rt"><span><span class="frac"><span><i>A</i> · <i>f</i><sub>y</sub></span><span><i>N</i><sub>cr</sub></span></span></span></span> = 0.50</div><div class="eq"><i class="ov">λ</i> = 0.84</div></div>
+<div class="tr step"><span>Buckling curve</span><div class="eq">b: <i>α</i> = 0.34</div><div class="eq">c: <i>α</i> = 0.49</div></div>
+<div class="tr step"><span>Reduction factor</span><div class="eq"><i>Φ</i> = 0.675, &nbsp;<i>χ</i> = 0.885</div><div class="eq"><i>Φ</i> = 1.010, &nbsp;<i>χ</i> = 0.637</div></div>
+<div class="tr step"><span>Buckling resistance</span><div class="eq"><i>N</i><sub>b,Rd</sub> = <span class="frac"><span><i>χ</i> · <i>A</i> · <i>f</i><sub>y</sub></span><span><i>γ</i><sub>M1</sub></span></span> = 1623 <span class="u">kN</span></div><div class="eq"><span class='resb'><i>N</i><sub>b,Rd</sub> = 1169 <span class="u">kN</span></span></div></div>
+<div class="tr step last"><span>Check, weaker axis z</span><div class="eq"><span class="frac"><span><i>N</i><sub>Ed</sub></span><span><i>N</i><sub>b,Rd</sub></span></span> = <span class="frac"><span>900</span><span>1169</span></span> = 0.77 ≤ 1.0</div><div class="eq"><b style="color:var(--ok)">OK ✓</b></div></div>
+<div class="muted small noprint" style="font-size:15px">→ / Space reveals the next line.</div></div></div>
+  <div class="src">Cross-section class 1 (the formula holds for classes 1, 2 and 3) · HE 200 B: h / b = 1.0, t<sub>f</sub> = 15 mm</div>
+</section>
+
+<!-- 27 -->
+<section class="slide dense" data-title="Steel and timber – stress and slenderness">
+  <header><div class="kicker">Design · Steel and timber</div><h2>Steel and Timber <small>critical design stress and slenderness</small></h2></header>
+  <div class="body" style="gap:30px">
+<div class="dist" style="flex:1"><svg id="x1" viewBox="0 0 1000 670"></svg></div>
+<div class="col" style="width:380px;flex:none;gap:16px;justify-content:center">
+<div class="card" style="padding:18px 22px"><h3>Try it</h3><div class="small" style="margin-bottom:8px">Steel S235, buckling curve</div><div class="seg" id="x1-b" style="margin-bottom:14px"><button data-k="0">a<sub>0</sub></button><button data-k="1">a</button><button data-k="2" class=on>b</button><button data-k="3">c</button><button data-k="4">d</button></div>
+<div class="ctl one"><label>Slenderness <i class="m">λ</i></label><input type="range" id="x1-l" min="5" max="250" step="5" value="80" aria-label="Slenderness"><output id="x1-lo"></output></div></div>
+<div class="duo"><div class="ds"><span>Steel S235</span><b id="x1-s"></b></div><div class="dt"><span>Timber C24</span><b id="x1-t"></b></div></div>
+<div class="why" style="font-size:22px">At this slenderness steel carries <b id="x1-r"></b> the stress of timber.</div>
+</div></div>
+  <div class="src">λ = L<sub>e</sub> / i · Steel: χ · f<sub>y</sub> / γ<sub>M1</sub>, γ<sub>M1</sub> = 1.0 · Timber: k<sub>c</sub> · f<sub>c,0,d</sub>, k<sub>mod</sub> = 0.8, γ<sub>M</sub> = 1.3 (C24), 1.25 (GL24h)</div>
+</section>
+
+<!-- 28 -->
+<section class="slide dense" data-title="Steel and timber – shape of the buckling curves">
+  <header><div class="kicker">Design · Steel and timber</div><h2>The Same Shape of Curve <small>stress as a part of the strength</small></h2></header>
+  <div class="body" style="gap:28px">
+<div class="card half"><h3>Same slenderness <span class="m">λ</span> = <i>L</i><sub>e</sub> / <span class="m">i</span></h3><svg id="x2" viewBox="0 0 680 440"></svg><p><b>Timber loses its strength sooner.</b> Its stiffness is small compared with its strength.</p></div>
+<div class="card half"><h3>Same relative slenderness <i class="ov">λ</i> = <i>λ</i><sub>rel</sub></h3><svg id="x3" viewBox="0 0 680 440"></svg><p><b>Timber C24 lies close to curves a<sub>0</sub> and a.</b> The formula is the same: steel <span class="eq in"><i>α</i> (<i class="ov">λ</i> − 0.2)</span>, timber <span class="eq in"><i>β</i><sub>c</sub> (<i>λ</i><sub>rel</sub> − 0.3)</span>.</p></div></div>
+  <div class="src">Steel S235: EN 1993-1-1 · Timber C24 (β<sub>c</sub> = 0.2) and glued laminated timber GL24h (β<sub>c</sub> = 0.1): EN 1995-1-1</div>
+</section>
+
+<!-- 29 -->
 <section class="slide dense" data-title="Concrete column – stability calculation">
   <header><div class="kicker">Design · Eurocode 2</div><h2>Concrete Column <small>compressed reinforced concrete member design</small></h2></header>
   <div class="body" style="gap:28px">
@@ -681,7 +752,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <div class="src">Source: <a href="https://www.dlubal.com/en/support-and-learning/support/knowledge-base/001710" target="_blank" rel="noopener">www.dlubal.com/en/support-and-learning/support/knowledge-base/001710</a></div>
 </section>
 
-<!-- 25 -->
+<!-- 30 -->
 <section class="slide" data-title="Recommended literature">
   <header><div class="kicker">Course</div><h2>Recommended Literature</h2></header>
   <div class="body" style="gap:60px">
@@ -690,7 +761,7 @@ ul.clean.onteal li:before{background:var(--coral)}
   <div class="src">F. P. Beer, E. R. Johnston, Jr., J. T. DeWolf, D. F. Mazurek: Mechanics of Materials, 6th edition. The cover is a drawing.</div>
 </section>
 
-<!-- 26 -->
+<!-- 31 -->
 <section class="slide" data-title="There is no homework today">
   <header><div class="kicker">Workshop</div><h2>There is no homework today</h2></header>
   <div class="body" style="gap:60px">
@@ -968,6 +1039,42 @@ curve('c-s','cs',{H:520,Lm:8,dL:1,sm:280,ds:40,E:210000,fk:235,f:235,b:.21,l0:.2
 /* ---- 25 book ---- */
 (function(){const s=$('s-lit');rc(s,40,24,410,620,{fill:'#dbe9e6',stroke:'none',rx:8});rc(s,18,8,410,620,{fill:C_T,stroke:'none',rx:8});rc(s,18,8,26,620,{fill:'#003f38',stroke:'none'});['Mechanics','of Materials'].forEach((t,i)=>txt(s,72,92+i*56,t,{fill:'#fff','font-size':52,'font-weight':800}));rc(s,72,174,84,6,{fill:C_C,stroke:'none'});txt(s,72,216,'Sixth edition',{fill:'#f9b393','font-size':24,'font-weight':700});
   ['Ferdinand P. Beer','E. Russell Johnston, Jr.','John T. DeWolf','David F. Mazurek'].forEach((t,i)=>txt(s,72,510+i*31,t,{fill:'#fff','font-size':24}));const w={stroke:'#9be0d3','stroke-width':3};[[120,'pp',36],[230,'ff',30],[330,'cf',44]].forEach(([x,m,A])=>{pth(s,bandPath(x,440,170,14,m,A),{...w,fill:'none'});ln(s,x-24,441,x+24,441,w);});})();
+/* ---- steel: five curves, selection, example; steel and timber compared ---- */
+const KC=['#00554c','#3f9a8d','#b98516','#e46c3f','#a3241c'],KN=['a_0','a','b','c','d'],KA=[.13,.21,.34,.49,.76],TW='#96601c';
+const redu=(l,a,l0)=>{if(l<=l0)return 1;const p=.5*(1+a*(l-l0)+l*l);return Math.min(1,1/(p+Math.sqrt(p*p-l*l)));};
+const LS=Math.PI*Math.sqrt(210000/235),C24={l1:Math.PI*Math.sqrt(7400/21),b:.2,f:.8*21/1.3},GL={l1:Math.PI*Math.sqrt(9600/24),b:.1,f:.8*24/1.25};
+function plot(s,o){const X=v=>o.x0+v/o.xm*(o.x1-o.x0),Y=v=>o.y0-v/o.ym*(o.y0-o.y1),fs=o.fs||22;
+  for(let v=0;v<=o.xm+1e-6;v+=o.dx){ln(s,X(v),o.y0,X(v),o.y1,{stroke:'#dfe9e7','stroke-width':1.5});txt(s,X(v),o.y0+fs+6,+v.toFixed(2),{...mid,'font-size':fs,fill:C_M});}
+  for(let v=0;v<=o.ym+1e-6;v+=o.dy){ln(s,o.x0,Y(v),o.x1,Y(v),{stroke:'#dfe9e7','stroke-width':1.5});txt(s,o.x0-10,Y(v)+fs*.35,(o.pc?Math.round(v*100)+' %':+v.toFixed(2)),{'text-anchor':'end','font-size':fs,fill:C_M});}
+  ln(s,o.x0,o.y0,o.x1,o.y0,{stroke:C_INK});ln(s,o.x0,o.y0,o.x0,o.y1,{stroke:C_INK});const id='cl'+s.id+Math.round(o.x0);el('rect',{x:o.x0,y:o.y1-4,width:o.x1-o.x0,height:o.y0-o.y1+4},el('clipPath',{id},el('defs',{},s)));const g=grp(s,{'clip-path':`url(#${id})`});
+  return {X,Y,fn:(f,c,w,a)=>{let d='';for(let i=1;i<=240;i++){const x=o.xm*i/240,y=f(x);if(y<o.ym*2)d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);}return pth(g,d,Object.assign({stroke:c,'stroke-width':w},a||{}));}};}
+const tag=(s,x,y,i)=>{ci(s,x,y,15,{fill:KC[i],stroke:'#fff','stroke-width':2.5});txt(s,x,y+7,KN[i],{...mid,'font-size':20,'font-weight':800,fill:'#fff'});};
+const press=(box,f)=>{const b=[...box.querySelectorAll('button')];b.forEach(q=>q.onclick=()=>f(+q.dataset.k));return k=>b.forEach((q,i)=>{q.classList.toggle('on',i===k);q.setAttribute('aria-pressed',i===k);});};
+(function(){const s=$('b5'),p=plot(s,{x0:70,x1:832,y0:590,y1:26,xm:2.5,ym:1.1,dx:.5,dy:.2});const eu=p.fn(l=>1/l/l,'#2f5d9b',3.5,{'stroke-dasharray':'11 7'});const c=KA.map((a,i)=>p.fn(l=>redu(l,a,.2),KC[i],3.5));KA.forEach((a,i)=>tag(s,p.X(1),p.Y(redu(1,a,.2)),i));
+  txt(s,p.X(1.17),p.Y(.86),'Euler’s critical stress',{fill:'#2f5d9b','font-weight':700,'font-size':24});txt(s,p.X(1.17),p.Y(.86)+28,'(ideal column)',{fill:'#2f5d9b','font-size':22});txt(s,84,18,'reduction factor χ',{'font-weight':700,'font-size':23});txt(s,832,652,'non-dimensional slenderness',{'text-anchor':'end','font-weight':700,'font-size':23});ital(s,p.X(.04),p.Y(.06),'χ = 1 up to 0.2',{'font-size':23,fill:C_M});halo(s);s.querySelectorAll('circle+text').forEach(t=>t.removeAttribute('style'));
+  const v=ln(s,0,590,0,0,{stroke:C_M,'stroke-dasharray':'5 5'}),dot=ci(s,0,0,10,{fill:'#fff','stroke-width':5});let k=2;const mark=press($('b5-b'),i=>{k=i;upd();});function upd(){const l=+$('b5-l').value,y=redu(l,KA[k],.2);$('b5-lo').textContent=l.toFixed(2);$('b5-b').querySelectorAll('output').forEach((o,i)=>o.textContent=redu(l,KA[i],.2).toFixed(2));c.forEach((q,i)=>q.setAttribute('stroke-width',i===k?8:3.5));mark(k);v.setAttribute('x1',p.X(l));v.setAttribute('x2',p.X(l));v.setAttribute('y2',p.Y(y));dot.setAttribute('cx',p.X(l));dot.setAttribute('cy',p.Y(y));dot.setAttribute('stroke',KC[k]);dot.setAttribute('opacity',Math.abs(l-1)<.01?0:1);}$('b5-l').addEventListener('input',upd);upd();})();
+document.querySelectorAll('.secs svg').forEach(s=>{const k=+s.dataset.s,cx=125,o={fill:'#c9d9e4',stroke:'#24485f'},w={fill:C_C,stroke:'none'};let ax=1;
+  if(k===0)Isec(s,cx-32,14,64,132,10,7,o);if(k===1)Isec(s,cx-56,24,112,112,14,9,o);
+  if(k===2){rc(s,cx-45,16,90,12,o);rc(s,cx-45,132,90,12,o);rc(s,cx-5,28,10,104,o);[[-1,28,1],[1,28,1],[-1,132,-1],[1,132,-1]].forEach(([a,y,d])=>pth(s,`M${cx+a*5} ${y}h${a*13}L${cx+a*5} ${y+d*13}z`,w));}
+  if(k===3){rc(s,cx-55,20,110,12,o);rc(s,cx-55,128,110,12,o);rc(s,cx-45,32,10,96,o);rc(s,cx+35,32,10,96,o);[[-45,32,-1,1],[45,32,1,1],[-45,128,-1,-1],[45,128,1,-1]].forEach(([a,y,d,e])=>pth(s,`M${cx+a} ${y}h${d*10}L${cx+a} ${y+e*10}z`,w));}
+  if(k===4||k===5){const R=k===4?8:24;rc(s,20,30,100,100,{...o,rx:R});rc(s,30,40,80,80,{...o,fill:'#f6faf9',rx:Math.max(3,R-9)});ci(s,186,80,48,o);ci(s,186,80,38,{...o,fill:'#f6faf9'});if(k===5)ln(s,186,32,186,42,{stroke:C_C2,'stroke-width':5});ax=0;}
+  if(k===6){pth(s,'M14 34h48v10h-38v72h38v10h-48z',o);pth(s,'M84 34h76v11h-33v81h-10v-81h-33z',o);rc(s,184,40,48,80,o);ax=0;}
+  if(k===7){pth(s,`M${cx-46} 26h12v90h90v12h-102z`,o);ax=0;}
+  if(ax){axis(s,cx-88,80,cx+88,80);axis(s,cx,2,cx,164);ital(s,cx+92,88,'y',{'font-size':24});ital(s,cx+8,16,'z',{'font-size':24});}});
+(function(){const s=$('s-heb'),k=.92,x=165,y=140,b=200*k;Isec(s,x-b/2,y-b/2,b,b,15*k,9*k,{fill:'#c9d9e4',stroke:'#24485f'});axis(s,24,y,306,y);axis(s,x,22,x,258);ital(s,296,y-10,'y',{});ital(s,x+10,34,'z',{});dimH(s,x-b/2,x+b/2,262,'200',{fs:24,up:20});dimV(s,40,y-b/2,y+b/2,'',{up:-34});txt(s,0,0,'200',{...mid,'font-size':24,transform:`translate(28 ${y-34}) rotate(-90)`});})();
+/* stress in MPa */
+(function(){const s=$('x1'),p=plot(s,{x0:78,x1:978,y0:590,y1:34,xm:250,ym:250,dx:50,dy:50});const fs=k=>l=>235*redu(l/LS,KA[k],.2),ft=m=>l=>m.f*redu(l/m.l1,m.b,.3);p.fn(l=>235*(LS/l)**2,'#2f5d9b',3,{'stroke-dasharray':'11 7'});const c=KA.map((a,i)=>p.fn(fs(i),KC[i],3));p.fn(ft(GL),TW,3.5,{'stroke-dasharray':'9 6'});p.fn(ft(C24),TW,7);
+  [64,72,80,88,96].forEach((l,i)=>tag(s,p.X(l),p.Y(fs(i)(l)),i));
+  txt(s,92,24,'critical design stress [MPa]',{'font-weight':700,'font-size':23});txt(s,985,652,'slenderness L_e / i',{'text-anchor':'end','font-weight':700,'font-size':24});txt(s,p.X(6),p.Y(120),'Steel S235',{'font-weight':800,'font-size':28,fill:C_T});txt(s,p.X(6),p.Y(27),'Timber',{'font-weight':800,'font-size':28,fill:TW});txt(s,p.X(150),p.Y(103),'Euler, steel',{'font-weight':700,'font-size':22,fill:'#2f5d9b'});
+  rc(s,520,44,465,262,{rx:14,fill:'#fffaf1',stroke:'#dcc191','stroke-width':2});txt(s,540,76,'Timber, enlarged',{'font-weight':800,'font-size':24,fill:TW});const z=plot(s,{x0:572,x1:965,y0:268,y1:96,xm:250,ym:16,dx:50,dy:4,fs:19});z.fn(l=>21*.8/1.3*(C24.l1/l)**2*(1),'#2f5d9b',2.5,{'stroke-dasharray':'9 6',opacity:0});z.fn(ft(GL),TW,3.5,{'stroke-dasharray':'9 6'});z.fn(ft(C24),TW,5.5);txt(s,z.X(66),z.Y(12.6),'glued laminated GL24h',{'font-size':21,fill:TW,'font-weight':600});txt(s,z.X(6),z.Y(3.2),'solid C24',{'font-size':21,fill:TW,'font-weight':700});halo(s);s.querySelectorAll('circle+text').forEach(t=>t.removeAttribute('style'));
+  const v=ln(s,0,590,0,0,{stroke:C_M,'stroke-dasharray':'5 5'}),d1=ci(s,0,0,10,{fill:'#fff','stroke-width':5}),d2=ci(s,0,0,10,{fill:'#fff',stroke:TW,'stroke-width':5}),d3=ci(s,0,0,8,{fill:'#fff',stroke:TW,'stroke-width':4});let k=2;const at=(e,x,y)=>{e.setAttribute('cx',x);e.setAttribute('cy',y);};const mark=press($('x1-b'),i=>{k=i;upd();});
+  function upd(){const l=+$('x1-l').value,a=fs(k)(l),b=ft(C24)(l);c.forEach((q,i)=>q.setAttribute('stroke-width',i===k?7:3));mark(k);['x1','x2'].forEach(n=>v.setAttribute(n,p.X(l)));v.setAttribute('y2',p.Y(a));at(d1,p.X(l),p.Y(a));d1.setAttribute('stroke',KC[k]);at(d2,p.X(l),p.Y(b));at(d3,z.X(l),z.Y(b));$('x1-lo').textContent=l;$('x1-s').textContent=fmt(a,a<20?1:0)+' MPa';$('x1-t').textContent=fmt(b,1)+' MPa';$('x1-r').textContent=fmt(a/b,0)+' times';}$('x1-l').addEventListener('input',upd);upd();})();
+/* part of the strength */
+[['x2',1],['x3',0]].forEach(([id,ab])=>{const s=$(id),p=plot(s,{x0:86,x1:650,y0:372,y1:14,xm:ab?200:2.5,ym:1,dx:ab?50:.5,dy:.2,pc:1});const S1=ab?LS:1,T1=ab?C24.l1:1,G1=ab?GL.l1:1;KA.forEach((a,i)=>p.fn(l=>redu(l/S1,a,.2),KC[i],3));p.fn(l=>redu(l/G1,.1,.3),TW,4,{'stroke-dasharray':'9 6'});p.fn(l=>redu(l/T1,.2,.3),TW,7);
+  const L=ab?[92,100,108,116,124]:[1.3,1.2,1.1,1.0,.9];if(ab)KA.forEach((a,i)=>tag(s,p.X(L[i]),p.Y(redu(L[i]/S1,a,.2)),i));else KA.forEach((a,i)=>i>1&&tag(s,p.X(1),p.Y(redu(1,a,.2)),i));
+  if(ab){txt(s,p.X(6),p.Y(.42),'Timber C24',{fill:TW,'font-weight':800,'font-size':25});txt(s,p.X(6),p.Y(.31),'GL24h dashed',{fill:TW,'font-size':22});txt(s,p.X(118),p.Y(.72),'Steel a_0 to d',{fill:C_T,'font-weight':800,'font-size':25});}
+  else{txt(s,p.X(1.22),p.Y(.9),'GL24h dashed',{fill:TW,'font-size':22});txt(s,p.X(1.22),p.Y(.78),'Timber C24',{fill:TW,'font-weight':800,'font-size':25});txt(s,p.X(1.22),p.Y(.66),'Steel a_0 and a, thin',{fill:C_T,'font-weight':700,'font-size':22});txt(s,p.X(.05),p.Y(.3),'Steel b, c, d',{fill:C_C2,'font-weight':800,'font-size':25});}
+  txt(s,650,430,ab?'slenderness L_e / i':'relative slenderness',{'text-anchor':'end','font-weight':700,'font-size':22});halo(s);s.querySelectorAll('circle+text').forEach(t=>t.removeAttribute('style'));});
 
 /* ---- lines revealed one by one ---- */
 document.querySelectorAll('.slide.steps').forEach(sl=>{
