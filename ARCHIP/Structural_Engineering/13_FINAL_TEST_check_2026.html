@@ -394,6 +394,73 @@ input { min-width: 0; }
 
 <script id="main-script">
 /* ==================================================================
+   TEST LOCK
+   Until the end of the test only the worked example (ID 0) is checked in full;
+   for everybody else the page shows what will be checked.
+
+   ★ Congratulations, you found how to break the lock! ★
+   But the test is about your own calculation, so please use it only
+   afterwards: change "unlock" below to a past date (or set "off: true"),
+   save the file and open it again.
+   ================================================================== */
+const DEADLINE = { off: false, unlock: '2027-11-29T12:15:00+01:00', text: 'Monday 29 November 2027, 12:15 (Prague time)' };
+(function () {
+const unlockAt = Date.parse(DEADLINE.unlock);
+const $ = id => document.getElementById(id);
+const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const SKIP = ['sid', 'student', 'chk_with', 'fb_mode', 'zone', 'sk', 'Xd', 'Yd', 'Zd', 'hf_fixed'];
+const ROWS = [];   // labels of the answer sheet with their input fields, grouped by the headings
+document.querySelectorAll('.sidebar .sheet tr').forEach(tr => {
+    if (tr.classList.contains('section')) { ROWS.push({ h: tr.cells[0].textContent.trim() }); return; }
+    const l = tr.querySelector('td.lbl'), f = [...tr.querySelectorAll('input, select')].filter(x => !SKIP.includes(x.id));
+    if (l && f.length) ROWS.push({ l: l.innerHTML, f });
+});
+const USED = ROWS.filter((r, i) => r.f || (ROWS[i + 1] && ROWS[i + 1].f));
+const val = f => [...new Set(f.map(x => x.closest('td')))].map(td => f.filter(x => x.closest('td') === td).map(x => e(x.value.trim() || '–')).join(' × ')).join(' / ');
+function countdown() {
+    const el = $('lockCount'); if (!el) return;
+    const ms = unlockAt - Date.now();
+    if (ms <= 0) { el.textContent = 'opening…'; return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    el.textContent = `opens in ${d} day${d === 1 ? '' : 's'}, ${h} h ${m} min.`;
+}
+let tick = null;
+function preview() {
+    const v = $('sid').value, row = STUDENTS.find(r => String(r[0]) === v) || null, custom = v === 'custom';
+    $('nameRow').style.display = custom ? '' : 'none';
+    $('chkRow').style.display = custom ? 'none' : '';
+    document.querySelectorAll('.sidebar .ok, .sidebar .near, .sidebar .bad, .sidebar .fol').forEach(x => { if (x.matches('input, select')) x.classList.remove('ok', 'near', 'bad', 'fol'); });
+    const who = custom ? $('student').value.trim() : (row ? (row[0] === 0 ? 'Worked example' : row[1]) : '');
+    const el = $('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = `<h1>Final Test – Timber Pergola – Check of Results</h1>${who ? `<p style="text-align:center;margin-top:-10px"><b>${e(who)}</b></p>` : ''}
+    <div class="msg warn"><b style="font-size:1.05rem">🔒 The check of your results opens on ${e(DEADLINE.text)}</b> – <span id="lockCount"></span><br>
+    Until then this page shows <b>what</b> will be checked; the correct values and the results stay hidden.
+    <b>The worked example is checked in full already now:</b> choose “0 – Example” or click “Load worked example”.
+    You can fill in your values and keep them with “Save HTML with filled values”.</div>
+    ${row ? `<h2>0. Values given by the tutor</h2><p>Snow zone ${e(row[2])}, $s_k = ${tx(row[3], 1)}\\ \\text{kN}\\cdot\\text{m}^{-2}$, $X_{dist} = ${tx(row[4], 1)}\\text{ m}$, $Y_{dist} = ${tx(row[5], 1)}\\text{ m}$, $Z_{dist} = ${tx(row[6], 1)}\\text{ m}$.</p>` : ''}
+    <h2>Your answer sheet</h2>
+    <style>.lockt td small { display: inline !important; }</style>
+    <table class="cmp lockt"><tr><th>Quantity</th><th>Your value</th><th>Result</th></tr>${USED.map(r => r.h ? `<tr><td colspan="3" style="font-weight:700;color:var(--accent-color)">${e(r.h)}</td></tr>` : `<tr><td>${r.l}</td><td>${val(r.f)}</td><td class="na">🔒</td></tr>`).join('')}</table>
+    <h2>What will be checked</h2>
+    <ul><li>every value of the answer sheet; follow-up errors are marked separately and are not counted</li>
+    <li>rafters and primary beams: available size, governing utilization ${UF_LIMITS.lo} % to ${UF_LIMITS.hi} %</li>
+    <li>columns: at least ${MIN_COLUMN} × ${MIN_COLUMN} mm, utilization below ${UF_LIMITS.hi} %</li>
+    <li>foundations: utilization ${UF_LIMITS.lo} % to ${UF_LIMITS.hi} %</li></ul>`;
+    typeset(el);
+    countdown();
+    if (!tick) tick = setInterval(() => { countdown(); if (Date.now() >= unlockAt) { clearInterval(tick); tick = null; calculate(); } }, 30000);
+}
+// true = locked (the preview is shown instead of the check)
+window.deadlineGate = function () {
+    if (DEADLINE.off || Date.now() >= unlockAt || location.hash === '#tutor') return false;
+    if ($('sid').value === '0' && $('chk_with').value === 'table') return false;   // worked example – always checked
+    preview();
+    return true;
+};
+})();
+
+/* ==================================================================
    CALCULATION AND CHECK (no need to edit)
    ================================================================== */
 
@@ -685,6 +752,7 @@ function selectedStudent() {   // → { custom, row (table or null), name }
 
 /* ---------------- main ---------------- */
 function calculate() {
+    if (deadlineGate()) return;   // TEST LOCK (see the top of this script)
     fbReset();
     const P = BASE;
     const ST = selectedStudent();
