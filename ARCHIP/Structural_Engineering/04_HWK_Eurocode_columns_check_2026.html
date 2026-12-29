@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HWK04 – Eurocode Critical Stress of Steel and Timber Columns – Answer Check</title>
+
+<script>
+/* ==================================================================
+   INPUT VALUES – loaded when the page is opened and after clicking
+   "Load worked example". Decimal commas and spaces are allowed.
+   "Save HTML with filled values" writes the current values here.
+   ================================================================== */
+const EXAMPLE = {
+    sid: '0',             // '0' = worked example, 'custom' = student (the values given by the tutor are entered by hand)
+    student: '',          // name of the student (used in the feedback and in the file name)
+    // ---- values given by the tutor ----
+    N_u: '250000',        // design load N_E,d [N]
+    L_u: '4000',          // critical length of the column L_cr [mm]
+    // ---- steel column ----
+    s_mat: '1.4307',      // '1.4307' = cold-formed stainless steel, 'S235' = cold-formed structural steel
+    s_D: '139.7',         // outer diameter of the CHS [mm]
+    s_t: '6',           // wall thickness [mm]
+    s_A: '2520',          // cross-section area [mm2]
+    s_I: '5642598',       // moment of inertia [mm4]
+    s_E: '200000',        // modulus of elasticity E [MPa]
+    s_fk: '220',          // characteristic strength f_y,k [MPa]
+    s_fd: '200',          // design strength f_y,d [MPa]
+    s_Nc: '504000',       // limit value of force N_c,d [N]
+    s_Ncr: '696128',      // Euler's critical force [N]
+    s_lam: '0.8924',      // relative slenderness [-]
+    s_phi: '1.0678',      // auxiliary coefficient Phi [-]
+    s_chi: '0.6045',      // reduction factor chi [-]
+    s_sig: '120.90',       // maximal design stress sigma_cr,d [MPa]
+    s_Nb: '304668',       // design buckling resistance N_b,Rd [N]
+    s_ut: '82.1',         // utilization factor [%]
+    // ---- timber column ----
+    t_mat: 'C24',         // strength class
+    t_b: '200',           // side of the square cross-section [mm]
+    t_A: '40000',         // cross-section area [mm2]
+    t_I: '133333333',     // moment of inertia [mm4]
+    t_E: '7400',          // 5 % modulus of elasticity E_0,05 [MPa]
+    t_fk: '21',           // characteristic strength f_c,0,k [MPa]
+    t_fd: '12.92',        // design strength f_c,0,d [MPa]
+    t_Nc: '516800',       // limit value of force N_c,d [N]
+    t_Ncr: '608626',      // Euler's critical force [N]
+    t_lam: '1.1748',      // relative slenderness [-]
+    t_phi: '1.2776',      // auxiliary coefficient k [-]
+    t_chi: '0.5619',      // instability factor k_c [-]
+    t_sig: '7.26',         // maximal design stress sigma_c,0,d [MPa]
+    t_Nb: '290400',       // design buckling resistance N_c,0,d [N]
+    t_ut: '86.1'          // utilization factor [%]
+};
+// The example (fixed): before the deadline only this case is checked in full
+const EX = { N: 250000, L: 4000, s_mat: '1.4307', D: 139.7, t: 6, t_mat: 'C24', b: 200 };
+
+/* ==================================================================
+   SETTINGS – materials and tolerances
+   ================================================================== */
+// Steel hollow sections, cold formed: buckling curve c, alpha = 0.49; E, f_y,k [MPa], gamma = partial factor
+const STEEL = {
+    '1.4307': { name: 'stainless steel 1.4307', E: 200000, fk: 220, g: 1.1, a: 0.49, l0: 0.2 },
+    'S235':   { name: 'structural steel S235',  E: 210000, fk: 235, g: 1.0, a: 0.49, l0: 0.2 }
+};
+// Sawn timber (EN 338): E_0,05, f_c,0,k [MPa]; service class 1, medium-term load: k_mod = 0.8, gamma_M = 1.3; beta_c = 0.2
+const TIMBER = {
+    'C16': { name: 'timber C16', E: 5400, fk: 17, kmod: 0.8, g: 1.3, a: 0.2, l0: 0.3 },
+    'C20': { name: 'timber C20', E: 6400, fk: 19, kmod: 0.8, g: 1.3, a: 0.2, l0: 0.3 },
+    'C24': { name: 'timber C24', E: 7400, fk: 21, kmod: 0.8, g: 1.3, a: 0.2, l0: 0.3 },
+    'C30': { name: 'timber C30', E: 8000, fk: 24, kmod: 0.8, g: 1.3, a: 0.2, l0: 0.3 }
+};
+// Recommended utilization [%]: lower limit; the upper limit is 100 %
+const UTIL = { s: 80, t: 60 };
+// Tolerances (relative difference)
+const TOL = { ok: 0.01, near: 0.05 };
+</script>
+
+<style>
+/* ARCHIP colours (as in the course report template): dark teal #00554c, coral #f78f65, light peach #fef1eb */
+:root {
+    --primary-color: #00554c;
+    --primary-dark: #003d37;
+    --accent-color: #00554c;
+    --coral: #f78f65;
+    --coral-text: #b9502a;
+    --peach: #fef1eb;
+    --teal-tint: #e8f2f0;
+    --bg-color: #f3f5f4;
+    --card-bg: #ffffff;
+    --text-color: #1f2328;
+    --muted: #6b7372;
+    --border-color: #d6dadc;
+    --pass-color: #2f855a;
+    --pass-bg: #f0fff4;
+    --warn-color: #a8641a;
+    --warn-bg: #fffaf0;
+    --fail-color: #c53030;
+    --fail-bg: #fff5f5;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: Arial, 'Liberation Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-color); color: var(--text-color);
+    margin: 0; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start;
+}
+.card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: 4px; box-shadow: 0 4px 15px rgba(0,61,55,0.06);
+}
+.sidebar { padding: 0 0 24px 0; width: 100%; max-width: 470px; overflow: hidden; }
+.sidebar .sbhead { background: var(--primary-color); color: #fff; padding: 16px 24px 14px 24px; border-bottom: 5px solid var(--coral); }
+.sidebar .sbhead .inst { font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+.sidebar .sbhead .course { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 3px; }
+.sidebar h2 { margin: 10px 0 0 0; font-size: 1.15rem; color: #fff; line-height: 1.3; }
+.sidebar .sbbody { padding: 4px 24px 0 24px; }
+.sidebar p.hint { font-size: 0.85rem; color: var(--muted); margin: 12px 0 14px 0; line-height: 1.45; }
+.sheet { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.sheet td { padding: 4px; vertical-align: middle; }
+.sheet td.lbl { color: #3d4544; font-weight: 600; width: 46%; line-height: 1.2; }
+.sheet td.lbl small { font-weight: 400; color: var(--muted); }
+.sheet tr.section td {
+    padding-top: 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--primary-color); font-weight: 700; border-bottom: 2px solid var(--coral);
+}
+.sheet tr.req td.lbl::after { content: " *"; color: var(--fail-color); }
+.inwrap { display: flex; align-items: center; gap: 4px; }
+.inwrap span.u { font-size: 0.75rem; color: var(--muted); min-width: 42px; }
+input {
+    width: 100%; padding: 7px 8px; border: 1px solid var(--border-color); border-radius: 3px; min-width: 0;
+    font-size: 0.92rem; font-family: inherit; transition: border-color .2s, background .2s;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0,85,76,.18); }
+input.ok, select.ok   { border-color: #68d391; background: var(--pass-bg); }
+input.near, input.follow { border-color: #f6ad55; background: var(--warn-bg); }
+select.near { border-color: #f6ad55; background: var(--warn-bg); }
+input.bad, select.bad  { border-color: #fc8181; background: var(--fail-bg); }
+select.sel { width: 100%; padding: 7px; border: 1px solid var(--border-color); border-radius: 3px; font-size: 0.92rem; font-family: inherit; background: #fff; }
+.units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.units label { font-size: 0.7rem; color: var(--muted); display: block; }
+details.params { margin-top: 14px; font-size: 0.88rem; }
+details.params summary { cursor: pointer; color: var(--primary-color); font-weight: 700; }
+button {
+    width: 100%; padding: 11px; margin-top: 10px; background: var(--primary-color); color: #fff;
+    border: none; border-radius: 3px; cursor: pointer; font-weight: 700; font-size: 0.95rem; font-family: inherit;
+}
+button.grey { background: #4f5b5a; }
+button.green { background: var(--coral-text); }
+button:hover { opacity: .9; }
+.btnrow { display: flex; gap: 8px; }
+.legend { font-size: 0.8rem; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+.legend b.ok { color: var(--pass-color); } .legend b.near { color: var(--warn-color); } .legend b.bad { color: var(--fail-color); }
+
+.content { padding: 0 36px 36px 36px; flex: 1 1 520px; max-width: 920px; min-width: 0; overflow: hidden; }
+.banner { background: var(--primary-color); color: #fff; margin: 0 -36px 22px -36px; padding: 22px 36px 20px 36px; border-bottom: 6px solid var(--coral); }
+.banner .inst { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; }
+.banner .course { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--coral); margin-top: 4px; }
+.banner h1 { font-size: 1.65rem; margin: 14px 0 0 0; color: #fff; line-height: 1.25; }
+.banner .who { margin-top: 8px; font-size: 1rem; }
+.content h2 {
+    font-size: 1.3rem; color: var(--primary-color); margin: 32px 0 14px 0;
+    border-bottom: 1px solid var(--border-color); padding-bottom: 8px;
+}
+.content h3 { font-size: 1.05rem; color: var(--primary-color); margin: 24px 0 8px 0; }
+.content p { line-height: 1.55; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.util { border-radius: 4px; padding: 18px; text-align: center; border: 1px solid; }
+.util .t { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.util .v { font-size: 2.2rem; font-weight: 700; margin: 6px 0; }
+.util .s { font-size: 0.88rem; }
+.util.pass { background: var(--pass-bg); border-color: #c6f6d5; color: var(--pass-color); }
+.util.warn { background: var(--warn-bg); border-color: #feebc8; color: var(--warn-color); }
+.util.fail { background: var(--fail-bg); border-color: #fed7d7; color: var(--fail-color); }
+.util.none { background: #f7f8f8; border-color: var(--border-color); color: var(--muted); }
+.util.teal { background: var(--teal-tint); border-color: #b9d6d1; color: var(--primary-color); }
+.msg { padding: 12px 16px; border-radius: 3px; margin: 12px 0; font-size: 0.95rem; line-height: 1.5; border: 1px solid; }
+.msg.pass { background: var(--pass-bg); border-color: #c6f6d5; color: #22543d; }
+.msg.warn { background: var(--warn-bg); border-color: #feebc8; color: #7b341e; }
+.msg.fail { background: var(--fail-bg); border-color: #fed7d7; color: #742a2a; }
+.msg.info { background: var(--teal-tint); border-color: #b9d6d1; color: #00403a; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 10px 0; }
+table.cmp th, table.cmp td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: right; vertical-align: top; }
+table.cmp th { background: var(--primary-color); color: #fff; font-weight: 700; }
+table.cmp tr:nth-child(odd) td { background: #fffaf7; }
+table.cmp td:first-child, table.cmp th:first-child { text-align: left; }
+table.cmp td.ok { color: var(--pass-color); font-weight: 700; }
+table.cmp td.near, table.cmp td.follow { color: var(--warn-color); font-weight: 700; }
+table.cmp td.bad { color: var(--fail-color); font-weight: 700; }
+table.cmp td.na { color: var(--muted); }
+table.cmp td small { display: block; font-weight: 400; color: #3d4544; max-width: 260px; margin-left: auto; text-align: right; }
+.formula-box, .howto {
+    margin: 14px 0 22px 0; background: #f4f9f8; padding: 16px 22px;
+    border-left: 4px solid var(--primary-color); border-radius: 0 4px 4px 0; overflow-x: auto;
+}
+.howto { border-left-color: var(--coral); background: #fff; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.howto ol { margin: 6px 0; padding-left: 22px; line-height: 1.55; }
+.formula-box h4, .howto h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--coral-text); }
+.hide-details .formula-box { display: none; }
+.note { font-size: 0.82rem; color: var(--muted); }
+.sketch { margin: 14px 0 6px 0; padding: 10px 12px 4px 12px; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; }
+.sketch > svg { display: block; max-width: 680px; margin: 0 auto; }
+.sketch p.note { margin: 4px 0 6px 0; }
+.view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .bar button.flash { animation: lockflash 0.4s ease-in-out 3; }
+@keyframes lockflash { 50% { background: var(--coral); border-color: var(--coral); color: #fff; transform: scale(1.08); } }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback {
+    width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 4px;
+    font-family: Consolas, 'Courier New', monospace; font-size: 0.88rem; line-height: 1.45; background: #fbfdfc; resize: vertical;
+}
+.fbbtn { width: auto; padding: 9px 18px; }
+.copied { color: var(--pass-color); font-size: 0.85rem; margin-left: 10px; }
+.content, .sidebar { overflow-x: auto; }
+@media (max-width: 600px) { .view3d canvas { height: 540px; } .view3d .zrow { flex-wrap: wrap; } .view3d .zrow b { min-width: 0; width: 100%; } .view3d { padding: 8px; } }
+@media (max-width: 600px) { body { padding: 12px; } .content { padding: 0 18px 18px 18px; } .banner { margin: 0 -18px 18px -18px; padding: 18px; } .sidebar .sbbody { padding: 4px 16px 0 16px; } .sheet td.lbl { width: 40%; } }
+/* equations: simplified form used until / unless MathJax is available */
+.mjfb { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', 'Noto Serif', serif; font-size: 1.07em; white-space: nowrap; }
+.mjfb-d { display: block; text-align: center; margin: 0.8em 0; white-space: normal; overflow-x: auto; }
+.mjfb i { font-style: italic; }
+.mjfb .up { font-style: normal; }
+.mjfb sub, .mjfb sup { font-size: 0.72em; }
+.mjfb .rel { margin: 0 0.28em; }
+.mjfb .bin { margin: 0 0.2em; }
+.mjfb .mfrac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 0.12em; }
+.mjfb .mfrac > span { display: block; padding: 0 0.15em; line-height: 1.2; }
+.mjfb .mfrac > .den { border-top: 1px solid currentColor; }
+.mjfb .mfrac.t { font-size: 0.82em; }
+.mjfb .paren.big { display: inline-block; transform: scaleY(2.3); vertical-align: middle; margin: 0 0.08em; }
+.mjfb .mpow.big { display: inline-flex; align-items: center; vertical-align: middle; }
+.mjfb .mpow.big > sup { align-self: flex-start; margin-top: -0.2em; }
+.mjfb .ovl { border-top: 1px solid currentColor; }
+.mjfb .mal { display: inline-table; text-align: left; white-space: nowrap; }
+.mjfb .mal > span { display: table-row; }
+.mjfb .mal > span > span { display: table-cell; padding: 0.3em 0; vertical-align: middle; }
+.mjfb .mal > span > span.r { text-align: right; }
+.mjfb .mal.cases { border-left: 2px solid currentColor; padding-left: 0.4em; }
+.mjstatus { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-color); }
+.mjstatus code { font-size: 0.9em; }
+@media print {
+    .sidebar { display: none; }
+    body { background: #fff; padding: 0; }
+    .content { box-shadow: none; max-width: 100%; padding: 0; border: none; }
+    .banner { margin: 0 0 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.cmp th, .msg, .util { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .formula-box { display: block !important; }
+    .fbbtn, .copied, .exports, .view3d .bar, .view3d .zrow input { display: none; }
+    .view3d { margin: 14px 0 6px 0; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; padding: 10px 12px; }
+.view3d canvas { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; background: linear-gradient(#f4f8f7, #ffffff 70%); border-radius: 3px; }
+.view3d .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.view3d .bar button { width: auto; margin: 0; padding: 6px 12px; font-size: 0.82rem; background: #fff; color: var(--primary-color); border: 1px solid var(--primary-color); }
+.view3d .bar button.on { background: var(--primary-color); color: #fff; }
+.view3d .bar .sp { flex: 1; }
+.view3d .zrow { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; margin-top: 8px; }
+.view3d .zrow input[type=range] { flex: 1; padding: 0; border: none; accent-color: var(--primary-color); }
+.view3d .zrow b { min-width: 230px; font-variant-numeric: tabular-nums; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.exports button { width: auto; margin: 0; padding: 9px 16px; }
+textarea#feedback { border: none; min-height: 0; resize: none; }
+}
+/* HWK03: names used by the explanations taken over from the earlier version of this check */
+.wrap { overflow-x: auto; }
+table.cmp td.fu { color: var(--warn-color); font-weight: 700; }
+.formula-box p { margin: 10px 0 4px 0; font-size: 0.95rem; }
+.formula-box p.step { font-weight: 700; color: var(--primary-color); margin-top: 18px; }
+.formula-box table.cmp { background: #fff; max-width: 640px; }
+.util .v { font-size: 1.75rem; }
+input.fu, select.fu { border-color: #f6ad55; background: var(--warn-bg); }
+.howto code { background: var(--peach); color: var(--coral-text); padding: 1px 5px; border-radius: 3px; }
+.view3d canvas { height: 560px; }
+.summary { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.util { padding: 14px 10px; }
+.util .v { font-size: 1.45rem; }
+.util .t { font-size: 0.75rem; }
+table.cmp td:last-child:not(:first-child), table.cmp th:last-child:not(:first-child) { min-width: 104px; }
+.mjfb .ss { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.72em; line-height: 1.15; text-align: left; margin-left: 0.1em; }
+.mjfb .ss > span:first-child { margin-bottom: 0.35em; }
+.zrow { flex-wrap: wrap; } .zrow b { white-space: normal; }
+</style>
+
+</head>
+<body>
+
+<div class="sidebar card">
+    <div class="sbhead">
+        <div class="inst">ARCHIP · Architectural Institute in Prague</div>
+        <div class="course">Structural Engineering</div>
+        <h2>Answer Sheet – HWK04 Eurocode Critical Stress (optional)</h2>
+    </div>
+    <div class="sbbody">
+    <p class="hint" role="note"><b>Under development. These course materials are online for testing purposes only.</b></p>
+    <p class="hint">Optional homework, a training for the midterm test: design one steel and one timber column. Fields marked <span style="color:#c53030">*</span> are needed for the calculation; the other fields are checked against the correct result. Spaces and decimal commas are accepted. Units as in the worked example: <b>N, mm, MPa</b>.</p>
+
+    <table class="sheet">
+        <tr><td class="lbl">What to check</td>
+            <td><select id="sid" class="sel"><option value="0">Worked example</option><option value="custom">My homework</option></select></td></tr>
+        <tr id="nameRow" style="display:none"><td class="lbl">Name <small>(optional)</small></td>
+            <td><input id="student" autocomplete="off" placeholder="Name Surname"></td></tr>
+        <tr class="section"><td colspan="2">Values given by the tutor</td></tr>
+        <tr class="req"><td class="lbl">Design load $N_{E,d}$</td>
+            <td><div class="inwrap"><input id="N_u" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr class="req"><td class="lbl">Critical length $L_{cr}$</td>
+            <td><div class="inwrap"><input id="L_u" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr class="section"><td colspan="2">Steel column – circular hollow section</td></tr>
+        <tr><td class="lbl">Material <small>(cold formed)</small></td><td><select id="s_mat" class="sel"></select></td></tr>
+        <tr class="req"><td class="lbl">Outer diameter $D$</td>
+            <td><div class="inwrap"><input id="s_D" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr class="req"><td class="lbl">Wall thickness $t$</td>
+            <td><div class="inwrap"><input id="s_t" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Cross-section area $A$</td>
+            <td><div class="inwrap"><input id="s_A" inputmode="decimal"><span class="u">mm²</span></div></td></tr>
+        <tr><td class="lbl">Moment of inertia $I$</td>
+            <td><div class="inwrap"><input id="s_I" inputmode="decimal"><span class="u">mm⁴</span></div></td></tr>
+        <tr><td class="lbl">Modulus of elasticity $E$</td>
+            <td><div class="inwrap"><input id="s_E" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Characteristic strength $f_{y,k}$</td>
+            <td><div class="inwrap"><input id="s_fk" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Design strength $f_{y,d}$</td>
+            <td><div class="inwrap"><input id="s_fd" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Limit value of force $N_{c,d}$</td>
+            <td><div class="inwrap"><input id="s_Nc" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Euler’s critical force $N_{cr}$</td>
+            <td><div class="inwrap"><input id="s_Ncr" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Relative slenderness $\overline{\lambda}$</td>
+            <td><div class="inwrap"><input id="s_lam" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Auxiliary coefficient $\Phi$</td>
+            <td><div class="inwrap"><input id="s_phi" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Reduction factor $\chi$</td>
+            <td><div class="inwrap"><input id="s_chi" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Maximal design stress $\sigma_{cr,d}$</td>
+            <td><div class="inwrap"><input id="s_sig" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Design buckling resistance $N_{b,Rd}$</td>
+            <td><div class="inwrap"><input id="s_Nb" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Utilization factor $N_{E,d}/N_{R,d}$</td>
+            <td><div class="inwrap"><input id="s_ut" inputmode="decimal"><span class="u">%</span></div></td></tr>
+        <tr class="section"><td colspan="2">Timber column – square section</td></tr>
+        <tr><td class="lbl">Strength class <small>(sawn timber)</small></td><td><select id="t_mat" class="sel"></select></td></tr>
+        <tr class="req"><td class="lbl">Side $b$</td>
+            <td><div class="inwrap"><input id="t_b" inputmode="decimal"><span class="u">mm</span></div></td></tr>
+        <tr><td class="lbl">Cross-section area $A$</td>
+            <td><div class="inwrap"><input id="t_A" inputmode="decimal"><span class="u">mm²</span></div></td></tr>
+        <tr><td class="lbl">Moment of inertia $I$</td>
+            <td><div class="inwrap"><input id="t_I" inputmode="decimal"><span class="u">mm⁴</span></div></td></tr>
+        <tr><td class="lbl">Modulus of elasticity $E_{0,05}$</td>
+            <td><div class="inwrap"><input id="t_E" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Characteristic strength $f_{c,0,k}$</td>
+            <td><div class="inwrap"><input id="t_fk" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Design strength $f_{c,0,d}$</td>
+            <td><div class="inwrap"><input id="t_fd" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Limit value of force $N_{c,d}$</td>
+            <td><div class="inwrap"><input id="t_Nc" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Euler’s critical force $N_{cr}$</td>
+            <td><div class="inwrap"><input id="t_Ncr" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Relative slenderness $\lambda_{rel,c}$</td>
+            <td><div class="inwrap"><input id="t_lam" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Auxiliary coefficient $k$</td>
+            <td><div class="inwrap"><input id="t_phi" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Instability factor $k_c$</td>
+            <td><div class="inwrap"><input id="t_chi" inputmode="decimal"><span class="u">–</span></div></td></tr>
+        <tr><td class="lbl">Maximal design stress $\sigma_{c,0,d}$</td>
+            <td><div class="inwrap"><input id="t_sig" inputmode="decimal"><span class="u">MPa</span></div></td></tr>
+        <tr><td class="lbl">Design buckling resistance $N_{c,0,d}$</td>
+            <td><div class="inwrap"><input id="t_Nb" inputmode="decimal"><span class="u">N</span></div></td></tr>
+        <tr><td class="lbl">Utilization factor $N_{E,d}/N_{R,d}$</td>
+            <td><div class="inwrap"><input id="t_ut" inputmode="decimal"><span class="u">%</span></div></td></tr>
+    </table>
+
+    <button onclick="calculate()">Check the answers</button>
+    <div class="btnrow">
+        <button class="grey" onclick="toggleDetails()">Show / hide formulas</button>
+        <button class="grey" onclick="window.print()">Print / Save PDF</button>
+    </div>
+    <div class="btnrow">
+        <button class="grey" onclick="loadWorked()">Load worked example</button>
+        <button class="grey" onclick="clearAll()">Clear all</button>
+    </div>
+    <button class="green" onclick="saveFilled()" title="Downloads a copy of this page in which the values you have filled in are loaded on opening">Save HTML with filled values</button>
+    <div class="legend">
+        Answer sheet: <b class="ok">green</b> = within 1 % of the correct value, <b class="near">orange</b> = within 5 % (rounding?) or a follow-up error, <b class="bad">red</b> = more than 5 % off.
+    </div>
+    <div class="legend mjstatus" id="mjStatus"></div>
+    </div>
+</div>
+
+<div class="content card" id="report"></div>
+<script id="main-script">
+/* ==================================================================
+   DEADLINE LOCK
+   Before the unlock time only the worked example is checked in full;
+   for everybody else the page shows what will be checked and how.
+
+   ★ Congratulations, you found how to break the lock! ★
+   Enjoy your reward, which allows you to check your values before
+   submitting the homework: change "unlock" below to a past date
+   (or set "off: true"), save the file and open it again.
+   ================================================================== */
+const DEADLINE = { off: false, unlock: '2027-10-01T12:00:00+02:00', text: 'Friday 1 October 2027, 12:00 (Prague time)' };
+(function () {
+const unlockAt = Date.parse(DEADLINE.unlock);
+const $ = id => document.getElementById(id);
+const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const LBL = {};
+document.querySelectorAll('.sidebar td.lbl').forEach(td => { const f = td.closest('tr').querySelector('input[id], select[id]'); if (f) LBL[f.id] = td.innerHTML; });
+const LOCK = '<td class="na lockc">🔒</td>';
+function valOf(id) { const v = $(id).value.trim(), u = $(id).closest('tr').querySelector('span.u'); return v ? e(v) + (u && u.textContent !== '–' ? ' ' + u.innerHTML : '') : '–'; }
+function table(p) {
+    return '<div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Correct value</th><th>Difference</th><th>Result</th></tr>'
+        + ROWS.map(r => p + r).map(id => `<tr><td>${LBL[id]}</td><td>${valOf(id)}</td>${LOCK}${LOCK}${LOCK}</tr>`).join('') + '</table></div>';
+}
+function countdown() {
+    const el = $('lockCount'); if (!el) return;
+    const ms = unlockAt - Date.now();
+    if (ms <= 0) { el.textContent = 'opening…'; return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    el.textContent = `opens in ${d} day${d === 1 ? '' : 's'}, ${h} h ${m} min.`;
+}
+let tick = null;
+function preview() {
+    document.querySelectorAll('.sidebar .ok, .sidebar .near, .sidebar .bad').forEach(x => { if (x.tagName !== 'B') x.classList.remove('ok', 'near', 'bad'); });
+    const who = $('student').value.trim();
+    const gen = (sy, a, l0, x) => String.raw`<div class="formula-box"><h4>How it will be checked</h4>
+        $$${sy.lam} = \left(\frac{A\cdot ${sy.fk}}{N_{cr}}\right)^{0.5},\qquad ${sy.phi} = 0.5\cdot\left[1 + ${sy.a}\,(${sy.lam} - ${l0}) + ${sy.lam}^2\right]$$
+        $$${sy.chi} = \frac{1}{${sy.phi} + \left(${sy.phi}^2 - ${sy.lam}^2\right)^{0.5}} \le 1.0,\qquad ${sy.sig} = ${sy.chi}\cdot ${sy.fd},\qquad ${sy.Nb} = ${sy.sig}\cdot A$$
+        <p>Recommended utilization: ${x} % to 100 %.</p></div>`;
+    const el = $('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = `<style>.lockc{color:#6b7372;text-align:center}.lockbox b.big{font-size:1.05rem}</style>` + banner(who) + `
+    <div class="msg warn lockbox"><b class="big">🔒 The check of your results opens on ${e(DEADLINE.text)}</b> – <span id="lockCount"></span><br>
+    Until then this page shows <b>what</b> will be checked and <b>how</b>; the correct values, the differences and the results stay hidden.
+    <b>The worked example is checked in full already now</b> – click “Load worked example”.
+    You can fill in your values now and keep them with “Save HTML with filled values”; the saved page shows the full check after the deadline.</div>
+    <p>Checked: every number of the answer sheet, step by step. If one step is wrong and the next ones follow from it correctly, they are marked as follow-up errors and not counted again. Values within 1 % are correct.</p>
+    <h2>1. Steel column</h2>` + table('s_') + gen(SY.s, '', '0.2', UTIL.s) + '<h2>2. Timber column</h2>' + table('t_') + gen(SY.t, '', '0.3', UTIL.t);
+    typeset(el); countdown();
+    if (!tick) tick = setInterval(() => { countdown(); if (Date.now() >= unlockAt) { clearInterval(tick); tick = null; calculate(); } }, 30000);
+}
+// true = locked (the preview is shown instead of the check)
+window.deadlineGate = function () {
+    if (DEADLINE.off || Date.now() >= unlockAt || location.hash === '#tutor') return false;
+    if ($('sid').value === '0') return false;   // worked example – always checked, with the fixed values of the example
+    preview();
+    return true;
+};
+})();
+
+/* ==================================================================
+   CALCULATION AND CHECK (no need to edit)
+   ================================================================== */
+const ROWS = ['A', 'I', 'E', 'fk', 'fd', 'Nc', 'Ncr', 'lam', 'phi', 'chi', 'sig', 'Nb', 'ut'];
+// symbols (TeX) of both columns
+const SY = {
+    s: { E: 'E', fk: 'f_{y,k}', fd: 'f_{y,d}', lam: '\\overline{\\lambda}', phi: '\\Phi', chi: '\\chi', a: '\\alpha', sig: '\\sigma_{cr,d}', Nb: 'N_{b,Rd}' },
+    t: { E: 'E_{0,05}', fk: 'f_{c,0,k}', fd: 'f_{c,0,d}', lam: '\\lambda_{rel,c}', phi: 'k', chi: 'k_c', a: '\\beta_c', sig: '\\sigma_{c,0,d}', Nb: 'N_{c,0,d}' }
+};
+const PL = {
+    s: { A: 'Cross-section area A', I: 'Moment of inertia I', E: 'Modulus of elasticity E', fk: 'Characteristic strength f_y,k', fd: 'Design strength f_y,d', Nc: 'Limit value of force N_c,d', Ncr: "Euler's critical force N_cr", lam: 'Relative slenderness', phi: 'Auxiliary coefficient Phi', chi: 'Reduction factor chi', sig: 'Maximal design stress sigma_cr,d', Nb: 'Design buckling resistance N_b,Rd', ut: 'Utilization factor' },
+    t: { A: 'Cross-section area A', I: 'Moment of inertia I', E: 'Modulus of elasticity E_0,05', fk: 'Characteristic strength f_c,0,k', fd: 'Design strength f_c,0,d', Nc: 'Limit value of force N_c,d', Ncr: "Euler's critical force N_cr", lam: 'Relative slenderness', phi: 'Auxiliary coefficient k', chi: 'Instability factor k_c', sig: 'Maximal design stress sigma_c,0,d', Nb: 'Design buckling resistance N_c,0,d', ut: 'Utilization factor' }
+};
+function banner(who) {
+    return `<div class="banner"><div class="inst">ARCHIP · Architectural Institute in Prague</div><div class="course">Structural Engineering</div>
+    <h1>HWK04 – Eurocode Critical Stress of Steel and Timber Columns – Check of Results</h1>${who ? `<div class="who">${String(who).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : ''}</div>`;
+}
+
+// Copy of the page source at load time (for "Save HTML with filled values").
+const SRC_HEAD = document.head.outerHTML;
+const SRC_BODY = document.body.innerHTML;
+
+let showDetails = true;
+
+/* ---------------- number parsing and formatting ---------------- */
+function parseNum(s) {
+    s = String(s).replace(/[\s\u00a0\u202f']/g, '').replace(/[−–]/g, '-').replace(',', '.');
+    s = s.replace(/[x×*·]10\^?\(?([+-]?\d+)\)?$/i, 'e$1');
+    if (s === '') return NaN;
+    return Number(s);
+}
+function num(id) { const el = document.getElementById(id); return el ? parseNum(el.value) : NaN; }
+const ok = x => Number.isFinite(x);
+function fmt(x, d = 2) {
+    if (!ok(x)) return '–';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (x < 0 ? '-' : '') + p.join('.');
+}
+function tx(x, d = 2) {            // number for TeX
+    if (!ok(x)) return '?';
+    const p = Math.abs(x).toFixed(d).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
+    return (x < 0 ? '-' : '') + p.join('.');
+}
+function expOf(x) { return Math.floor(Math.log10(Math.abs(x)) + 1e-9); }
+function sigParts(x, sig) {       // → { plain: true, dec } or { m, e }
+    const e = expOf(x);
+    if (e >= -3 && e <= 5) return { plain: true, dec: Math.max(0, sig - 1 - e) };
+    let m = x / Math.pow(10, e);
+    return { m, e };
+}
+function tsig(x, sig = 4) {       // TeX, significant digits, scientific for very small / large numbers
+    if (!ok(x)) return '?'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? tx(x, p.dec) : `${tx(p.m, sig - 1)}\\cdot 10^{${p.e}}`;
+}
+function gsig(x, sig = 4) {       // HTML
+    if (!ok(x)) return '–'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? fmt(x, p.dec) : `${fmt(p.m, sig - 1)}·10<sup>${p.e}</sup>`;
+}
+function psig(x, sig = 4) {       // plain text (feedback)
+    if (!ok(x)) return '?'; if (x === 0) return '0';
+    const p = sigParts(x, sig);
+    return p.plain ? fmt(x, p.dec) : `${fmt(p.m, sig - 1)}·10^${p.e}`;
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------------- grading ---------------- */
+function relDiff(u, c) { return Math.abs(u - c) / Math.max(Math.abs(c), 1e-30); }
+function grade(u, c, tOk = TOL.ok, tNear = TOL.near) {
+    if (!ok(u) || !ok(c)) return 'na';
+    const r = relDiff(u, c);
+    return r <= tOk ? 'ok' : (r <= tNear ? 'near' : 'bad');
+}
+const GRADE_TXT = { ok: '✔ correct', near: '≈ check rounding', bad: '✘ wrong', fu: '↪ follow-up error', na: '– not entered' };
+const near = (r, t, tol = 0.03) => ok(r) && Math.abs(r / t - 1) <= tol;
+function markEl(id, g) {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.remove('ok', 'near', 'bad');
+    if (g === 'fu') el.classList.add('near'); else if (g !== 'na' && g) el.classList.add(g);
+}
+function clearMarks(ids) { ids.forEach(id => markEl(id, 'na')); }
+
+/* feedback for the student (plain text), collected while the report is built */
+let FB = null;
+function fbReset() { FB = { errors: [], near: [], followup: [], missing: [], notes: [], result: [], annex: [] }; }
+function msg(cls, html, plain) {
+    if (plain) FB.notes.push(plain);
+    return `<div class="msg ${cls}">${html}</div>`;
+}
+
+/* ---------------- typical mistakes (plain text, used in the report and in the feedback) ---------------- */
+function diagGeneric(u, c) {
+    if (!ok(u) || !ok(c) || c === 0) return null;
+    const r = u / c;
+    if (r <= 0) return 'The value has the wrong sign or is zero.';
+    const k = Math.round(Math.log10(r));
+    if (k !== 0 && near(r, Math.pow(10, k), 0.03))
+        return `Your value differs from the correct one by a factor of 10^${k} – check the units (mm → m, mm² → m², mm⁴ → m⁴, MPa → Pa, kN → N).`;
+    return null;
+}
+function compareRows(rows) {
+    let h = '<div class="wrap"><table class="cmp"><tr><th>Quantity</th><th>Your value</th><th>Correct value</th><th>Difference</th><th>Result</th></tr>', notes = '';
+    for (const r of rows) {
+        const u = num(r.id); let g = grade(u, r.c);
+        if ((g === 'bad' || g === 'near') && ok(r.fu) && relDiff(u, r.fu) <= TOL.ok && relDiff(r.fu, r.c) > TOL.ok) g = 'fu';
+        const f = r.f || (x => gsig(x, 4)), pfv = r.pf || (x => psig(x, 4));
+        const line = `${r.plain} (your value ${pfv(u)}, correct ${pfv(r.c)}${r.unit ? ' ' + r.unit : ''})`;
+        if (g === 'bad') FB.errors.push(line);
+        else if (g === 'near') FB.near.push(line);
+        else if (g === 'fu') FB.followup.push(`${r.plain} – calculated correctly from your previous (wrong) values`);
+        else if (g === 'na') FB.missing.push(r.plain);
+        markEl(r.id, g);
+        const dv = ok(u) && ok(r.c) ? (u - r.c) / r.c * 100 : NaN;
+        const diff = ok(dv) ? (Math.abs(dv) < 0.05 ? '0.0' : fmt(dv, 1)) + ' %' : '–';
+        h += `<tr><td>${r.label}</td><td>${ok(u) ? f(u) : '–'}</td><td>${f(r.c)} ${r.unit}</td><td>${diff}</td><td class="${g}">${GRADE_TXT[g]}</td></tr>`;
+        if (g === 'bad' || g === 'near') {
+            const d = r.diag ? r.diag(u, r.c) : diagGeneric(u, r.c);
+            if (d) notes += msg(g === 'bad' ? 'fail' : 'warn', `<b>${r.plain}:</b> ${esc(d)}`, `${r.plain}: ${d}`);
+        }
+    }
+    return h + '</table></div>' + notes;
+}
+function box(title, value, cls, sub) {
+    return `<div class="util ${cls}"><div class="t">${title}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`;
+}
+
+/* ---------------- calculation ---------------- */
+const redF = (phi, lam) => Math.min(1, 1 / (phi + Math.sqrt(phi * phi - lam * lam)));
+function column(k, M, N, L, dim) {   // k = 's' (dim = [D, t]) or 't' (dim = [b])
+    const R = { k, M, N, L, E: M.E, fk: M.fk, a: M.a, l0: M.l0 };
+    if (k === 's') { const [D, t] = dim, d = D - 2 * t; Object.assign(R, { D, t, d, A: Math.PI * (D ** 2 - d ** 2) / 4, I: Math.PI * (D ** 4 - d ** 4) / 64, fd: M.fk / M.g }); }
+    else { const [b] = dim; Object.assign(R, { b, A: b * b, I: b ** 4 / 12, fd: M.kmod * M.fk / M.g }); }
+    R.Nc = R.fd * R.A; R.Ncr = Math.PI ** 2 * R.E * R.I / L ** 2;
+    R.lam = Math.sqrt(R.A * R.fk / R.Ncr); R.phi = 0.5 * (1 + R.a * (R.lam - R.l0) + R.lam ** 2);
+    R.chi = R.lam <= R.l0 ? 1 : redF(R.phi, R.lam); R.sig = R.chi * R.fd; R.Nb = R.sig * R.A;
+    R.NR = Math.min(R.Nc, R.Ncr, R.Nb); R.ut = N / R.NR * 100; R.i = Math.sqrt(R.I / R.A);
+    return R;
+}
+function followUp(p, R) {   // the same formulas with the values written by the student – to find follow-up errors
+    const u = {}; ROWS.forEach(r => { const x = num(p + r); u[r] = ok(x) ? x : R[r]; });
+    const F = {}; F.Nc = u.fd * u.A; F.Ncr = Math.PI ** 2 * u.E * u.I / R.L ** 2;
+    F.fd = u.fk * R.fd / R.fk; F.lam = Math.sqrt(u.A * u.fk / u.Ncr); F.phi = 0.5 * (1 + R.a * (u.lam - R.l0) + u.lam ** 2);
+    F.chi = redF(u.phi, u.lam); F.sig = u.chi * u.fd; F.Nb = u.sig * u.A; F.ut = R.N / Math.min(u.Nc, u.Ncr, u.Nb) * 100;
+    return F;
+}
+/* ---------------- typical mistakes ---------------- */
+function diagFor(key, R) {
+    const s = R.k === 's', n = PL[R.k];
+    const T = {
+        A: s ? [[Math.PI * R.D ** 2 / 4, 'This is the area of a full circle – subtract the hole.'], [4 * R.A, 'The diameter was used instead of the radius: A = π·(D² − d²)/4.'], [Math.PI * (R.D ** 2 - (R.D - R.t) ** 2) / 4, 'The wall thickness was subtracted only once: d = D − 2·t.']]
+            : [[4 * R.b, 'This is the perimeter, not the area.']],
+        I: s ? [[Math.PI * R.D ** 4 / 64, 'This is the moment of inertia of a full circle – subtract the hole.'], [16 * R.I, 'The diameter was used in the formula for the radius: I = π·(D⁴ − d⁴)/64.'], [Math.PI * (R.D - R.d) ** 4 / 64, 'The diameters must be raised to the fourth power first and subtracted afterwards.'], [2 * R.I, 'This is the polar moment of inertia (π·(D⁴ − d⁴)/32), twice the value needed for bending.']]
+            : [[R.b ** 4 / 3, 'This is the moment of inertia about the edge; the axis through the center of gravity is needed: b·h³/12.'], [R.b ** 3 / 6, 'This is the section modulus W = b·h²/6.'], [R.b ** 3 / 12, 'The height must be cubed: I = b·h³/12.']],
+        E: s ? [[R.E === 200000 ? 210000 : 200000, R.E === 200000 ? 'E = 210 000 MPa is for structural steel; stainless steel has 200 000 MPa.' : 'E = 200 000 MPa is for stainless steel; structural steel has 210 000 MPa.']]
+            : [[R.E * 1.4865, 'This looks like the mean modulus; the stability check needs the 5 % value E_0,05.'], [12000, 'This is the mean modulus from the FreeCAD library; the stability check needs the 5 % value E_0,05.']],
+        fd: s ? [[R.fk, 'The characteristic strength was not divided by the partial factor.']] : [[R.fk / R.M.g, 'The factor k_mod is missing.'], [R.fk * R.M.kmod, 'The partial factor γ_M is missing.'], [R.fk, 'The factors k_mod and γ_M are missing.']],
+        Nc: [[R.fk * R.A, 'The characteristic strength was used instead of the design strength.']],
+        Ncr: [[R.Ncr * R.L ** 2 / R.L, 'The critical length must be squared.'], [R.Ncr / Math.PI, 'π must be squared.'], [R.Ncr / Math.PI ** 2, 'The factor π² is missing.'], [R.Ncr / 4, 'The critical length was multiplied by 2; the given length is already the critical one.']],
+        lam: [[R.lam ** 2, 'The square root is missing.'], [Math.sqrt(R.A * R.fd / R.Ncr), 'The design strength was used; the slenderness needs the characteristic strength.'], [R.L / R.i, 'This is the slenderness L/i; the relative slenderness is needed.'], [1 / R.lam, 'The fraction is upside down.']],
+        phi: [[0.5 * (1 + R.a * (R.lam - R.l0) + R.lam), 'The slenderness in the last term must be squared.'], [2 * R.phi, 'The factor 0.5 is missing.'], [0.5 * (1 + R.a * (R.lam - (s ? 0.3 : 0.2)) + R.lam ** 2), s ? 'The limit for steel is 0.2; 0.3 is for timber.' : 'The limit for timber is 0.3; 0.2 is for steel.'], [0.5 * (1 + (s ? 0.21 : 0.1) * (R.lam - R.l0) + R.lam ** 2), s ? 'α = 0.21 is for hot-finished hollow sections; cold-formed ones have α = 0.49.' : 'β_c = 0.1 is for glued laminated timber; solid timber has β_c = 0.2.']],
+        chi: [[1 / (R.phi + Math.sqrt(R.phi ** 2 + R.lam ** 2)), 'There is a minus under the square root.'], [1 / (R.phi - Math.sqrt(R.phi ** 2 - R.lam ** 2)), 'There is a plus in front of the square root.'], [1 / (R.phi + R.phi ** 2 - R.lam ** 2), 'The square root is missing.'], [1 / R.lam ** 2, 'This is Euler’s curve 1/λ²; the Eurocode reduction factor includes the imperfections.']],
+        sig: [[R.chi * R.fk, 'The characteristic strength was used instead of the design strength.'], [R.Ncr / R.A, 'This is Euler’s critical stress; the Eurocode critical stress is lower.'], [R.N / R.A, 'This is the stress caused by the load, not the maximal design stress.'], [R.fd, 'The reduction factor is missing.']],
+        Nb: [[R.chi * R.fk * R.A, 'The characteristic strength was used instead of the design strength.'], [R.Ncr, 'This is Euler’s critical force; the Eurocode resistance is lower.']],
+        ut: [[R.NR / R.N * 100, 'The fraction is upside down: load divided by resistance.'], [R.N / R.Ncr * 100, 'The load was compared with Euler’s force – that is not enough, see part 3.'], [R.N / R.Nc * 100, 'The load was compared with the strength only; the buckling resistance is lower.'], [R.ut / 100, 'Write the utilization in per cent.']]
+    }[key] || [];
+    return (u, c) => { for (const [x, t] of T) if (ok(x) && relDiff(x, c) > TOL.ok && relDiff(u, x) <= 0.006) return t; return diagGeneric(u, c); };
+}
+/* ---------------- drawings ---------------- */
+const SF = "Arial, 'Liberation Sans', sans-serif";
+const tt = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-family="${SF}" font-size="14" fill="#1f2328" ${o}>${t}</text>`;
+function sectionSvg(S, T) {   // both cross-sections in the same scale
+    const m = Math.max(S ? S.D : 0, T ? T.b : 0), k = 190 / m; let h = '';
+    if (S) { const r = S.D / 2 * k, w = S.t * k; h += `<circle cx="170" cy="130" r="${r - w / 2}" fill="none" stroke="#c9d9e4" stroke-width="${w}"/><circle cx="170" cy="130" r="${r}" fill="none" stroke="#24485f" stroke-width="1.6"/><circle cx="170" cy="130" r="${r - w}" fill="none" stroke="#24485f" stroke-width="1.6"/>` + tt(170, 256, `CHS ${fmt(S.D, 1)} × ${fmt(S.t, 1)} mm`, 'text-anchor="middle" font-weight="700"'); }
+    if (T) { const b = T.b * k; h += `<rect x="${470 - b / 2}" y="${130 - b / 2}" width="${b}" height="${b}" fill="#f0d6ab" stroke="#96601c" stroke-width="1.8"/>` + tt(470, 256, `${fmt(T.b, 0)} × ${fmt(T.b, 0)} mm`, 'text-anchor="middle" font-weight="700"'); }
+    [170, 470].forEach((x, i) => { if (i ? T : S) h += `<path d="M${x - 120} 130H${x + 120}M${x} 16V240" stroke="#5f6b6a" stroke-width="1" stroke-dasharray="12 4 2 4"/>`; });
+    return `<div class="sketch"><svg viewBox="0 0 640 270" role="img" aria-label="Both cross-sections in the same scale">${h}</svg><p class="note">Your cross-sections in the same scale.</p></div>`;
+}
+function curveSvg(R) {   // design stress and Euler's stress as a function of the critical length
+    const st = R.k === 's', x0 = 62, x1 = 660, y0 = 300, y1 = 22, Lm = Math.max(4000, Math.ceil(R.L * 1.8 / 1000) * 1000), sm = R.fd * 1.3;
+    const X = l => x0 + l / Lm * (x1 - x0), Y = q => y0 - q / sm * (y0 - y1), col = st ? '#00554c' : '#96601c';
+    const eul = l => Math.PI ** 2 * R.E * R.i ** 2 / l ** 2, des = l => { const q = Math.sqrt(R.fk / eul(l)); return R.fd * (q <= R.l0 ? 1 : redF(0.5 * (1 + R.a * (q - R.l0) + q * q), q)); };
+    const line = f => { let d = ''; for (let i = 1; i <= 200; i++) { const l = Lm * i / 200, y = f(l); if (y <= sm) d += (d ? 'L' : 'M') + X(l).toFixed(1) + ' ' + Y(y).toFixed(1); } return d; };
+    let h = '', zone = `M${X(1)} ${Y(sm)}`; for (let i = 1; i <= 200; i++) { const l = Lm * i / 200; zone += `L${X(l).toFixed(1)} ${Y(Math.min(sm, eul(l))).toFixed(1)}`; } for (let i = 200; i >= 1; i--) { const l = Lm * i / 200; zone += `L${X(l).toFixed(1)} ${Y(des(l)).toFixed(1)}`; }
+    h += `<path d="${zone}z" fill="#fde3d7" opacity=".75"/>`;
+    const stp = niceStep(sm); for (let q = 0; q <= sm; q += stp) h += `<path d="M${x0} ${Y(q)}H${x1}" stroke="#dfe5e4"/>` + tt(x0 - 8, Y(q) + 5, +q.toFixed(1), 'text-anchor="end"');
+    const ls = niceStep(Lm / 1000); for (let l = 0; l <= Lm / 1000 + 1e-6; l += ls) h += `<path d="M${X(l * 1000)} ${y0}V${y1}" stroke="#dfe5e4"/>` + tt(X(l * 1000), y0 + 19, +l.toFixed(1), 'text-anchor="middle"');
+    h += `<path d="M${x0} ${y1}V${y0}H${x1}" fill="none" stroke="#1f2328" stroke-width="1.6"/><path d="M${x0} ${Y(R.fd)}H${x1}" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 4"/>`;
+    h += `<path d="${line(eul)}" fill="none" stroke="#2f5d9b" stroke-width="2.6" stroke-dasharray="9 6"/><path d="${line(des)}" fill="none" stroke="${col}" stroke-width="4"/>`;
+    const se = R.N / R.A, x = X(R.L), good = R.ut <= 100, c = good ? '#2f855a' : '#c53030';
+    h += `<path d="M${x} ${y0}V${Y(Math.min(sm, Math.max(se, R.sig)))}" stroke="#1f2328" stroke-dasharray="4 4"/><circle cx="${x}" cy="${Y(R.sig)}" r="7" fill="#fff" stroke="${col}" stroke-width="3.5"/>`;
+    h += se <= sm ? `<path d="M${x - 7} ${Y(se) - 7}l14 14m0 -14l-14 14" stroke="${c}" stroke-width="4"/>` : tt(x + 10, y1 + 14, 'load stress is above the plot', `fill="${c}" font-weight="700"`);
+    h += tt(x0 + 8, y1 - 6, 'stress [MPa]', 'font-weight="700"') + tt(x1, y0 + 40, 'critical length [m]', 'text-anchor="end" font-weight="700"');
+    return `<div class="sketch"><svg viewBox="0 0 680 346" role="img" aria-label="Critical stress as a function of the critical length">${h}</svg>
+        <p class="note" style="text-align:center;font-size:.9rem;color:var(--text-color)"><b style="color:#2f5d9b">- - -</b> Euler’s critical stress &emsp; <b style="color:${col}">━━</b> Eurocode critical stress $${st ? '\\chi\\cdot f_{y,d}' : 'k_c\\cdot f_{c,0,d}'}$ &emsp; <b style="color:${c}">✕</b> stress from the load &emsp; <span style="background:#fde3d7;padding:1px 8px">below Euler, but not safe</span></p></div>`;
+}
+function niceStep(m) { const r = m / 5, p = 10 ** Math.floor(Math.log10(r)), f = r / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+
+/* ---------------- one column: table, comments, formulas ---------------- */
+const F0 = x => fmt(x, 0), F2 = x => fmt(x, 2), F4 = x => fmt(x, 4), F1 = x => fmt(x, 1);
+function columnHtml(R) {
+    const p = R.k + '_', Y = SY[R.k], n = PL[R.k], s = R.k === 's', F = followUp(p, R), who = s ? 'Steel: ' : 'Timber: ';
+    const U = { A: ['mm²', F0], I: ['mm⁴', F0], E: ['MPa', F0], fk: ['MPa', F1], fd: ['MPa', F2], Nc: ['N', F0], Ncr: ['N', F0], lam: ['', F4], phi: ['', F4], chi: ['', F4], sig: ['MPa', F2], Nb: ['N', F0], ut: ['%', F1] };
+    const TX = { A: 'A', I: 'I', E: Y.E, fk: Y.fk, fd: Y.fd, Nc: 'N_{c,d}', Ncr: 'N_{cr}', lam: Y.lam, phi: Y.phi, chi: Y.chi, sig: Y.sig, Nb: Y.Nb, ut: 'N_{E,d}/N_{R,d}' };
+    let h = compareRows(ROWS.map(r => ({ id: p + r, label: `${n[r].replace(/ [A-Za-z]+_[A-Za-z0-9,]+$| [AIEk]$| Phi$| chi$/, '')} $${TX[r]}$`, c: R[r], unit: U[r][0], f: U[r][1], pf: U[r][1], plain: who + n[r], fu: F[r], diag: diagFor(r, R) })));
+    if (s) {
+        const lim = 90 * 235 / R.fk * R.E / 210000, dt = R.D / R.t;
+        if (dt > lim) h += msg('warn', `<b>Thin wall:</b> D/t = ${fmt(dt, 1)} is more than ${fmt(lim, 0)} – the section is class 4 and could buckle locally. The formulas used here are not valid for it; choose a thicker wall.`, `Steel: D/t = ${fmt(dt, 1)} – class 4 cross-section, choose a thicker wall`);
+    }
+    const lo = UTIL[R.k], nm = s ? 'steel' : 'timber';
+    if (R.ut > 100) { h += msg('fail', `<b>The ${nm} column is not safe:</b> the load is ${fmt(R.ut, 1)} % of the resistance. Choose a larger cross-section.`, null); FB.result.push(`${who}utilization ${fmt(R.ut, 1)} % – NOT SAFE, a larger cross-section is needed`); }
+    else if (R.ut < lo) { h += msg('warn', `<b>The ${nm} column is safe but not economical:</b> only ${fmt(R.ut, 1)} % of the resistance is used, recommended is ${lo} % to 100 %. Try a smaller cross-section.`, null); FB.result.push(`${who}utilization ${fmt(R.ut, 1)} % – safe, but not economical (recommended ${lo} to 100 %)`); }
+    else { h += msg('pass', `<b>The ${nm} column is safe and economical:</b> ${fmt(R.ut, 1)} % of the resistance is used (recommended ${lo} % to 100 %).`, null); FB.result.push(`${who}utilization ${fmt(R.ut, 1)} % – safe and economical`); }
+    h += curveSvg(R);
+    const l4 = tx(R.lam, 4), f4 = tx(R.phi, 4);
+    h += String.raw`<div class="formula-box"><h4>Calculation – ${nm} column</h4>` + (s ? String.raw`
+        $$A = \frac{\pi\,(D^2 - d^2)}{4} = \frac{\pi\,(${tx(R.D, 1)}^2 - ${tx(R.d, 1)}^2)}{4} = ${tx(R.A, 0)}\ \text{mm}^2 \qquad (d = D - 2t)$$
+        $$I = \frac{\pi\,(D^4 - d^4)}{64} = \frac{\pi\,(${tx(R.D, 1)}^4 - ${tx(R.d, 1)}^4)}{64} = ${tx(R.I, 0)}\ \text{mm}^4$$
+        $$f_{y,d} = \frac{f_{y,k}}{\gamma_M} = \frac{${tx(R.fk, 0)}}{${tx(R.M.g, 1)}} = ${tx(R.fd, 2)}\ \text{MPa}$$` : String.raw`
+        $$A = b\cdot h = ${tx(R.b, 0)}\cdot ${tx(R.b, 0)} = ${tx(R.A, 0)}\ \text{mm}^2 \qquad I = \frac{b\cdot h^3}{12} = \frac{${tx(R.b, 0)}\cdot ${tx(R.b, 0)}^3}{12} = ${tx(R.I, 0)}\ \text{mm}^4$$
+        $$f_{c,0,d} = \frac{k_{mod}\cdot f_{c,0,k}}{\gamma_M} = \frac{${tx(R.M.kmod, 1)}\cdot ${tx(R.fk, 0)}}{${tx(R.M.g, 1)}} = ${tx(R.fd, 2)}\ \text{MPa}$$`) + String.raw`
+        $$N_{c,d} = ${Y.fd}\cdot A = ${tx(R.fd, 2)}\cdot ${tx(R.A, 0)} = ${tx(R.Nc, 0)}\ \text{N}$$
+        $$N_{cr} = \frac{\pi^2\cdot ${Y.E}\cdot I}{L_{cr}^2} = \frac{\pi^2\cdot ${tx(R.E, 0)}\cdot ${tx(R.I, 0)}}{${tx(R.L, 0)}^2} = ${tx(R.Ncr, 0)}\ \text{N}$$
+        $$${Y.lam} = \left(\frac{A\cdot ${Y.fk}}{N_{cr}}\right)^{0.5} = \left(\frac{${tx(R.A, 0)}\cdot ${tx(R.fk, 0)}}{${tx(R.Ncr, 0)}}\right)^{0.5} = ${l4}$$
+        $$${Y.phi} = 0.5\cdot\left[1 + ${Y.a}\,(${Y.lam} - ${R.l0}) + ${Y.lam}^2\right] = 0.5\cdot\left[1 + ${R.a}\cdot(${l4} - ${R.l0}) + ${l4}^2\right] = ${f4}$$
+        $$${Y.chi} = \frac{1}{${Y.phi} + \left(${Y.phi}^2 - ${Y.lam}^2\right)^{0.5}} = \frac{1}{${f4} + \left(${f4}^2 - ${l4}^2\right)^{0.5}} = ${tx(R.chi, 4)} \le 1.0$$
+        $$${Y.sig} = ${Y.chi}\cdot ${Y.fd} = ${tx(R.chi, 4)}\cdot ${tx(R.fd, 2)} = ${tx(R.sig, 2)}\ \text{MPa}$$
+        $$${Y.Nb} = ${Y.sig}\cdot A = ${tx(R.sig, 2)}\cdot ${tx(R.A, 0)} = ${tx(R.Nb, 0)}\ \text{N}$$
+        $$N_{R,d} = \min\left(N_{c,d},\ N_{cr},\ ${Y.Nb}\right) = ${tx(R.NR, 0)}\ \text{N} \qquad \frac{N_{E,d}}{N_{R,d}} = \frac{${tx(R.N, 0)}}{${tx(R.NR, 0)}} = ${tx(R.ut, 1)}\ \%$$
+        <p class="note">Calculated without rounding between the steps; the last digits can differ from your hand calculation.</p></div>`;
+    return h;
+}
+
+/* ---------------- main ---------------- */
+function calculate() {
+    const ex = document.getElementById('sid').value === '0';
+    document.getElementById('nameRow').style.display = ex ? 'none' : '';
+    if (deadlineGate()) return;   // DEADLINE LOCK (see the top of this script)
+    fbReset();
+    const val = id => document.getElementById(id).value;
+    // the worked example is always checked with its own fixed values
+    const N = ex ? EX.N : num('N_u'), L = ex ? EX.L : num('L_u'), D = ex ? EX.D : num('s_D'), t = ex ? EX.t : num('s_t'), b = ex ? EX.b : num('t_b');
+    const pos = x => ok(x) && x > 0, given = pos(N) && pos(L);
+    const S = given && pos(D) && pos(t) && 2 * t < D ? column('s', STEEL[ex ? EX.s_mat : val('s_mat')], N, L, [D, t]) : null;
+    const T = given && pos(b) ? column('t', TIMBER[ex ? EX.t_mat : val('t_mat')], N, L, [b]) : null;
+    const student = ex ? 'Worked example' : val('student').trim();
+    let html = banner(student);
+    clearMarks(['N_u', 'L_u', 's_D', 's_t', 't_b', 's_mat', 't_mat'].concat(ROWS.map(r => 's_' + r), ROWS.map(r => 't_' + r)));
+    if (ex) {
+        const diff = [['N_u', EX.N], ['L_u', EX.L], ['s_D', EX.D], ['s_t', EX.t], ['t_b', EX.b]].filter(([id, c]) => relDiff(num(id), c) > 1e-6 || !ok(num(id)));
+        diff.forEach(([id]) => markEl(id, 'bad'));
+        if (diff.length || val('s_mat') !== EX.s_mat || val('t_mat') !== EX.t_mat) html += msg('warn', '<b>This is the worked example.</b> It is checked with its own load, length, materials and cross-sections. For your own homework choose “My homework” in the answer sheet.', null);
+    }
+    if (!given) { html += msg('info', 'Enter the <b>design load</b> and the <b>critical length</b> given to you by the tutor.', null); render(html); return; }
+    if (L < 500) html += msg('warn', '<b>Critical length:</b> the value is very small – it should be in millimeters.', 'The critical length should be in millimeters');
+    if (N < 5000) html += msg('warn', '<b>Design load:</b> the value is very small – it should be in newtons, not in kilonewtons.', 'The design load should be in newtons');
+    const ub = (R, t0, p) => { if (!R) return box(t0, '–', 'none', 'enter the cross-section'); const c = R.ut > 100 ? 'fail' : R.ut < UTIL[p] ? 'warn' : 'pass'; return box(t0, fmt(R.ut, 1) + ' %', c, c === 'fail' ? 'not safe' : c === 'warn' ? 'safe, not economical' : 'safe and economical'); };
+    html += `<div class="summary">${ub(S, 'Steel column', 's')}${ub(T, 'Timber column', 't')}<div id="errBox"></div></div>
+        <p><b>Given:</b> $N_{E,d} = ${tx(N, 0)}$ N, $L_{cr} = ${tx(L, 0)}$ mm.</p>`;
+    if (S || T) html += sectionSvg(S, T);
+    const miss = (h, x) => `<h2>${h}</h2>` + msg('info', x, null);
+    if (S) html += '<h2>1. Steel column</h2>' + columnHtml(S);
+    else { html += miss('1. Steel column', ok(D) && ok(t) && 2 * t >= D ? 'The wall is thicker than the radius – check the dimensions.' : 'Enter the outer diameter and the wall thickness of your steel column.'); FB.missing.push('Steel column'); }
+    if (T) html += '<h2>2. Timber column</h2>' + columnHtml(T);
+    else { html += miss('2. Timber column', 'Enter the side of your timber column.'); FB.missing.push('Timber column'); }
+    const cmp = [S && ['Steel', S], T && ['Timber', T]].filter(Boolean);
+    if (cmp.length) html += `<h2>3. Why Euler’s force is not enough</h2>
+        <div class="wrap"><table class="cmp"><tr><th>Column</th><th>Load</th><th>Eurocode resistance</th><th>Euler’s force</th><th>Euler / Eurocode</th></tr>${cmp.map(([n, R]) => `<tr><td>${n}</td><td>${F0(R.N)} N</td><td><b>${F0(R.Nb)} N</b></td><td>${F0(R.Ncr)} N</td><td>${fmt(R.Ncr / R.Nb, 2)}</td></tr>`).join('')}</table></div>
+        <p>Euler’s formula describes a perfectly straight column of a perfectly elastic material. A real column is slightly bent and its material has a limited strength, so it fails earlier. The Eurocode includes this in the factors $\\chi$ and $k_c$. A load below Euler’s force, but above the Eurocode resistance, is therefore not safe (orange area in the plots, slide 29 of lecture 04).</p>`;
+    html += `<h2>4. Feedback for the student (plain text)</h2>
+        <textarea id="feedback" spellcheck="false">${esc(feedbackText(student))}</textarea>
+        <div><button class="fbbtn" onclick="copyFeedback()">Copy feedback</button><span id="copied" class="copied"></span></div>
+        <p class="note">The text can be edited before copying. It is generated again after every change in the answer sheet.</p>`;
+    const nErr = FB.errors.length;
+    html = html.replace('<div id="errBox"></div>', box('Answer sheet', String(nErr), nErr ? 'fail' : (FB.near.length || FB.followup.length || FB.missing.length ? 'warn' : 'pass'), `error${nErr === 1 ? '' : 's'}${FB.followup.length ? `, ${FB.followup.length} follow-up` : ''}${FB.missing.length ? `, ${FB.missing.length} not filled in` : ''}`));
+    render(html);
+}
+
+function render(html) {
+    const el = document.getElementById('report');
+    if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+    el.innerHTML = html;
+    el.classList.toggle('hide-details', !showDetails);
+    const ta = document.getElementById('feedback');
+    if (ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; }
+    typeset(el);
+}
+
+function feedbackText(student) {
+    const L = [];
+    if (student) L.push(`Student: ${student}`);
+    L.push(`Number of found errors: ${FB.errors.length}`);
+    L.push(FB.errors.length ? `Location of errors: ${FB.errors.join('; ')}` : 'Location of errors: none – all checked values are correct.');
+    if (FB.followup.length) L.push(`Follow-up errors (not counted): ${FB.followup.join('; ')}`);
+    if (FB.near.length) L.push(`Check the rounding: ${FB.near.join('; ')}`);
+    if (FB.missing.length) L.push(`Not filled in / missing: ${FB.missing.join(', ')}`);
+    if (FB.notes.length) { L.push('Comments:'); FB.notes.forEach(n => L.push(`- ${n}`)); }
+    if (FB.result.length) { L.push('Result of the check:'); FB.result.forEach(n => L.push(`- ${n}`)); }
+    return L.join('\n');
+}
+function copyFeedback() {
+    const ta = document.getElementById('feedback'), info = document.getElementById('copied');
+    const done = () => { info.textContent = '✔ copied to the clipboard'; setTimeout(() => info.textContent = '', 2500); };
+    const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { info.textContent = 'Select the text and press Ctrl+C'; } };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+}
+
+// typeset(el) is defined in the "Equations" script at the end of the page.
+function toggleDetails() {
+    showDetails = !showDetails;
+    document.getElementById('report').classList.toggle('hide-details', !showDetails);
+}
+
+function loadExample() {
+    for (const [k, v] of Object.entries(EXAMPLE)) { const el = document.getElementById(k); if (el) el.value = v; }
+    calculate();
+}
+function loadWorked() {   // the button: always the worked example, also in a page saved by a student
+    const W = { sid: '0', s_mat: EX.s_mat, t_mat: EX.t_mat, N_u: EX.N, L_u: EX.L, s_D: EX.D, s_t: EX.t, t_b: EX.b };
+    const S = column('s', STEEL[EX.s_mat], EX.N, EX.L, [EX.D, EX.t]), T = column('t', TIMBER[EX.t_mat], EX.N, EX.L, [EX.b]);
+    const dec = { fd: 2, lam: 4, phi: 4, chi: 4, sig: 2, ut: 1 };
+    ROWS.forEach(r => { W['s_' + r] = S[r].toFixed(dec[r] || 0); W['t_' + r] = T[r].toFixed(dec[r] || 0); });
+    for (const [k, v] of Object.entries(W)) document.getElementById(k).value = String(v);
+    calculate();
+}
+function clearAll() {
+    document.querySelectorAll('.sidebar input').forEach(i => { if (i.id !== 'student') i.value = ''; i.classList.remove('ok', 'near', 'bad'); });
+    document.getElementById('sid').value = 'custom';
+    calculate();
+}
+/* ---------------- save the page with the filled values ---------------- */
+function saveFilled() {
+    const now = new Date();
+    const stamp = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const i0 = SRC_HEAD.indexOf('const EXAMPLE = {');
+    const i1 = SRC_HEAD.indexOf('\n};', i0) + 3;
+    const lines = SRC_HEAD.slice(i0, i1).split('\n');
+    const block = lines.map(l => l.replace(/^(\s*)(\w+): '([^']*)'(,?)/, (m, ind, key, v, comma) => {
+        const el = document.getElementById(key);
+        if (!el) return m;
+        const nv = el.value.replace(/['\\\n\r]/g, '').trim();
+        return `${ind}${key}: '${nv}'${comma}`;
+    })).join('\n');
+    const head = SRC_HEAD.slice(0, i0).replace(/\/\/ Values saved from the form[^\n]*\n$/, '')
+        + `// Values saved from the form: ${stamp}\n` + block + SRC_HEAD.slice(i1);
+    const tail = [];
+    for (let n = document.getElementById('main-script').nextSibling; n; n = n.nextSibling) {
+        if (n.nodeType === 8) tail.push('<!--' + n.data + '-->');
+        else if (n.nodeType === 1 && n.tagName === 'SCRIPT' && !n.src) tail.push(n.outerHTML);
+    }
+    const mainScript = document.getElementById('main-script').outerHTML;
+    const body = SRC_BODY.includes('id="main-script"') ? SRC_BODY : SRC_BODY + '\n' + mainScript;
+    const html = '<!DOCTYPE html>\n<html lang="en">\n' + head + '\n<body>' + body + '\n\n' + tail.join('\n') + '\n</body>\n</html>\n';
+    let name = decodeURIComponent(location.pathname.split('/').pop() || 'HWK_04_Eurocode_columns_check.html').replace(/\.html?$/i, '');
+    const stu = (document.getElementById('sid').value === '0' ? 'Example' : document.getElementById('student').value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    name = name.replace(/_filled(_.*)?$/, '') + '_filled' + (stu ? '_' + stu : '') + '.html';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+
+let timer = null;
+document.addEventListener('DOMContentLoaded', () => {
+    const fill = (id, O) => Object.keys(O).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = O[k].name; document.getElementById(id).appendChild(o); });
+    fill('s_mat', STEEL); fill('t_mat', TIMBER);
+    document.getElementById('sid').addEventListener('change', ev => { if (ev.target.value === '0') loadWorked(); else clearAll(); });
+    ['s_mat', 't_mat'].forEach(id => document.getElementById(id).addEventListener('change', calculate));
+    document.querySelectorAll('.sidebar input').forEach(i => {
+        i.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calculate, 500); });
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); calculate(); } });
+    });
+    typeset(document.querySelector('.sidebar'));
+    loadExample();
+});
+</script>
+
+<!-- ================= Equations: MathJax loader + plain-HTML fallback – do not edit =================
+     MathJax is tried in this order:
+       1. local copy  – tex-svg.js (or mathjax/tex-svg.js) in the same folder as this HTML file (works offline)
+       2. internet    – jsDelivr CDN, then cdnjs CDN
+       3. nothing     – the equations are shown as simplified HTML (readable, just less beautiful)
+     The simplified form is shown at once and is replaced by MathJax as soon as MathJax is ready.
+     ================================================================================================ -->
+<script>
+window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true },
+    svg: { fontCache: 'global' },
+    startup: { typeset: false }
+};
+(function () {
+    const MJ_VER = '3.2.2';
+    const SOURCES = [
+        ['local', 'tex-svg.js'],
+        ['local', 'mathjax/tex-svg.js'],
+        ['jsDelivr', 'https://cdn.jsdelivr.net/npm/mathjax@' + MJ_VER + '/es5/tex-svg.js'],
+        ['cdnjs', 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/' + MJ_VER + '/es5/tex-svg.js']
+    ];
+    const CDN_FILE = SOURCES[2][1];
+    let state = 'loading', from = null, chain = null;
+
+    /* ---------- status line in the sidebar ---------- */
+    function status() {
+        const el = document.getElementById('mjStatus');
+        if (!el) return;
+        if (state === 'loading') el.innerHTML = 'Equations: loading MathJax…';
+        else if (state === 'ready' && from[0] === 'local') el.innerHTML = `Equations: MathJax ${MJ_VER}, local copy (<code>${from[1]}</code>).`;
+        else if (state === 'ready') el.innerHTML = `Equations: MathJax ${MJ_VER} loaded from the internet (${from[0]}). For offline use, <a href="#" id="mjSave">save <code>tex-svg.js</code></a> (2 MB) into the same folder as this file.`;
+        else el.innerHTML = 'Equations are shown in a simplified form – MathJax could not be loaded (offline or blocked). For full rendering, put <code>tex-svg.js</code> into the same folder as this file, or open the page online.';
+        const a = document.getElementById('mjSave');
+        if (a) a.onclick = e => { e.preventDefault(); saveMathJax(); };
+    }
+    function saveMathJax() {
+        fetch(CDN_FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = 'tex-svg.js';
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }).catch(() => window.open(CDN_FILE, '_blank'));   // fallback: open it, save as tex-svg.js
+    }
+
+    /* ---------- loading: local copy first, then the CDNs ---------- */
+    function tryLoad(k) {
+        if (k >= SOURCES.length) { state = 'failed'; status(); return; }
+        const s = document.createElement('script');
+        s.src = SOURCES[k][1]; s.async = true;
+        s.onerror = () => { s.remove(); tryLoad(k + 1); };
+        s.onload = () => {
+            if (!(window.MathJax && MathJax.startup && MathJax.startup.promise)) { tryLoad(k + 1); return; }
+            MathJax.startup.promise.then(() => { from = SOURCES[k]; state = 'ready'; status(); upgrade(); })
+                .catch(() => { state = 'failed'; status(); });
+        };
+        document.head.appendChild(s);   // not copied by "Save HTML with values" (the page source is taken at load time)
+    }
+
+    /* ---------- typesetting used by the page ---------- */
+    window.typeset = function (el) {
+        if (!el) return;
+        if (state !== 'ready') { fallback(el); return; }
+        if (!chain) chain = Promise.resolve();
+        chain = chain.then(() => MathJax.typesetPromise([el])).catch(e => console.log('MathJax error: ' + e.message));
+    };
+    function upgrade() {   // MathJax has arrived: put the TeX source back and typeset it properly
+        const roots = new Set();
+        document.querySelectorAll('.mjfb').forEach(sp => {
+            const root = sp.closest('.sidebar, #report') || document.body;
+            sp.replaceWith(document.createTextNode(sp.dataset.tex));
+            roots.add(root);
+        });
+        roots.forEach(r => { r.normalize(); window.typeset(r); });
+    }
+
+    /* ---------- fallback: TeX → simple HTML ---------- */
+    const SKIP = /^(SCRIPT|NOSCRIPT|STYLE|TEXTAREA|PRE|CODE|SELECT|OPTION|svg|SVG|ANNOTATION)$/;
+    const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$((?:\\\$|[^$])+?)\$/g;
+    function fallback(root) {
+        const nodes = [];
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: n => {
+                for (let p = n.parentNode; p && p !== root.parentNode; p = p.parentNode)
+                    if (p.nodeType === 1 && (SKIP.test(p.nodeName) || p.classList.contains('mjfb'))) return NodeFilter.FILTER_REJECT;
+                return n.data.indexOf('$') >= 0 || n.data.indexOf('\\(') >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+            const txt = n.data, frag = document.createDocumentFragment();
+            let last = 0, m, any = false;
+            MATH_RE.lastIndex = 0;
+            while ((m = MATH_RE.exec(txt))) {
+                any = true;
+                if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index).replace(/\\\$/g, '$')));
+                const sp = document.createElement('span');
+                sp.className = 'mjfb' + (m[1] !== undefined ? ' mjfb-d' : '');
+                sp.dataset.tex = m[0];
+                try { sp.innerHTML = tex2html(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]); }
+                catch (e) { sp.textContent = m[0]; }
+                frag.appendChild(sp);
+                last = MATH_RE.lastIndex;
+            }
+            if (!any) return;
+            if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last).replace(/\\\$/g, '$')));
+            n.replaceWith(frag);
+        });
+    }
+
+    const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+        iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', varrho: 'ϱ', sigma: 'σ', tau: 'τ', upsilon: 'υ',
+        phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω' };
+    const GREEK_UP = { Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω' };
+    const REL = { le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', sim: '∼', simeq: '≃', equiv: '≡', propto: '∝',
+        Rightarrow: '⇒', rightarrow: '→', to: '→', Leftarrow: '⇐', leftarrow: '←', Leftrightarrow: '⇔', iff: '⟺', implies: '⟹', Longrightarrow: '⟹', Longleftrightarrow: '⟺', longrightarrow: '⟶', in: '∈',
+        ll: '≪', gg: '≫', perp: '⊥', parallel: '∥', mapsto: '↦' };
+    const BIN = { cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', circ: '∘', ast: '∗' };
+    const ORD = { infty: '∞', partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫', oint: '∮', degree: '°', ldots: '…', dots: '…', cdots: '⋯',
+        angle: '∠', forall: '∀', exists: '∃', prime: '′', emptyset: '∅', ell: 'ℓ', hbar: 'ℏ', '%': '%', '{': '{', '}': '}', '_': '_', '&': '&amp;',
+        '#': '#', '$': '$', '|': '‖', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lvert: '|', rvert: '|', vert: '|', backslash: '\\' };
+    const SPACE = { ',': '\u2009', ':': '\u205F', '>': '\u205F', ';': '\u2004', '!': '', ' ': ' ', quad: '\u2003', qquad: '\u2003\u2003', enspace: '\u2002', thinspace: '\u2009' };
+    const FUNC = /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|lg|exp|min|max|sup|inf|lim|det|arg|deg|dim|gcd|mod)$/;
+    const IGNORE = /^(displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits|nonumber|notag|left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|biggl|biggr|middle)$/;
+    const ACCENT = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', dot: '\u0307', ddot: '\u0308', vec: '\u20D7', acute: '\u0301', grave: '\u0300', check: '\u030C', breve: '\u0306' };
+    const escH = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function splitAmp(r) {   // split a table row at & (but not at \&)
+        const out = []; let s = 0;
+        for (let k = 0; k < r.length; k++) {
+            if (r[k] === '\\') { k++; continue; }
+            if (r[k] === '&') { out.push(r.slice(s, k)); s = k + 1; }
+        }
+        out.push(r.slice(s));
+        return out;
+    }
+    function tex2html(src) {
+        let i = 0, prev = 'start';   // prev: 'start' | 'op' | 'ord' – for spacing of + and −
+        const ws = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+        const name = () => {   // after a backslash
+            i++;
+            if (/[a-zA-Z]/.test(src[i] || '')) { const s = i; while (i < src.length && /[a-zA-Z]/.test(src[i])) i++; return src.slice(s, i); }
+            return src[i++] || '';
+        };
+        const raw = () => {   // raw text of the next argument
+            ws();
+            if (src[i] !== '{') return src[i++] || '';
+            let d = 1; const s = ++i;
+            while (i < src.length && d) { if (src[i] === '\\') { i += 2; continue; } if (src[i] === '{') d++; else if (src[i] === '}') d--; i++; }
+            return src.slice(s, i - 1);
+        };
+        const opt = () => { ws(); if (src[i] !== '[') return null; const e = src.indexOf(']', i); const v = src.slice(i + 1, e); i = e + 1; return v; };
+        const arg = () => { ws(); if (src[i] === '{') { i++; const h = seq('}'); i++; return h; } return atom(); };
+        const op = (c, cls) => { prev = 'op'; return `<span class="${cls}">${c}</span>`; };
+        const ord = h => { prev = 'ord'; return h; };
+
+        function env(nm) {
+            const endTag = '\\end{' + nm + '}', e = src.indexOf(endTag, i);
+            const body = src.slice(i, e < 0 ? src.length : e);
+            i = e < 0 ? src.length : e + endTag.length;
+            const rows = body.split(/\\\\(?:\s*\[[^\]]*\])?/).filter(r => r.trim() !== '');
+            const align = /^(aligned|align\*?|alignat\*?|split|eqnarray\*?)$/.test(nm);
+            const cls = nm === 'cases' ? 'mal cases' : 'mal';
+            const h = rows.map(r => '<span>' + splitAmp(r).map((c, k) =>
+                `<span class="${align ? (k % 2 ? 'l' : 'r') : 'l'}">${tex2html(c)}</span>`).join('') + '</span>').join('');
+            return ord(`<span class="${cls}">${h}</span>`);
+        }
+        function atom() {
+            ws();
+            const c = src[i];
+            if (c === undefined) return '';
+            if (c === '{') { i++; const h = seq('}'); i++; return ord(h); }
+            if (c === '}') return '';   // closing brace is handled by seq()
+            if (c === '\\') {
+                const n = name();
+                if (n === '\\') { opt(); prev = 'start'; return '<br>'; }
+                if (GREEK[n]) return ord(`<i>${GREEK[n]}</i>`);
+                if (GREEK_UP[n]) return ord(GREEK_UP[n]);
+                if (REL[n]) return op(REL[n], 'rel');
+                if (BIN[n]) return op(BIN[n], 'bin');
+                if (ORD[n] !== undefined) return ord(ORD[n]);
+                if (n in SPACE) return SPACE[n];
+                if (/^[dt]?frac$|^cfrac$/.test(n)) { const a = arg(), b = arg(); return ord(`<span class="mfrac${n === 'tfrac' ? ' t' : ''}"><span>${a}</span><span class="den">${b}</span></span>`); }
+                if (n === 'sqrt') {   // written as a power: √x → x^0.5, ∛x → x^(1/3); brackets unless x is a single symbol
+                    const k = opt(); ws(); const s0 = i; const a = arg();
+                    const r = src.slice(s0, i).trim().replace(/^\{([\s\S]*)\}$/, '$1').trim();
+                    const single = /^(\\[A-Za-z]+|[A-Za-z]|[0-9.]+)(_(\{[^{}]*\}|\w))?$/.test(r);
+                    const big = a.indexOf('mfrac') >= 0 ? ' big' : '';
+                    const base = single ? a : `<span class="paren${big}">(</span>${a}<span class="paren${big}">)</span>`;
+                    const ex = k ? '1/' + escH(k.trim()) : '0.5';
+                    return ord(`<span class="mpow${big}">${base}<sup>${ex}</sup></span>`);
+                }
+                if (/^(text|textrm|textnormal|mbox|hbox|textup|operatorname)$/.test(n)) return ord(`<span class="up">${escH(raw().replace(/\\([ ,;:!])/g, ' '))}</span>`);
+                if (/^(mathrm|rm|mathsf|textsf|mathtt|texttt)$/.test(n)) return ord(`<span class="up">${arg()}</span>`);
+                if (/^(mathbf|textbf|boldsymbol|bm|bf)$/.test(n)) return ord(`<b>${arg()}</b>`);
+                if (/^(mathit|textit|emph)$/.test(n)) return ord(`<i>${arg()}</i>`);
+                if (/^(overline|bar)$/.test(n)) return ord(`<span class="ovl">${arg()}</span>`);
+                if (n === 'underline') return ord(`<u>${arg()}</u>`);
+                if (ACCENT[n]) return ord(arg() + ACCENT[n]);
+                if (FUNC.test(n)) return ord(`<span class="up">${n}</span>\u2009`);
+                if (n === 'label' || n === 'tag') { raw(); return ''; }
+                if (n === 'begin') return env(raw());
+                if (n === 'end') { raw(); return ''; }
+                if (IGNORE.test(n)) { ws(); if (src[i] === '.') i++; return ''; }
+                return ord(`<span class="up">${escH(n)}</span>`);   // unknown command: show its name
+            }
+            i++;
+            if (/[a-zA-Z]/.test(c)) { let s = c; while (/[a-zA-Z]/.test(src[i] || '')) s += src[i++]; return ord(`<i>${s}</i>`); }
+            if (/[0-9.]/.test(c)) { let s = c; while (/[0-9.]/.test(src[i] || '')) s += src[i++]; return ord(s); }
+            if (c === '-' || c === '+') { const s = c === '-' ? '−' : '+'; if (prev === 'ord') return op(s, 'bin'); prev = 'op'; return s; }
+            if (c === '=' || c === '<' || c === '>') return op(escH(c), 'rel');
+            if (c === '~') return '\u00A0';
+            if (c === "'") return ord('′');
+            if (c === '%') { while (i < src.length && src[i] !== '\n') i++; return ''; }
+            if (c === '&') return '';
+            if (c === ',' || c === ';') { prev = 'op'; return c + '\u2009'; }
+            if (c === '(' || c === '[') { prev = 'start'; return c; }
+            return ord(escH(c));
+        }
+        function item() {
+            let h = atom(), sub = null, sup = null;
+            const put = () => {   // a subscript and a superscript at the same symbol are drawn above each other
+                if (sub !== null && sup !== null) h += `<span class="ss"><span>${sup}</span><span>${sub}</span></span>`;
+                else if (sub !== null) h += `<sub>${sub}</sub>`; else if (sup !== null) h += `<sup>${sup}</sup>`;
+                sub = sup = null;
+            };
+            for (;;) {
+                ws();
+                const c = src[i];
+                if (c !== '^' && c !== '_') break;
+                i++; const p = prev, a = arg();
+                if (c === '^') { if (sup !== null) put(); sup = a; } else { if (sub !== null) put(); sub = a; }
+                prev = p === 'start' ? 'ord' : p;
+            }
+            put();
+            return h;
+        }
+        function seq(stop) {
+            let h = '';
+            for (;;) {
+                ws();
+                if (i >= src.length || src[i] === stop) return h;
+                if (src[i] === '}') { i++; continue; }   // stray closing brace
+                h += item();
+            }
+        }
+        return seq(undefined);
+    }
+
+    tryLoad(0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', status); else status();
+})();
+</script>
+</body>
+</html>
